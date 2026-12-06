@@ -1,0 +1,25 @@
+{
+  "id": "/inventario/",
+  "name": "TechDistribution Inventario",
+  "short_name": "TD Inventario",
+  "lang": "es",
+  "start_url": "/inventario/",
+  "scope": "/inventario/",
+  "display": "standalone",
+  "background_color": "#020617",
+  "theme_color": "#082f49",
+  "icons": [
+    {
+      "src": "/inventario/icons/app.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/inventario/icons/maskable.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}

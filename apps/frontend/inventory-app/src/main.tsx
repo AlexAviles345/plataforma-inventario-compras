@@ -1,0 +1,31 @@
+import { StrictMode } from 'react';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { createRoot } from 'react-dom/client';
+import { BrowserRouter } from 'react-router-dom';
+
+import '@/app/globals.css';
+import { queryClient } from '@/app/api/query-client';
+import { AppRouter } from '@/app/router/AppRouter';
+import { useSessionStore } from '@/app/session/store';
+
+const root = document.getElementById('root');
+
+if (!root) {
+  throw new Error('No se encontró el elemento raíz de la aplicación');
+}
+
+useSessionStore.subscribe((next, previous) => {
+  const owner = (sessions: typeof next.sessions) =>
+    Object.values(sessions)[0]?.claims.sub;
+  if (owner(previous.sessions) !== owner(next.sessions)) queryClient.clear();
+});
+
+createRoot(root).render(
+  <StrictMode>
+    <QueryClientProvider client={queryClient}>
+      <BrowserRouter basename="/inventario">
+        <AppRouter />
+      </BrowserRouter>
+    </QueryClientProvider>
+  </StrictMode>,
+);

@@ -1,0 +1,60 @@
+import { useEffect, useRef, useState } from 'react';
+
+type ConnectionStatus = 'offline' | 'restored' | null;
+
+export function PwaStatus() {
+  const [status, setStatus] = useState<ConnectionStatus>(() =>
+    navigator.onLine ? null : 'offline',
+  );
+  const wasOffline = useRef(!navigator.onLine);
+
+  useEffect(() => {
+    let restoredTimer: number | undefined;
+    const updateConnection = () => {
+      window.clearTimeout(restoredTimer);
+      if (!navigator.onLine) {
+        wasOffline.current = true;
+        setStatus('offline');
+        return;
+      }
+      if (wasOffline.current) {
+        wasOffline.current = false;
+        setStatus('restored');
+        restoredTimer = window.setTimeout(() => setStatus(null), 4_000);
+      }
+    };
+    window.addEventListener('online', updateConnection);
+    window.addEventListener('offline', updateConnection);
+    return () => {
+      window.clearTimeout(restoredTimer);
+      window.removeEventListener('online', updateConnection);
+      window.removeEventListener('offline', updateConnection);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
+    void navigator.serviceWorker
+      .register('/inventario/sw.js', { scope: '/inventario/' })
+      .catch(console.error);
+  }, []);
+
+  if (!status) return null;
+
+  return (
+    <aside
+      className={`fixed right-4 bottom-4 z-60 rounded-xl border bg-slate-900 px-4 py-3 text-sm shadow-xl ${
+        status === 'offline'
+          ? 'border-amber-400/40 text-amber-100'
+          : 'border-emerald-400/40 text-emerald-100'
+      }`}
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"
+    >
+      {status === 'offline'
+        ? 'Sin conexión. Reconéctate para consultar o enviar cambios.'
+        : 'Conexión restablecida. Ya puedes continuar.'}
+    </aside>
+  );
+}
