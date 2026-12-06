@@ -1,0 +1,35 @@
+// Job dedicado: configurar en Jenkins la rama prod y este Script Path.
+pipeline {
+    agent { label 'techdistribution-deploy' }
+    options { disableConcurrentBuilds(); timestamps() }
+    environment {
+        TARGET_ENV = 'prod'
+        ENV_FILE = credentials('inventory-prod-env')
+    }
+    stages {
+        stage('Identificar entrega') {
+            steps {
+                script {
+                    env.IMAGE_TAG = "prod-${sh(returnStdout: true, script: 'git rev-parse --short=12 HEAD').trim()}"
+                }
+            }
+        }
+        stage('Validar configuración') {
+            steps { sh 'node tools/deploy.mjs config' }
+        }
+        stage('Construir secuencialmente') {
+            steps { sh 'node tools/deploy.mjs build' }
+        }
+        stage('Desplegar y esperar healthchecks') {
+            steps { sh 'node tools/deploy.mjs up' }
+        }
+
+        stage('Registrar estado') {
+            steps { sh 'node tools/deploy.mjs status' }
+        }
+    }
+    post {
+        success { echo 'inventory prod desplegado correctamente.' }
+        failure { echo 'Falló inventory prod. Revisar la etapa; no se borraron volúmenes.' }
+    }
+}

@@ -12,6 +12,7 @@
     "seed:dev": "node tools/seeds/run.mjs --environment development",
     "seed:test": "node tools/seeds/run.mjs --environment testing",
     "test:tools": "node --test tools/seeds/run.test.mjs tools/seeds/scope.test.mjs tools/production.test.mjs",
+    "export:app": "node tools/separated/export.mjs",
     "test:production": "node tools/production-smoke.mjs",
     "prod:setup": "node tools/production.mjs setup",
     "prod:build": "node tools/production.mjs build",

@@ -1,0 +1,253 @@
+# Plantilla exportable; test y prod usan el mismo archivo con credenciales distintas.
+name: ${STACK_PREFIX:?Configura STACK_PREFIX}-administration
+services:
+  postgres-auth:
+    image: postgres:15-alpine
+    stop_grace_period: 2m
+    environment:
+      POSTGRES_DB: auth_db
+      POSTGRES_USER: auth_user
+      POSTGRES_PASSWORD: ${AUTH_DB_PASSWORD:?Configura AUTH_DB_PASSWORD}
+    volumes:
+      - auth_data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - PGPASSWORD="$$POSTGRES_PASSWORD" psql -h 127.0.0.1 -U auth_user -d auth_db -Atqc 'SELECT 1'
+      interval: 10s
+      timeout: 5s
+      retries: ${DATABASE_HEALTH_RETRIES:-90}
+      start_period: ${DATABASE_START_PERIOD:-180s}
+    restart: unless-stopped
+    mem_limit: 256m
+    networks:
+      - administration-private
+  kafka:
+    image: confluentinc/cp-kafka:7.4.0
+    stop_grace_period: 1m
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:29092,CONTROLLER://0.0.0.0:29093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:29093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_HEAP_OPTS: -Xms128M -Xmx512M
+      CLUSTER_ID: ${KAFKA_CLUSTER_ID:-MkU3OEVBNTcwNTJENDM2Qk}
+    volumes:
+      - kafka_data:/var/lib/kafka/data
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - KAFKA_HEAP_OPTS='-Xms16M -Xmx64M' kafka-topics --bootstrap-server kafka:29092 --list
+      interval: 15s
+      timeout: 30s
+      retries: 40
+      start_period: 60s
+    restart: unless-stopped
+    mem_limit: 1g
+    networks:
+      - platform-events
+  kafka-init:
+    image: confluentinc/cp-kafka:7.4.0
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      KAFKA_HEAP_OPTS: -Xms16M -Xmx64M
+    volumes:
+      - ../../infrastructure/kafka/init-topics.sh:/scripts/init-topics.sh:ro
+    entrypoint:
+      - bash
+      - /scripts/init-topics.sh
+    depends_on:
+      kafka:
+        condition: service_healthy
+    restart: "no"
+    networks:
+      - platform-events
+  auth-init:
+    image: ${IMAGE_PREFIX:-techdistribution}/auth:${IMAGE_TAG:?Configura IMAGE_TAG}
+    environment:
+      NODE_ENV: ${AUTH_NODE_ENV:?Configura AUTH_NODE_ENV}
+      DOCS_ENABLED: ${DOCS_ENABLED:?Configura DOCS_ENABLED}
+      REFRESH_COOKIE_SECURE: "true"
+      JWT_SECRET: ${JWT_SECRET:?Configura JWT_SECRET}
+      JWT_MAX_TTL_SECONDS: "900"
+      DB_HOST: postgres-auth
+      DB_PORT: "5432"
+      DB_NAME: auth_db
+      DB_USER: auth_user
+      DB_PASSWORD: ${AUTH_DB_PASSWORD:?Configura AUTH_DB_PASSWORD}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      NODE_OPTIONS: --max-old-space-size=256
+      OUTBOX_PUBLISHER_ENABLED: "false"
+      BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:?Configura BOOTSTRAP_ADMIN_EMAIL}
+      BOOTSTRAP_ADMIN_DISPLAY_NAME: ${BOOTSTRAP_ADMIN_DISPLAY_NAME:-Administrador}
+      BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:?Configura BOOTSTRAP_ADMIN_PASSWORD}
+    entrypoint: []
+    command:
+      - sh
+      - /runtime/auth-init.sh
+    volumes:
+      - ./runtime:/runtime:ro
+    depends_on:
+      postgres-auth:
+        condition: service_healthy
+    healthcheck:
+      disable: true
+    init: true
+    restart: "no"
+    mem_limit: 384m
+    networks:
+      - administration-private
+  auth:
+    build:
+      context: ../../apps/backend/auth-service
+    image: ${IMAGE_PREFIX:-techdistribution}/auth:${IMAGE_TAG:?Configura IMAGE_TAG}
+    environment:
+      NODE_ENV: ${AUTH_NODE_ENV:?Configura AUTH_NODE_ENV}
+      DOCS_ENABLED: ${DOCS_ENABLED:?Configura DOCS_ENABLED}
+      REFRESH_COOKIE_SECURE: "true"
+      JWT_SECRET: ${JWT_SECRET:?Configura JWT_SECRET}
+      JWT_MAX_TTL_SECONDS: "900"
+      DB_HOST: postgres-auth
+      DB_PORT: "5432"
+      DB_NAME: auth_db
+      DB_USER: auth_user
+      DB_PASSWORD: ${AUTH_DB_PASSWORD:?Configura AUTH_DB_PASSWORD}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      NODE_OPTIONS: --max-old-space-size=256
+    entrypoint: []
+    command:
+      - node
+      - dist/main.js
+    volumes:
+      - ./runtime:/runtime:ro
+    depends_on:
+      auth-init:
+        condition: service_completed_successfully
+      kafka-init:
+        condition: service_completed_successfully
+    healthcheck:
+      interval: 30s
+      timeout: 15s
+      start_period: 60s
+      retries: 10
+    init: true
+    restart: unless-stopped
+    mem_limit: 768m
+    networks:
+      - administration-private
+      - platform-web
+      - platform-events
+  frontend-admin:
+    build:
+      context: ../../apps/frontend/admin-console
+    image: ${IMAGE_PREFIX:-techdistribution}/admin-console:${IMAGE_TAG:?Configura IMAGE_TAG}
+    restart: unless-stopped
+    networks:
+      - administration-private
+      - platform-web
+    mem_limit: 64m
+  nginx-edge:
+    build:
+      context: ../../infrastructure/nginx
+    image: ${IMAGE_PREFIX:-techdistribution}/edge:${IMAGE_TAG:?Configura IMAGE_TAG}
+    environment:
+      PUBLIC_HOST: ${PUBLIC_HOST:?Configura PUBLIC_HOST}
+      AUTH_SESSION_RATE: ${AUTH_SESSION_RATE:-30r/m}
+      AUTH_UPSTREAM: auth:3001
+      INVENTORY_UPSTREAM: inventory:8081
+      PURCHASES_UPSTREAM: purchases:8000
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:?Configura PUBLIC_ORIGIN}
+      TLS_CERT_NAME: ${TLS_CERT_NAME:-plataforma}
+    volumes:
+      - ./nginx.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ${TLS_CONFIG_DIR:?Configura TLS_CONFIG_DIR}:/etc/letsencrypt:ro
+      - ${TLS_WEBROOT_DIR:?Configura TLS_WEBROOT_DIR}:/var/www/certbot:ro
+    ports:
+      - ${HTTP_BIND:-127.0.0.1}:${HTTP_PORT:-18080}:8080
+      - ${HTTP_BIND:-127.0.0.1}:${HTTPS_PORT:-18443}:8443
+    depends_on:
+      auth:
+        condition: service_healthy
+      frontend-admin:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - wget
+        - -q
+        - -O
+        - /dev/null
+        - http://127.0.0.1:8080/health/live
+      interval: 30s
+      timeout: 5s
+      retries: 5
+    init: true
+    restart: unless-stopped
+    networks:
+      - platform-web
+    command:
+      - /bin/sh
+      - -c
+      - (while sleep 6h; do nginx -s reload; done) & exec nginx -g 'daemon off;'
+  seed:
+    image: node:24-alpine
+    profiles:
+      - seed
+    environment:
+      NODE_ENV: development
+      DEPLOY_ENV: ${DEPLOY_ENV:?Configura DEPLOY_ENV}
+      SEED_ALLOW_INTERNAL: ${SEED_ALLOW_INTERNAL:-false}
+      SEED_SCOPE: administration
+      SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-admin.test@example.com}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-}
+    volumes:
+      - ../../tools:/tools:ro
+    command:
+      - node
+      - /tools/seeds/deploy.mjs
+    networks:
+      - platform-web
+    depends_on:
+      auth:
+        condition: service_healthy
+    mem_limit: 128m
+    restart: "no"
+  certbot:
+    image: certbot/certbot:latest
+    profiles:
+      - certificates
+    volumes:
+      - ${TLS_CONFIG_DIR:?Configura TLS_CONFIG_DIR}:/etc/letsencrypt
+      - ${TLS_WEBROOT_DIR:?Configura TLS_WEBROOT_DIR}:/var/www/certbot
+    entrypoint:
+      - /bin/sh
+      - -c
+    command:
+      - while :; do certbot renew --webroot -w /var/www/certbot; sleep 12h; done
+    mem_limit: 128m
+    restart: unless-stopped
+    networks:
+      - certificate-egress
+networks:
+  administration-private:
+    internal: true
+  platform-web:
+    name: ${STACK_PREFIX:?Configura STACK_PREFIX}-web-access
+  platform-events:
+    name: ${STACK_PREFIX:?Configura STACK_PREFIX}-kafka-events
+    internal: true
+  certificate-egress:
+    driver: bridge
+volumes:
+  auth_data: {}
+  kafka_data: {}

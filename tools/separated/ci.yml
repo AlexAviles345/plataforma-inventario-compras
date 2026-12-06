@@ -1,0 +1,43 @@
+name: Application CI
+on:
+  push:
+    branches: [develop, test, prod]
+  pull_request:
+    branches: [test, prod]
+permissions:
+  contents: read
+jobs:
+  application-ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: "24"
+      - name: Validate deployment definitions without starting containers
+        run: |
+          node --check tools/deploy.mjs
+          node --check tools/seeds/deploy.mjs
+          docker compose --env-file environments/deployment/.env.test.example -f environments/deployment/compose.yml config --quiet
+          docker compose --env-file environments/deployment/.env.prod.example -f environments/deployment/compose.yml config --quiet
+      - name: Frontend types, lint and build
+        run: |
+          FRONTEND=$(node -p "JSON.parse(require('fs').readFileSync('deployment.json','utf8')).frontend")
+          cd "apps/frontend/$FRONTEND"
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run lint
+          npm run build
+      - uses: actions/setup-java@v4
+        if: hashFiles('apps/backend/inventory-service/pom.xml') != ''
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Backend compilation
+        run: |
+          BACKEND=$(node -p "JSON.parse(require('fs').readFileSync('deployment.json','utf8')).backend")
+          cd "apps/backend/$BACKEND"
+          case "$BACKEND" in
+            auth-service) npm ci --ignore-scripts --no-audit --no-fund && npm run build ;;
+            inventory-service) chmod +x mvnw && ./mvnw -B -ntp package -DskipTests ;;
+            purchases-service) python3 -m compileall -q orders projections purchases_service ;;
+          esac

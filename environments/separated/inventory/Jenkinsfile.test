@@ -1,0 +1,37 @@
+// Job dedicado: configurar en Jenkins la rama test y este Script Path.
+pipeline {
+    agent { label 'techdistribution-deploy' }
+    options { disableConcurrentBuilds(); timestamps() }
+    environment {
+        TARGET_ENV = 'test'
+        ENV_FILE = credentials('inventory-test-env')
+    }
+    stages {
+        stage('Identificar entrega') {
+            steps {
+                script {
+                    env.IMAGE_TAG = "test-${sh(returnStdout: true, script: 'git rev-parse --short=12 HEAD').trim()}"
+                }
+            }
+        }
+        stage('Validar configuración') {
+            steps { sh 'node tools/deploy.mjs config' }
+        }
+        stage('Construir secuencialmente') {
+            steps { sh 'node tools/deploy.mjs build' }
+        }
+        stage('Desplegar y esperar healthchecks') {
+            steps { sh 'node tools/deploy.mjs up' }
+        }
+        stage('Sembrar únicamente datos de test de esta aplicación') {
+            steps { sh 'node tools/deploy.mjs seed' }
+        }
+        stage('Registrar estado') {
+            steps { sh 'node tools/deploy.mjs status' }
+        }
+    }
+    post {
+        success { echo 'inventory test desplegado correctamente.' }
+        failure { echo 'Falló inventory test. Revisar la etapa; no se borraron volúmenes.' }
+    }
+}

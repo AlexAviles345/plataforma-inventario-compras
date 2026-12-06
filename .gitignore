@@ -4,6 +4,7 @@
 .env
 .env.*
 !.env.example
+!.env.*.example
 
 # ===============
 # Spring Boot (Inventory)
@@ -61,3 +62,4 @@ docker-compose.override.yml
 /environments/production/secrets/
 /environments/production/tls/
 /.production-artifacts/
+/.separation-artifacts/
