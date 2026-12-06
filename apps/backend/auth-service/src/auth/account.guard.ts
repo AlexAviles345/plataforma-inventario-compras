@@ -21,6 +21,14 @@ export class AccountGuard implements CanActivate {
     const request = context
       .switchToHttp()
       .getRequest<Request & { principal?: Principal }>();
+    if (!request.headers.authorization)
+      throw new AuthDomainError(
+        401,
+        ErrorCode.AUTHENTICATION_REQUIRED,
+        'Token no proporcionado',
+        [],
+        { 'WWW-Authenticate': 'Bearer' },
+      );
     const match =
       /^Bearer ([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$/.exec(
         request.headers.authorization ?? '',
@@ -30,6 +38,8 @@ export class AccountGuard implements CanActivate {
         401,
         ErrorCode.INVALID_TOKEN,
         'Token inválido o expirado',
+        [],
+        { 'WWW-Authenticate': 'Bearer error="invalid_token"' },
       );
     const claims = await this.tokens.verify(match[1]);
     const [user] = await this.database.query<{ id: string }[]>(
@@ -42,6 +52,8 @@ export class AccountGuard implements CanActivate {
         401,
         ErrorCode.INVALID_TOKEN,
         'Token inválido o expirado',
+        [],
+        { 'WWW-Authenticate': 'Bearer error="invalid_token"' },
       );
     request.principal = {
       userId: claims.sub,

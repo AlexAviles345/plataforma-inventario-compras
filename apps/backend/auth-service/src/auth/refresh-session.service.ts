@@ -117,36 +117,56 @@ export class RefreshSessionService {
     principal: SessionPrincipal,
     accessTokenTtl: number,
     assignments: SystemAssignment[] = [],
+    verifiedPasswordHash?: string,
   ): Promise<RenewableSession> {
     const id = randomUUID();
     const now = new Date();
     const expiresAt = new Date(now.getTime() + this.ttlSeconds * 1_000);
     const credentials = this.createCredentials(this.ttlSeconds);
 
-    await this.dataSource.query(
-      `INSERT INTO refresh_sessions
+    return this.dataSource.transaction(async (manager) => {
+      // El cambio de contraseña toma FOR UPDATE sobre esta misma fila.
+      // El login se confirma antes de la revocación o rechaza el hash anterior.
+      const [user] = await manager.query<
+        { active: boolean; password_hash: string }[]
+      >('SELECT active, password_hash FROM users WHERE id = $1 FOR SHARE', [
+        principal.userId,
+      ]);
+      if (
+        !user?.active ||
+        (verifiedPasswordHash !== undefined &&
+          user.password_hash !== verifiedPasswordHash)
+      )
+        throw new AuthDomainError(
+          401,
+          ErrorCode.INVALID_CREDENTIALS,
+          'Credenciales inválidas',
+        );
+      await manager.query(
+        `INSERT INTO refresh_sessions
         (id, family_id, user_id, system_code, token_hash, csrf_hash,
          created_at, expires_at)
        VALUES ($1, $1, $2, $3, $4, $5, $6, $7)`,
-      [
-        id,
-        principal.userId,
-        principal.system,
-        hashSecret(credentials.refreshToken),
-        hashSecret(credentials.csrfToken),
-        now,
-        expiresAt,
-      ],
-    );
+        [
+          id,
+          principal.userId,
+          principal.system,
+          hashSecret(credentials.refreshToken),
+          hashSecret(credentials.csrfToken),
+          now,
+          expiresAt,
+        ],
+      );
 
-    return {
-      token: await this.issueTokenBundle(
-        principal,
-        accessTokenTtl,
-        assignments,
-      ),
-      credentials,
-    };
+      return {
+        token: await this.issueTokenBundle(
+          principal,
+          accessTokenTtl,
+          assignments,
+        ),
+        credentials,
+      };
+    });
   }
 
   async rotate(input: {
@@ -157,9 +177,20 @@ export class RefreshSessionService {
     if (!input.refreshToken || !SECRET_PATTERN.test(input.refreshToken))
       throw invalidRefresh();
     const refreshToken = input.refreshToken;
+    const tokenHash = hashSecret(refreshToken);
 
     const rotation = await this.dataSource.transaction(
       async (manager): Promise<RotationResult> => {
+        // Orden uniforme de bloqueos: usuario -> sesión. Así una revocación
+        // no deja escapar un hijo insertado por una rotación concurrente.
+        const [identity] = await manager.query<{ user_id: string }[]>(
+          'SELECT user_id FROM refresh_sessions WHERE token_hash = $1',
+          [tokenHash],
+        );
+        if (!identity) return { status: 'invalid' };
+        await manager.query('SELECT id FROM users WHERE id = $1 FOR SHARE', [
+          identity.user_id,
+        ]);
         const [row] = await manager.query<RefreshRow[]>(
           `SELECT rs.id, rs.family_id, rs.user_id, rs.system_code,
                   rs.csrf_hash, rs.expires_at, rs.revoked_at,
@@ -173,7 +204,7 @@ export class RefreshSessionService {
               AND us.system_code = rs.system_code
             WHERE rs.token_hash = $1
             FOR UPDATE OF rs`,
-          [hashSecret(refreshToken)],
+          [tokenHash],
         );
         if (!row) return { status: 'invalid' };
 

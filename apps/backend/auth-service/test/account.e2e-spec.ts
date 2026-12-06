@@ -4,6 +4,15 @@ import { DataSource } from 'typeorm';
 import { AppModule } from '../src/app.module';
 import { createAuthApplication } from '../src/bootstrap';
 import { UsersService } from '../src/users/users.service';
+import { PasswordHasher } from '../src/users/password-hasher';
+
+function gate() {
+  let release!: () => void;
+  const promise = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  return { promise, release: () => release() };
+}
 
 const body = (response: request.Response) =>
   response.body as { data: { accessToken: string } | null; details?: unknown };
@@ -130,5 +139,93 @@ describe('Cuenta central (HTTP)', () => {
     expect(audit.details).toEqual({ changes: ['password'], selfService: true });
     await login(PASSWORD).expect(401);
     await login('Cuenta-Nueva-2026').expect(200);
+  });
+
+  it('rechaza un login que verificó la contraseña anterior antes del cambio', async () => {
+    const verified = gate();
+    const resume = gate();
+    const hasher = app.get(PasswordHasher);
+    const original = hasher.verify.bind(hasher);
+    const spy = jest
+      .spyOn(hasher, 'verify')
+      .mockImplementationOnce(async (hash, password) => {
+        const matches = await original(hash, password);
+        verified.release();
+        await resume.promise;
+        return matches;
+      });
+    try {
+      const pending = login(PASSWORD).then((response) => response);
+      await verified.promise;
+      await change().expect(200);
+      resume.release();
+      expect((await pending).status).toBe(401);
+      expect(
+        await database.query(
+          'SELECT id FROM refresh_sessions WHERE revoked_at IS NULL',
+        ),
+      ).toHaveLength(0);
+    } finally {
+      resume.release();
+      spy.mockRestore();
+    }
+  });
+
+  it('revoca también el hijo de una rotación que aún no había confirmado su transacción', async () => {
+    const response = await login(PASSWORD).expect(200);
+    const cookies = (response.headers['set-cookie'] as unknown as string[]).map(
+      (value) => value.split(';', 1)[0],
+    );
+    const csrf = cookies
+      .find((value) => value.startsWith('td_csrf='))!
+      .slice('td_csrf='.length);
+    const ready = gate();
+    const resume = gate();
+    const createRunner = database.createQueryRunner.bind(database);
+    const spy = jest
+      .spyOn(database, 'createQueryRunner')
+      .mockImplementationOnce((mode) => {
+        const runner = createRunner(mode);
+        const commit = runner.commitTransaction.bind(runner);
+        jest.spyOn(runner, 'commitTransaction').mockImplementation(async () => {
+          ready.release();
+          await resume.promise;
+          return commit();
+        });
+        return runner;
+      });
+    try {
+      const refresh = request(app.getHttpServer())
+        .post('/api/auth/refresh')
+        .set('Cookie', cookies)
+        .set('X-CSRF-Token', csrf)
+        .then((value) => value);
+      await ready.promise;
+      const passwordChange = change().then((value) => value);
+      const deadline = Date.now() + 5000;
+      let waiting = false;
+      while (Date.now() < deadline && !waiting) {
+        const [state] = await database.query<
+          { waiting: boolean }[]
+        >(`SELECT EXISTS (
+          SELECT 1 FROM pg_stat_activity WHERE datname = current_database()
+          AND wait_event_type = 'Lock' AND pid <> pg_backend_pid()
+        ) AS waiting`);
+        waiting = state.waiting;
+        if (!waiting) await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+      expect(waiting).toBe(true);
+      resume.release();
+      expect((await refresh).status).toBe(200);
+      expect((await passwordChange).status).toBe(200);
+      expect(
+        await database.query(
+          'SELECT id FROM refresh_sessions WHERE revoked_at IS NULL',
+        ),
+      ).toHaveLength(0);
+    } finally {
+      resume.release();
+      spy.mockRestore();
+    }
   });
 });

@@ -97,6 +97,7 @@ export class AuthService implements OnModuleInit {
       },
       this.tokens.effectiveTtl(primaryAssignment.ttl),
       assignments,
+      userRow.password_hash,
     );
   }
 
