@@ -14,6 +14,7 @@ RUN python -m pip install --requirement requirements.txt
 FROM python:3.14-slim
 
 ENV DJANGO_DEBUG=false \
+    HOME=/tmp \
     DOCS_ENABLED=false \
     PATH="/opt/venv/bin:$PATH" \
     PORT=8000 \

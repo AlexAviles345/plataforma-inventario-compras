@@ -4,7 +4,9 @@ COPY package*.json .npmrc ./
 RUN npm ci --ignore-scripts
 COPY nest-cli.json tsconfig*.json ./
 COPY src ./src
-RUN npm run build && npm prune --omit=dev --ignore-scripts
+RUN npm run build
+# Instala exactamente las dependencias de ejecución desde la caché del npm ci anterior.
+RUN npm ci --omit=dev --ignore-scripts --offline --no-audit --no-fund
 
 FROM node:24-bookworm-slim
 ENV NODE_ENV=production
