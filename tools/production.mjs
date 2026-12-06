@@ -143,7 +143,6 @@ if (
             "auth",
             "inventory",
             "purchases",
-            "gateway",
             "frontend-admin",
             "frontend-inventory",
             "frontend-purchases",

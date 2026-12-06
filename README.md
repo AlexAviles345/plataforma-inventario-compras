@@ -1,3 +1,9 @@
+> **Rama experimental `experiment/split-apps-without-gateway`.** No fusionar con
+> `develop`; se eliminar? despu?s de la separaci?n. Los lanzadores y Compose de
+> esta rama omiten el API Gateway. Nginx y los proxies Vite env?an las rutas
+> `/api/auth`, `/api/inventory` y `/api/purchases` al backend correspondiente.
+> La documentaci?n hist?rica que sigue describe tambi?n la arquitectura original.
+
 # TechDistribution — Inventario y Compras
 
 Plataforma interna con Auth (NestJS/PostgreSQL), Inventory (Spring Boot/MySQL), Purchases (Django/PostgreSQL), Gateway NestJS, capa edge Nginx para desarrollo integrado, CI en GitHub Actions, futura entrega con Jenkins y sincronización de proyecciones por Kafka.

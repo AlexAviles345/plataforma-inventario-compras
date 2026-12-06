@@ -1,5 +1,7 @@
 FROM nginxinc/nginx-unprivileged:1.27-alpine
 
+COPY api-routes.conf /etc/nginx/snippets/api-routes.conf
+
 COPY default.conf.template /etc/nginx/templates/default.conf.template
 
 EXPOSE 8080

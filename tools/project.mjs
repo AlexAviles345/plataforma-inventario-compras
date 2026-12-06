@@ -13,14 +13,12 @@ const backendRoot = path.join(repositoryRoot, 'apps', 'backend');
 const frontendRoot = path.join(repositoryRoot, 'apps', 'frontend');
 
 export const servicePaths = {
-  gateway: path.join(backendRoot, 'api-gateway'),
   auth: path.join(backendRoot, 'auth-service'),
   inventory: path.join(backendRoot, 'inventory-service'),
   purchases: path.join(backendRoot, 'purchases-service'),
 };
 
 export const backendEndpoints = [
-  { service: 'API Gateway', port: 3000, health: 'http://localhost:3000/health/live', swagger: 'http://localhost:3000/docs' },
   { service: 'Auth', port: 3001, health: 'http://localhost:3001/health/live', swagger: 'http://localhost:3001/docs' },
   { service: 'Inventory', port: 8081, health: 'http://localhost:8081/health/live', swagger: 'http://localhost:8081/docs' },
   { service: 'Purchases', port: 8000, health: 'http://localhost:8000/health/live', swagger: 'http://localhost:8000/docs' },
@@ -36,7 +34,6 @@ export const infrastructureServices = [
 
 /** Servicios cuyo `.env` comparte JWT_SECRET, issuer y audience. */
 export const jwtEnvironmentFiles = [
-  { label: 'Gateway', directory: servicePaths.gateway },
   { label: 'Auth', directory: servicePaths.auth },
   { label: 'Inventory', directory: servicePaths.inventory },
   { label: 'Purchases', directory: servicePaths.purchases },

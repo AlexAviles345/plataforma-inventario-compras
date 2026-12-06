@@ -134,7 +134,7 @@ async function waitInternal(label, url) {
       compose([
         "exec",
         "-T",
-        "gateway",
+        "auth",
         "node",
         "-e",
         `fetch('${url}', {signal:AbortSignal.timeout(3000)}).then(r=>process.exit(r.ok?0:1)).catch(e=>{console.error(e.message);process.exit(1)})`,
@@ -166,7 +166,6 @@ try {
       "auth",
       "inventory",
       "purchases",
-      "gateway",
       "frontend-admin",
       "frontend-inventory",
       "frontend-purchases",
@@ -192,9 +191,6 @@ try {
   // de tópicos y las migraciones al iniciar cada servicio dependiente.
   compose(["run", "--rm", "--no-deps", "kafka-init"]);
   compose(["run", "--rm", "--no-deps", "recovery-init"]);
-  console.log("Arrancando Gateway...");
-  compose(["up", "-d", "--no-build", "--no-deps", "gateway"]);
-  await waitInternal("Gateway disponible", "http://127.0.0.1:3000/health/live");
   for (const [service, url] of [
     ["auth", "http://auth:3001/health/live"],
     ["inventory", "http://inventory:8081/health/live"],
@@ -219,7 +215,7 @@ try {
   ]);
   compose(["up", "-d", "--no-build", "--no-deps", "edge"]);
   await eventually(
-    "OpenAPI de Compras a través de Nginx y Gateway",
+    "OpenAPI de Compras a través de Nginx",
     async () => {
       const response = await fetch(base + "/api/purchases/openapi.json", {
         headers: { Connection: "close" },

@@ -1,3 +1,8 @@
+> En esta rama temporal el API Gateway no se ejecuta. Nginx comunica directamente
+> con Auth, Inventario y Compras. La red de frontends se llama `web-access` y Nginx
+> tambi?n pertenece a `api`; la IP fija de proxy ya no es necesaria. Las menciones
+> hist?ricas al Gateway en esta gu?a corresponden a `develop`.
+
 # Plataforma completa en producción
 
 Este Compose ejecuta Gateway, Auth, Inventario, Compras y sus consumidores,

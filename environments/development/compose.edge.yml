@@ -47,7 +47,10 @@ services:
       FRONTEND_UPSTREAM: frontend-admin:8080
       FRONTEND_INVENTORY_UPSTREAM: frontend-inventory:8080
       FRONTEND_PURCHASES_UPSTREAM: frontend-purchases:8080
-      GATEWAY_UPSTREAM: host.docker.internal:3000
+      AUTH_SESSION_RATE: 180r/m
+      AUTH_UPSTREAM: host.docker.internal:3001
+      INVENTORY_UPSTREAM: host.docker.internal:8081
+      PURCHASES_UPSTREAM: host.docker.internal:8000
     extra_hosts:
       - "host.docker.internal:host-gateway"
     ports:

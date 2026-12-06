@@ -119,7 +119,6 @@ export function setup() {
   const steps = [
     () => setupRoot(actions),
     () => setupEnvironmentFiles(actions),
-    () => setupNodeService('Gateway', servicePaths.gateway, actions),
     () => setupNodeService('Auth', servicePaths.auth, actions),
     () => setupKafkaBinding(actions),
     () => setupPurchases(actions),

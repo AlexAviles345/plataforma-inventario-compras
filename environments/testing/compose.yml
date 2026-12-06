@@ -242,26 +242,6 @@ services:
     image: techdistribution/purchases-integration:local
     volumes:
       - ../../tools/integration:/checks:ro
-  gateway:
-    build:
-      context: ../../apps/backend/api-gateway
-    environment:
-      JWT_SECRET: integration-only-shared-secret-0123456789-abcdef
-      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
-      JWT_MAX_TTL_SECONDS: "900"
-      NODE_ENV: development
-      AUTH_SERVICE_URL: http://auth:3001
-      INVENTORY_SERVICE_URL: http://inventory:8081
-      PURCHASES_SERVICE_URL: http://purchases:8000
-      CORS_ORIGINS: http://127.0.0.1:${INTEGRATION_PORT:-18088}
-      DOCS_ENABLED: "true"
-      NODE_OPTIONS: --max-old-space-size=192
-    init: true
-    mem_limit: 384m
-    healthcheck:
-      interval: 30s
-      timeout: 30s
-      start_period: 60s
   frontend-admin:
     build:
       context: ../../apps/frontend/admin-console
@@ -281,9 +261,16 @@ services:
       FRONTEND_UPSTREAM: frontend-admin:8080
       FRONTEND_INVENTORY_UPSTREAM: frontend-inventory:8080
       FRONTEND_PURCHASES_UPSTREAM: frontend-purchases:8080
-      GATEWAY_UPSTREAM: gateway:3000
+      AUTH_SESSION_RATE: 1000r/s
+      AUTH_UPSTREAM: auth:3001
+      INVENTORY_UPSTREAM: inventory:8081
+      PURCHASES_UPSTREAM: purchases:8000
     depends_on:
-      gateway:
+      auth:
+        condition: service_started
+      inventory:
+        condition: service_started
+      purchases:
         condition: service_started
       frontend-admin:
         condition: service_started

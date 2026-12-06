@@ -17,7 +17,7 @@ import {
  *   2. doctor: verifica herramientas, Docker, configuración y puertos;
  *   3. infraestructura (con --with-infra): bases de datos y Kafka en Docker;
  *   4. migraciones de Auth y Purchases (Inventory aplica las suyas con Flyway al arrancar);
- *   5. Gateway, Auth, Inventory, Purchases, consumidores y frontends en paralelo.
+ *   5. Auth, Inventory, Purchases, consumidores y frontends en paralelo.
  * `npm run dev:check` ejecuta solo el diagnóstico (tools/doctor.mjs).
  */
 
@@ -27,12 +27,6 @@ function commands(frontends) {
     : path.join('.venv', 'bin', 'python');
 
   return [
-    {
-      command: 'npm run start:dev',
-      name: 'gateway',
-      cwd: servicePaths.gateway,
-      prefixColor: 'cyan',
-    },
     {
       command: 'npm run start:dev',
       name: 'auth',
@@ -149,7 +143,6 @@ async function reportBackendEndpoints(signal) {
     })),
   );
   console.log('Estado verificado con GET /health/live en cada servicio.');
-  console.log('Swagger agregado del Gateway: http://localhost:3000/docs');
 
   if (readiness.some((ready) => !ready)) {
     console.warn(

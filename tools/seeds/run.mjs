@@ -33,7 +33,7 @@ export function seedOrigin(environment, configured) {
     configured ??
       (environment === "testing"
         ? "http://127.0.0.1:18088"
-        : "http://127.0.0.1:3000"),
+        : "http://127.0.0.1:5173"),
   );
   if (
     url.protocol !== "http:" ||

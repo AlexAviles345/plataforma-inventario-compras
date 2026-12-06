@@ -26,8 +26,12 @@ export default defineConfig(({ mode }) => {
         clientPort: 5173,
       },
       proxy: {
-        '/api': {
-          target: env.API_PROXY_TARGET || 'http://localhost:3000',
+        '/api/auth': {
+          target: env.AUTH_PROXY_TARGET || 'http://127.0.0.1:3001',
+          changeOrigin: true,
+        },
+        '/api/inventory': {
+          target: env.INVENTORY_PROXY_TARGET || 'http://127.0.0.1:8081',
           changeOrigin: true,
         },
       },

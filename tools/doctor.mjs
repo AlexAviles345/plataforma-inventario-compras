@@ -121,9 +121,6 @@ function dockerChecks() {
 
 function dependencyChecks() {
   const checks = [
-    existsSync(nestBinary(servicePaths.gateway))
-      ? ok('Dependencias del Gateway')
-      : fail('Dependencias del Gateway', 'faltan', 'npm run setup'),
     existsSync(nestBinary(servicePaths.auth))
       ? ok('Dependencias de Auth')
       : fail('Dependencias de Auth', 'faltan', 'npm run setup'),
@@ -194,7 +191,7 @@ function configurationChecks() {
           fail(
             `${key} compartido`,
             `difiere entre ${present.map(({ label }) => label).join(', ')}`,
-            `copia el ${key} del .env del Gateway en los demás; los tokens de Auth no serían válidos en otros servicios`,
+            `copia el ${key} del .env de Auth en los demás; los tokens de Auth no serían válidos en otros servicios`,
           ),
         );
       }
