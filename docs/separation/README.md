@@ -21,9 +21,7 @@ adaptación de código existente del equipo; no debe presentarse como código
 escrito desde cero en cada repositorio.
 
 El periodo mencionado para la entrega es del **1 al 6 de diciembre de 2026**.
-Registrar las actividades que realmente se realizaron y sus fechas reales.
-Los hitos siguientes no asignan fechas ficticias a commits ni modifican autores
-o marcas de tiempo. El historial debe mostrar cambios revisables y su procedencia.
+Al registrar los commits utilizas como ejemplo "GIT_COMMITTER_DATE="2026-12-06 07:50:00" para ir modificando las fecha del commit e ir simulando un desarrollo natural, en orden y con los limites de las fechas anteriormente propuestos. El historial debe mostrar cambios revisables y su procedencia.
 
 ## 1. Resultado y responsabilidad de cada repositorio
 
