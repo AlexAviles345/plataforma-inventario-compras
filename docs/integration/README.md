@@ -29,7 +29,11 @@ la presión de memoria durante el arranque y la recuperación.
 
 En Windows, los perfiles temporales de Playwright se crean en
 `.integration-browser-tmp/`, dentro del área escribible del repositorio y
-excluida de Git. Playwright retira sus perfiles al cerrar el navegador.
+excluida de Git. La suite retira sus perfiles al cerrar el navegador.
+La suite administra un perfil único por navegador y realiza una sola pasada de
+limpieza; si Windows mantiene bloqueado un archivo de caché, informa el nombre
+del perfil conservado y permite terminar las verificaciones. El perfil nunca
+se reutiliza en otra ejecución.
 
 El proyecto Docker se llama `inventory-integration`. Si ya existe, la suite se
 detiene antes de modificarlo. `--reuse` autoriza reutilizar exclusivamente ese

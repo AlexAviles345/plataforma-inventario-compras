@@ -1,16 +1,17 @@
 import { createRequire } from "node:module";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, mkdtempSync } from "node:fs";
+import { rm } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 // El perfil efímero de Chrome debe quedar dentro del área escribible de la
 // prueba. En Windows, limpiar perfiles en Temp puede entrar en reintentos de
 // permisos y dejar browser.close() esperando indefinidamente.
+const browserTemp = fileURLToPath(
+  new URL("../../.integration-browser-tmp/", import.meta.url),
+);
+mkdirSync(browserTemp, { recursive: true });
 if (process.platform === "win32") {
-  const browserTemp = fileURLToPath(
-    new URL("../../.integration-browser-tmp/", import.meta.url),
-  );
-  mkdirSync(browserTemp, { recursive: true });
   Object.assign(process.env, {
     TEMP: browserTemp,
     TMP: browserTemp,
@@ -24,6 +25,50 @@ const require = createRequire(
   new URL("../../apps/frontend/inventory-app/package.json", import.meta.url),
 );
 
+async function removeProfile(profile) {
+  const relative = path.relative(browserTemp, path.resolve(profile));
+  if (!relative || relative.startsWith("..") || path.isAbsolute(relative))
+    throw new Error("Perfil temporal fuera del directorio de la prueba");
+  // Evitar los reintentos recursivos de Playwright sobre archivos de caché
+  // bloqueados por Windows. El perfil pertenece únicamente a esta ejecución.
+  await rm(profile, { recursive: true, force: true, maxRetries: 0 }).catch(
+    (error) =>
+      console.log(
+        `Perfil temporal conservado: ${path.basename(profile)} (${error.code})`,
+      ),
+  );
+}
+
+export async function createBrowserSession(viewport) {
+  const { chromium } = require("@playwright/test");
+  const profile = mkdtempSync(path.join(browserTemp, "session-"));
+  try {
+    const context = await chromium.launchPersistentContext(profile, {
+      headless: true,
+      viewport,
+      ...(process.env.PLAYWRIGHT_CHANNEL
+        ? { channel: process.env.PLAYWRIGHT_CHANNEL }
+        : {}),
+    });
+    const browser = context.browser();
+    if (!browser) throw new Error("El contexto no tiene un navegador asociado");
+    return {
+      context,
+      browser,
+      async close() {
+        try {
+          await context.close();
+        } finally {
+          await removeProfile(profile);
+        }
+      },
+    };
+  } catch (error) {
+    await removeProfile(profile);
+    throw error;
+  }
+}
+
 export async function verifyBrowser({
   base,
   email,
@@ -33,17 +78,10 @@ export async function verifyBrowser({
   artifacts,
   passed,
 }) {
-  const { chromium, expect: playwrightExpect } = require("@playwright/test");
+  const { expect: playwrightExpect } = require("@playwright/test");
   const expect = playwrightExpect.configure({ timeout: 45000 });
-  const browser = await chromium.launch({
-    headless: true,
-    ...(process.env.PLAYWRIGHT_CHANNEL
-      ? { channel: process.env.PLAYWRIGHT_CHANNEL }
-      : {}),
-  });
-  const context = await browser.newContext({
-    viewport: { width: 1440, height: 1000 },
-  });
+  const session = await createBrowserSession({ width: 1440, height: 1000 });
+  const { browser, context } = session;
   context.setDefaultTimeout(45000);
   const errors = [];
   context.on("page", (page) =>
@@ -204,8 +242,7 @@ export async function verifyBrowser({
     }
     throw error;
   } finally {
-    await context.close();
-    await browser.close();
+    await session.close();
   }
 }
 
@@ -215,17 +252,10 @@ export async function verifyPasswordInBrowser({
   password,
   passed,
 }) {
-  const { chromium, expect: playwrightExpect } = require("@playwright/test");
+  const { expect: playwrightExpect } = require("@playwright/test");
   const expect = playwrightExpect.configure({ timeout: 60000 });
-  const browser = await chromium.launch({
-    headless: true,
-    ...(process.env.PLAYWRIGHT_CHANNEL
-      ? { channel: process.env.PLAYWRIGHT_CHANNEL }
-      : {}),
-  });
-  const context = await browser.newContext({
-    viewport: { width: 390, height: 844 },
-  });
+  const session = await createBrowserSession({ width: 390, height: 844 });
+  const { context } = session;
   context.setDefaultTimeout(60000);
   try {
     const inventory = await context.newPage();
@@ -259,7 +289,6 @@ export async function verifyPasswordInBrowser({
       "Contraseña desde la UI móvil y cierre inmediato propagado a otra aplicación real",
     );
   } finally {
-    await context.close();
-    await browser.close();
+    await session.close();
   }
 }
