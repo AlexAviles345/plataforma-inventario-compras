@@ -89,21 +89,18 @@ services:
       KAFKA_LOG_DIRS: /var/lib/kafka/data
       KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
       CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
-      KAFKA_HEAP_OPTS: -Xms256M -Xmx256M
+      KAFKA_HEAP_OPTS: -Xms128M -Xmx512M
     healthcheck:
       test:
-        - CMD
-        - kafka-topics
-        - --bootstrap-server
-        - kafka:29092
-        - --list
-      interval: 3s
-      timeout: 10s
+        - CMD-SHELL
+        - KAFKA_HEAP_OPTS='-Xms16M -Xmx64M' kafka-topics --bootstrap-server kafka:29092 --list
+      interval: 10s
+      timeout: 30s
       retries: 60
-      start_period: 30s
+      start_period: 60s
     volumes:
       - integration_kafka:/var/lib/kafka/data
-    mem_limit: 768m
+    mem_limit: 1g
   kafka-init:
     image: confluentinc/cp-kafka:7.4.0
     depends_on:
@@ -111,6 +108,7 @@ services:
         condition: service_healthy
     environment:
       KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      KAFKA_HEAP_OPTS: -Xms16M -Xmx64M
     entrypoint:
       - /bin/bash
       - /scripts/init-topics.sh

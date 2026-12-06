@@ -23,6 +23,10 @@ cambiar el puerto. Las imágenes se construyen secuencialmente y los contenedore
 tienen límites de memoria. En Windows puede usarse Chrome instalado definiendo
 `PLAYWRIGHT_CHANNEL=chrome` en el proceso de prueba.
 
+El broker dispone de un máximo de 512 MiB de heap dentro de un contenedor de
+1 GiB. Las herramientas de tópicos y la sonda usan 64 MiB de heap, para reducir
+la presión de memoria durante el arranque y la recuperación.
+
 En Windows, los perfiles temporales de Playwright se crean en
 `.integration-browser-tmp/`, dentro del área escribible del repositorio y
 excluida de Git. Playwright retira sus perfiles al cerrar el navegador.

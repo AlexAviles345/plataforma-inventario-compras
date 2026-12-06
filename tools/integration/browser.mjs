@@ -33,7 +33,8 @@ export async function verifyBrowser({
   artifacts,
   passed,
 }) {
-  const { chromium, expect } = require("@playwright/test");
+  const { chromium, expect: playwrightExpect } = require("@playwright/test");
+  const expect = playwrightExpect.configure({ timeout: 45000 });
   const browser = await chromium.launch({
     headless: true,
     ...(process.env.PLAYWRIGHT_CHANNEL
@@ -191,6 +192,17 @@ export async function verifyBrowser({
     passed(
       "Navegador sin mocks: tres frontends, sesión compartida, filtros, perfil y orden creada desde la UI",
     );
+  } catch (error) {
+    for (const [index, page] of context.pages().entries()) {
+      await page
+        .screenshot({
+          path: path.join(artifacts, `browser-failure-${index + 1}.png`),
+          fullPage: true,
+          timeout: 5000,
+        })
+        .catch(() => {});
+    }
+    throw error;
   } finally {
     await context.close();
     await browser.close();
@@ -203,7 +215,8 @@ export async function verifyPasswordInBrowser({
   password,
   passed,
 }) {
-  const { chromium, expect } = require("@playwright/test");
+  const { chromium, expect: playwrightExpect } = require("@playwright/test");
+  const expect = playwrightExpect.configure({ timeout: 60000 });
   const browser = await chromium.launch({
     headless: true,
     ...(process.env.PLAYWRIGHT_CHANNEL
