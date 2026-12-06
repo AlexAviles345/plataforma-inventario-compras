@@ -58,8 +58,9 @@ sección siguiente. Una ejecución funcional local o un workflow versionado no
 certifican estos puntos ni prueban que el CI remoto haya pasado.
 
 El [Compose de producción](../environments/production/README.md) ya reúne toda
-la plataforma en un servidor, con redes internas, secretos montados como
-archivos, HTTPS en Nginx, cuotas por cliente, volúmenes persistentes y bootstrap
+la plataforma en un servidor, con redes internas, credenciales inyectadas desde
+un archivo `.env` de Jenkins Credentials, HTTPS en Nginx, cuotas por cliente,
+volúmenes persistentes y bootstrap
 idempotente del primer ADMIN. `npm run test:production` lo verifica en un
 proyecto desechable. Los [seeds](../environments/development/README.md) son
 exclusivos de desarrollo/pruebas y no se ejecutan al desplegar producción.

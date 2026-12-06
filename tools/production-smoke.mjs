@@ -7,6 +7,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { setupProduction } from "./production.mjs";
 import { seedPlatform } from "./seeds/run.mjs";
+import { readEnvFile } from "./project.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const artifacts = path.join(root, ".production-artifacts");
@@ -126,13 +127,6 @@ try {
     BOOTSTRAP_ADMIN_EMAIL: "admin@localhost.test",
     EDGE_SUBNET: "172.30.81.0/24",
     EDGE_PROXY_IP: "172.30.81.10",
-    JWT_SECRET_FILE: "secrets/jwt_secret",
-    AUTH_DB_PASSWORD_FILE: "secrets/auth_db_password",
-    PURCHASES_DB_PASSWORD_FILE: "secrets/purchases_db_password",
-    INVENTORY_DB_PASSWORD_FILE: "secrets/inventory_db_password",
-    MYSQL_ROOT_PASSWORD_FILE: "secrets/mysql_root_password",
-    DJANGO_SECRET_KEY_FILE: "secrets/django_secret_key",
-    ADMIN_PASSWORD_FILE: "secrets/admin_password",
     TLS_CERT_FILE: "tls/fullchain.pem",
     TLS_KEY_FILE: "tls/privkey.pem",
   };
@@ -212,10 +206,7 @@ try {
     "Tres frontends, redirección a HTTPS y documentación de desarrollo oculta",
   );
 
-  const password = readFileSync(
-    path.join(artifacts, "secrets/admin_password"),
-    "utf8",
-  ).trim();
+  const password = readEnvFile(envFile).BOOTSTRAP_ADMIN_PASSWORD;
   async function login(value, status = 200) {
     const response = await request("/api/auth/login", {
       method: "POST",

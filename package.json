@@ -14,6 +14,7 @@
     "test:tools": "node --test tools/seeds/run.test.mjs tools/production.test.mjs",
     "test:production": "node tools/production-smoke.mjs",
     "prod:setup": "node tools/production.mjs setup",
+    "prod:build": "node tools/production.mjs build",
     "prod:up": "node tools/production.mjs up",
     "prod:down": "node tools/production.mjs down",
     "prod:status": "node tools/production.mjs status",

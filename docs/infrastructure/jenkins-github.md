@@ -1,9 +1,27 @@
 # Jenkins conectado con GitHub
 
-Estado: arquitectura futura, todavía no implementada. GitHub seguirá siendo la
+Estado: el [Jenkinsfile](../../Jenkinsfile) ya define un despliegue de una sola
+instancia desde un archivo `.env` de Jenkins Credentials. La instalación del
+servidor, la conexión con GitHub, el registry y la promoción por digest siguen
+pendientes. GitHub seguirá siendo la
 fuente de código, revisión y protección de ramas. Jenkins se conectará directamente
 a GitHub mediante una GitHub App y webhooks; no depende de GitHub Actions para
 recibir eventos.
+
+## Despliegue disponible desde una credencial
+
+La [guía de producción](../../environments/production/README.md#desplegar-con-jenkins-credentials)
+describe el job Pipeline from SCM dedicado, el agente `inventory-production` y
+la credencial Secret file `inventory-production-env`. El pipeline usa
+`ENV_FILE = credentials('inventory-production-env')` y el script de producción
+entrega esa ruta a Compose con `--env-file`. Valida sin imprimir los valores,
+construye imágenes secuencialmente y espera los healthchecks al desplegar.
+
+Este job construye y despliega directamente en un servidor Docker; todavía no
+implementa el flujo de registry, staging y promoción inmutable descrito abajo.
+No debe usarse como pipeline de descubrimiento de pull requests con credenciales
+de producción. Las secciones siguientes conservan el diseño de esa integración
+futura más amplia.
 
 ```text
 Desarrollador
@@ -73,7 +91,7 @@ protegido que realmente será publicado y agrega integración/CD.
 
 ### Multibranch Pipeline
 
-El repositorio tendrá un `Jenkinsfile` en la raíz cuando Jenkins se implemente.
+El `Jenkinsfile` actual es un despliegue dedicado. Para el flujo futuro,
 Una Multibranch Pipeline descubrirá ramas y pull requests autorizados y ejecutará
 el pipeline correspondiente al commit exacto.
 
@@ -181,16 +199,16 @@ separadas.
 
 ## Archivos futuros
 
-La implementación agregará, como mínimo:
+La integración completa agregará, como mínimo:
 
-- `Jenkinsfile` en la raíz;
+- ampliación del `Jenkinsfile` actual para integración y promoción;
 - configuración reproducible de Jenkins y plugins bajo `infrastructure/jenkins/`;
 - plantillas de agentes o imágenes de build versionadas;
 - runbook de credenciales, backups, actualización y recuperación;
 - configuración del registry y ambientes sin secretos embebidos.
 
-Ninguno de esos archivos se crea hasta contar con servidor Jenkins, registry y
-destinos de despliegue definidos.
+La configuración de servidores, registry y destinos permanece pendiente hasta
+definir la infraestructura real; el pipeline de despliegue ya está versionado.
 
 ## Referencias oficiales
 

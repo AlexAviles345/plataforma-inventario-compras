@@ -2,7 +2,8 @@
 
 Este Compose ejecuta Gateway, Auth, Inventario, Compras y sus consumidores,
 los tres frontends, Nginx, dos PostgreSQL, MySQL y Kafka en un servidor Docker.
-Es una base de despliegue de una sola instancia; no configura Jenkins, DNS,
+Es una base de despliegue de una sola instancia con un Jenkinsfile de despliegue;
+no aprovisiona el servidor Jenkins, DNS,
 renovación de certificados, backups, alertas ni alta disponibilidad.
 
 ## Preparación
@@ -13,9 +14,9 @@ Desde la raíz del repositorio, con Docker y Node 24:
 npm run prod:setup -- --domain inventario.example.com
 ```
 
-Crea `.env` y siete secretos aleatorios en `environments/production/secrets/`
-sin sobrescribir archivos existentes. Las carpetas de secretos y TLS están
-excluidas de Git. Revisa `.env`: dominio, origen HTTPS, puertos, correo y nombre
+Crea `environments/production/.env` con siete credenciales aleatorias
+sin sobrescribir archivos existentes. El archivo `.env` y la carpeta TLS están
+excluidos de Git. Revisa `.env`: dominio, origen HTTPS, puertos, correo y nombre
 del administrador, prefijo y versión de imágenes. Si se cambian los puertos,
 `PUBLIC_ORIGIN` debe incluir el puerto HTTPS público correspondiente.
 
@@ -24,14 +25,17 @@ Proporciona un certificado válido para el dominio y su clave privada en
 genera un certificado autofirmado para el despliegue real. El DNS y el firewall
 del servidor deben dirigir los puertos públicos a Nginx.
 
-Los secretos se montan como archivos individuales de
-[Compose secrets](https://docs.docker.com/compose/how-tos/use-secrets/).
-Los archivos deben ser legibles por los procesos de los contenedores, que usan
-distintos UID sin root. `prod:setup` crea los archivos con modo 0444 dentro de
-un directorio 0700 en Linux; preserva esos permisos o una ACL equivalente en
-Windows. Protege también los archivos TLS. Compose local no es una bóveda ni
-cifra por sí mismo los archivos del host; puede apuntarse a archivos entregados
-por un gestor externo de secretos. No copies estos archivos a las imágenes.
+Compose recibe el archivo mediante `--env-file` e interpola las referencias
+`${JWT_SECRET}`, `${AUTH_DB_PASSWORD}`, etc. Cada servicio recibe únicamente
+las variables declaradas en su bloque `environment`; las credenciales no se
+entregan a los frontends ni a la construcción de imágenes. Los certificados
+TLS permanecen como archivos montados en Nginx mediante `secrets`.
+
+`prod:setup` crea el `.env` con modo 0600 en Linux; conserva esos permisos o una
+ACL equivalente en Windows. Las credenciales quedan en el entorno de los
+contenedores: usuarios con acceso al daemon Docker pueden consultarlas.
+No imprimas `docker compose config` sin `--quiet`, ni publiques el `.env` como
+artefacto. Encierra valores que contengan `$` o `#` entre comillas simples.
 
 ```powershell
 npm run prod:config
@@ -42,6 +46,58 @@ Construye las ocho imágenes secuencialmente y levanta la plataforma esperando
 sus sondas. En una entrega con imágenes ya disponibles puede usarse
 `npm run prod:up -- --no-build`. Usa una versión nueva en `IMAGE_TAG` por entrega;
 para publicación inmutable, el pipeline debe publicar y fijar los digests.
+
+## Desplegar con Jenkins Credentials
+
+El [Jenkinsfile](../../Jenkinsfile) de la raíz implementa validación,
+construcción secuencial con caché y arranque con espera de healthchecks.
+No ejecuta las suites de integración ni elimina imágenes o volúmenes.
+
+1. Crea un agente Linux dedicado con etiqueta `inventory-production`, Node 24,
+   Git y Docker Compose v2. Debe usar el daemon Docker del servidor de destino.
+   Mantén el workspace en una ruta estable: Compose monta desde él los scripts
+   y la plantilla de Nginx. No borres el workspace mientras el despliegue exista.
+2. En el `.env`, configura `TLS_CERT_FILE` y `TLS_KEY_FILE` con rutas absolutas
+   persistentes del servidor Docker; proporciona allí el certificado y su clave,
+   legibles por Nginx. Esos archivos no los genera Jenkins ni `prod:setup`.
+3. En Jenkins Credentials agrega el `.env` completo como **Secret file**, con ID
+   **`inventory-production-env`**. Debe contener valores reales para las siete
+   credenciales, además de dominio, correo, imágenes y rutas TLS del ejemplo.
+   No lo registres como Secret text: `--env-file` necesita la ruta de un archivo.
+4. Crea un job **Pipeline from SCM** que use `Jenkinsfile` y una rama/revisión
+   confiable. Este archivo es un job de despliegue dedicado: no lo habilites
+   para descubrir y ejecutar pull requests. Jenkins, sus plugins, credenciales
+   de checkout y acceso al servidor se configuran fuera del repositorio.
+
+El pipeline declara `ENV_FILE = credentials('inventory-production-env')`.
+Jenkins materializa un archivo temporal y coloca su ruta en `ENV_FILE`;
+`tools/production.mjs` pasa esa misma ruta a `docker compose --env-file`.
+No copia el archivo al repositorio ni necesita un `.env` local para desplegar.
+No configura triggers de despliegue: estos se definen en el job.
+
+Fuera de Jenkins, los mismos comandos aceptan `ENV_FILE` como ruta alternativa
+y, si no se proporciona, usan `environments/production/.env`. Las variables del
+proceso tienen precedencia sobre el archivo, igual que en Docker Compose.
+
+### Migrar una configuración anterior con secretos separados
+
+Si ya tenías `.env` y archivos en `secrets/`, conserva sus valores:
+
+| Archivo anterior | Variable en el nuevo `.env` |
+| --- | --- |
+| `jwt_secret` | `JWT_SECRET` |
+| `auth_db_password` | `AUTH_DB_PASSWORD` |
+| `purchases_db_password` | `PURCHASES_DB_PASSWORD` |
+| `inventory_db_password` | `INVENTORY_DB_PASSWORD` |
+| `mysql_root_password` | `MYSQL_ROOT_PASSWORD` |
+| `django_secret_key` | `DJANGO_SECRET_KEY` |
+| `admin_password` | `BOOTSTRAP_ADMIN_PASSWORD` |
+
+Copia privadamente el contenido de cada archivo al campo correspondiente, retira
+sus siete referencias `*_FILE` antiguas y sube el `.env` actualizado a Jenkins.
+Las rutas TLS siguen usando `TLS_CERT_FILE` y `TLS_KEY_FILE`. No regeneres las
+contraseñas de bases existentes: cambiar una variable no cambia la contraseña
+persistida en sus volúmenes. `prod:setup` no sobrescribe ni migra un `.env` previo.
 
 El primer arranque debe crear los archivos durables de las bases y puede tardar
 varios minutos en discos lentos. `STARTUP_TIMEOUT_SECONDS` configura la espera
@@ -54,10 +110,11 @@ acelerar las comprobaciones.
 ## Administrador inicial y datos
 
 `auth-init` aplica las migraciones y ejecuta el bootstrap antes del servidor
-Auth. El email y nombre vienen de `.env`; la contraseña aleatoria está en el
-archivo `secrets/admin_password`, que el CLI recibe por stdin. No hay contraseña
-pública predeterminada ni se imprime en logs. Accede a ese archivo de forma
-privada para el primer ingreso y cambia la contraseña desde «Mi cuenta».
+Auth. El email, nombre y `BOOTSTRAP_ADMIN_PASSWORD` vienen del archivo `.env` de
+Jenkins. Solo `auth-init` recibe la contraseña inicial y la pasa al CLI por stdin.
+No hay contraseña pública predeterminada ni se imprime en logs. Consulta el
+`.env` de forma privada para el primer ingreso y cambia la contraseña desde
+«Mi cuenta».
 
 Si ya existe un ADMIN activo, el bootstrap no crea otro ni cambia su contraseña.
 Reiniciar o volver a desplegar no restablece credenciales. Cambiar el archivo
@@ -115,7 +172,7 @@ idempotente y persistencia del administrador al recrear PostgreSQL.
 Por defecto retira sus contenedores y volúmenes; `--keep`, `--reuse` y
 `--skip-build` son opciones de diagnóstico para este proyecto de prueba.
 El resultado y logs quedan en `.production-artifacts/`. Nunca publiques los
-archivos `.env`, `credential-state.json`, secretos ni claves TLS de esa carpeta
+archivos `.env`, `credential-state.json` ni claves TLS de esa carpeta
 como artefactos de CI. El estado privado de credenciales permite repetir una
 sonda conservada con `--keep` si la respuesta de un cambio se perdió tras el
 commit. La sonda mantiene la exigencia de respuesta HTTP correcta para aceptar

@@ -3,5 +3,6 @@ set -eu
 
 sh /runtime/retry-command.sh node dist/database/migrate.js run
 # El CLI es idempotente y nunca modifica la contraseña de un ADMIN existente.
-# La contraseña entra por stdin, no como argumento ni variable de entorno.
-exec sh /runtime/retry-command.sh sh -c 'exec node dist/cli/bootstrap-admin.js < /run/secrets/admin_password'
+# Solo auth-init recibe la contraseña inicial desde el archivo env de Jenkins.
+# El CLI la recibe por stdin, sin incluirla en los argumentos del proceso.
+exec sh /runtime/retry-command.sh sh -c 'printf "%s\n" "$BOOTSTRAP_ADMIN_PASSWORD" | node dist/cli/bootstrap-admin.js'

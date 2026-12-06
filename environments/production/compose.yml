@@ -4,13 +4,13 @@ x-auth-environment: &auth-environment
   NODE_ENV: production
   DOCS_ENABLED: "false"
   REFRESH_COOKIE_SECURE: "true"
-  JWT_SECRET_FILE: /run/secrets/jwt_secret
+  JWT_SECRET: ${JWT_SECRET:?Configura JWT_SECRET}
   JWT_MAX_TTL_SECONDS: "900"
   DB_HOST: postgres-auth
   DB_PORT: "5432"
   DB_NAME: auth_db
   DB_USER: auth_user
-  DB_PASSWORD_FILE: /run/secrets/auth_db_password
+  DB_PASSWORD: ${AUTH_DB_PASSWORD:?Configura AUTH_DB_PASSWORD}
   KAFKA_BOOTSTRAP_SERVERS: kafka:29092
   NODE_OPTIONS: --max-old-space-size=256
 
@@ -18,14 +18,14 @@ x-purchases-environment: &purchases-environment
   DJANGO_DEBUG: "false"
   DOCS_ENABLED: "false"
   DJANGO_ALLOWED_HOSTS: ${PUBLIC_HOST:?Configura PUBLIC_HOST},purchases,localhost,127.0.0.1
-  DJANGO_SECRET_KEY_FILE: /run/secrets/django_secret_key
-  JWT_SECRET_FILE: /run/secrets/jwt_secret
+  DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Configura DJANGO_SECRET_KEY}
+  JWT_SECRET: ${JWT_SECRET:?Configura JWT_SECRET}
   JWT_MAX_TTL_SECONDS: "900"
   DB_HOST: postgres-purchases
   DB_PORT: "5432"
   DB_NAME: purchases_db
   DB_USER: purchases_user
-  DB_PASSWORD_FILE: /run/secrets/purchases_db_password
+  DB_PASSWORD: ${PURCHASES_DB_PASSWORD:?Configura PURCHASES_DB_PASSWORD}
   KAFKA_BOOTSTRAP_SERVERS: kafka:29092
   WEB_CONCURRENCY: "1"
 
@@ -33,9 +33,8 @@ x-purchases-runtime: &purchases-runtime
   image: ${IMAGE_PREFIX:-techdistribution}/purchases:${IMAGE_TAG:?Configura IMAGE_TAG}
   pull_policy: never
   environment: *purchases-environment
-  entrypoint: [sh, /runtime/with-secrets.sh]
+  entrypoint: []
   volumes: [./runtime:/runtime:ro]
-  secrets: [jwt_secret, purchases_db_password, django_secret_key]
   init: true
 
 services:
@@ -45,15 +44,14 @@ services:
     environment:
       POSTGRES_DB: auth_db
       POSTGRES_USER: auth_user
-      POSTGRES_PASSWORD_FILE: /run/secrets/auth_db_password
-    secrets: [auth_db_password]
+      POSTGRES_PASSWORD: ${AUTH_DB_PASSWORD:?Configura AUTH_DB_PASSWORD}
     volumes: [auth_data:/var/lib/postgresql/data]
     networks: [auth-data]
     healthcheck:
       test:
         [
           CMD-SHELL,
-          "PGPASSWORD=$$(cat /run/secrets/auth_db_password) psql -h 127.0.0.1 -U auth_user -d auth_db -Atqc 'SELECT 1'",
+          'PGPASSWORD="$$POSTGRES_PASSWORD" psql -h 127.0.0.1 -U auth_user -d auth_db -Atqc ''SELECT 1''',
         ]
       interval: 10s
       timeout: 5s
@@ -68,15 +66,14 @@ services:
     environment:
       POSTGRES_DB: purchases_db
       POSTGRES_USER: purchases_user
-      POSTGRES_PASSWORD_FILE: /run/secrets/purchases_db_password
-    secrets: [purchases_db_password]
+      POSTGRES_PASSWORD: ${PURCHASES_DB_PASSWORD:?Configura PURCHASES_DB_PASSWORD}
     volumes: [purchases_data:/var/lib/postgresql/data]
     networks: [purchases-data]
     healthcheck:
       test:
         [
           CMD-SHELL,
-          "PGPASSWORD=$$(cat /run/secrets/purchases_db_password) psql -h 127.0.0.1 -U purchases_user -d purchases_db -Atqc 'SELECT 1'",
+          'PGPASSWORD="$$POSTGRES_PASSWORD" psql -h 127.0.0.1 -U purchases_user -d purchases_db -Atqc ''SELECT 1''',
         ]
       interval: 10s
       timeout: 5s
@@ -91,9 +88,8 @@ services:
     environment:
       MYSQL_DATABASE: inventory_db
       MYSQL_USER: inventory_user
-      MYSQL_PASSWORD_FILE: /run/secrets/inventory_db_password
-      MYSQL_ROOT_PASSWORD_FILE: /run/secrets/mysql_root_password
-    secrets: [inventory_db_password, mysql_root_password]
+      MYSQL_PASSWORD: ${INVENTORY_DB_PASSWORD:?Configura INVENTORY_DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Configura MYSQL_ROOT_PASSWORD}
     volumes: [inventory_data:/var/lib/mysql]
     networks: [inventory-data]
     command: [--innodb-buffer-pool-size=128M, --performance-schema=OFF]
@@ -101,7 +97,7 @@ services:
       test:
         [
           CMD-SHELL,
-          "MYSQL_PWD=$$(cat /run/secrets/inventory_db_password) mysql -h 127.0.0.1 -uinventory_user -D inventory_db -e 'SELECT 1'",
+          'MYSQL_PWD="$$MYSQL_PASSWORD" mysql -h 127.0.0.1 -uinventory_user -D inventory_db -e ''SELECT 1''',
         ]
       interval: 10s
       timeout: 5s
@@ -166,10 +162,10 @@ services:
       OUTBOX_PUBLISHER_ENABLED: "false"
       BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:?Configura BOOTSTRAP_ADMIN_EMAIL}
       BOOTSTRAP_ADMIN_DISPLAY_NAME: ${BOOTSTRAP_ADMIN_DISPLAY_NAME:-Administrador}
-    entrypoint: [sh, /runtime/with-secrets.sh]
+      BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:?Configura BOOTSTRAP_ADMIN_PASSWORD}
+    entrypoint: []
     command: [sh, /runtime/auth-init.sh]
     volumes: [./runtime:/runtime:ro]
-    secrets: [jwt_secret, auth_db_password, admin_password]
     depends_on:
       postgres-auth: { condition: service_healthy }
     networks: [auth-data]
@@ -182,10 +178,9 @@ services:
     build: { context: ../../apps/backend/auth-service }
     image: ${IMAGE_PREFIX:-techdistribution}/auth:${IMAGE_TAG:?Configura IMAGE_TAG}
     environment: *auth-environment
-    entrypoint: [sh, /runtime/with-secrets.sh]
+    entrypoint: []
     command: [node, dist/main.js]
     volumes: [./runtime:/runtime:ro]
-    secrets: [jwt_secret, auth_db_password]
     depends_on:
       auth-init: { condition: service_completed_successfully }
       kafka-init: { condition: service_completed_successfully }
@@ -205,19 +200,18 @@ services:
     image: ${IMAGE_PREFIX:-techdistribution}/inventory:${IMAGE_TAG:?Configura IMAGE_TAG}
     environment:
       DOCS_ENABLED: "false"
-      JWT_SECRET_FILE: /run/secrets/jwt_secret
+      JWT_SECRET: ${JWT_SECRET:?Configura JWT_SECRET}
       JWT_MAX_TTL_SECONDS: "900"
       DB_HOST: mysql-inventory
       DB_PORT: "3306"
       DB_NAME: inventory_db
       DB_USER: inventory_user
-      DB_PASSWORD_FILE: /run/secrets/inventory_db_password
+      DB_PASSWORD: ${INVENTORY_DB_PASSWORD:?Configura INVENTORY_DB_PASSWORD}
       KAFKA_BOOTSTRAP_SERVERS: kafka:29092
       JAVA_TOOL_OPTIONS: -Xms64m -Xmx256m -XX:MaxMetaspaceSize=192m -XX:ReservedCodeCacheSize=64m -XX:MaxDirectMemorySize=64m
-    entrypoint: [sh, /runtime/with-secrets.sh]
+    entrypoint: []
     command: [java, -jar, app.jar]
     volumes: [./runtime:/runtime:ro]
-    secrets: [jwt_secret, inventory_db_password]
     depends_on:
       mysql-inventory: { condition: service_healthy }
       kafka-init: { condition: service_completed_successfully }
@@ -297,17 +291,16 @@ services:
     environment:
       NODE_ENV: production
       DOCS_ENABLED: "false"
-      JWT_SECRET_FILE: /run/secrets/jwt_secret
+      JWT_SECRET: ${JWT_SECRET:?Configura JWT_SECRET}
       AUTH_SERVICE_URL: http://auth:3001
       INVENTORY_SERVICE_URL: http://inventory:8081
       PURCHASES_SERVICE_URL: http://purchases:8000
       CORS_ORIGINS: ${PUBLIC_ORIGIN:?Configura PUBLIC_ORIGIN con HTTPS}
       TRUSTED_PROXY_IPS: ${EDGE_PROXY_IP:-172.30.80.10}
       NODE_OPTIONS: --max-old-space-size=192
-    entrypoint: [sh, /runtime/with-secrets.sh]
+    entrypoint: []
     command: [node, dist/main.js]
     volumes: [./runtime:/runtime:ro]
-    secrets: [jwt_secret]
     depends_on:
       auth: { condition: service_healthy }
       inventory: { condition: service_healthy }
@@ -387,17 +380,5 @@ volumes:
   kafka_data: {}
 
 secrets:
-  jwt_secret: { file: "${JWT_SECRET_FILE:-./secrets/jwt_secret}" }
-  auth_db_password:
-    { file: "${AUTH_DB_PASSWORD_FILE:-./secrets/auth_db_password}" }
-  purchases_db_password:
-    { file: "${PURCHASES_DB_PASSWORD_FILE:-./secrets/purchases_db_password}" }
-  inventory_db_password:
-    { file: "${INVENTORY_DB_PASSWORD_FILE:-./secrets/inventory_db_password}" }
-  mysql_root_password:
-    { file: "${MYSQL_ROOT_PASSWORD_FILE:-./secrets/mysql_root_password}" }
-  django_secret_key:
-    { file: "${DJANGO_SECRET_KEY_FILE:-./secrets/django_secret_key}" }
-  admin_password: { file: "${ADMIN_PASSWORD_FILE:-./secrets/admin_password}" }
   tls_certificate: { file: "${TLS_CERT_FILE:-./tls/fullchain.pem}" }
   tls_private_key: { file: "${TLS_KEY_FILE:-./tls/privkey.pem}" }
