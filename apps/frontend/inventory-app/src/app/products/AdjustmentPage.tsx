@@ -1,0 +1,177 @@
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useForm, useWatch } from 'react-hook-form';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { ApiError } from '@/app/api/error';
+import { MutationError, PageState } from '@/app/shared/PageState';
+import { productKeys, useProduct } from './queries';
+import { updateProduct } from './service';
+import {
+  adjustmentSchema,
+  finalStock,
+  type AdjustmentValues,
+} from './validation';
+import type { Product } from './types';
+
+function AdjustmentForm({
+  product,
+  reload,
+}: {
+  product: Product;
+  reload: () => void;
+}) {
+  const client = useQueryClient();
+  const navigate = useNavigate();
+  const form = useForm<AdjustmentValues>({
+    resolver: zodResolver(adjustmentSchema),
+    defaultValues: { mode: 'count', quantity: product.stockOnHand, reason: '' },
+  });
+  const mode = useWatch({ control: form.control, name: 'mode' });
+  const quantity = useWatch({ control: form.control, name: 'quantity' });
+  let preview: string;
+  try {
+    preview = String(finalStock(product.stockOnHand, mode, quantity));
+  } catch {
+    preview = 'Fuera de rango';
+  }
+  const mutation = useMutation({
+    mutationFn: async (values: AdjustmentValues) => {
+      let stock: number;
+      try {
+        stock = finalStock(product.stockOnHand, values.mode, values.quantity);
+      } catch (error) {
+        form.setError('quantity', { message: (error as Error).message });
+        throw error;
+      }
+      return updateProduct(product.id, {
+        sku: product.sku,
+        name: product.name,
+        stockOnHand: stock,
+        active: product.active,
+        reason: values.reason,
+        expectedVersion: product.version,
+      });
+    },
+    onSuccess: async () => {
+      await client.invalidateQueries({ queryKey: productKeys.all });
+      navigate(`/productos/${product.id}/historial`, { replace: true });
+    },
+    onError: (error) => {
+      if (error instanceof ApiError)
+        for (const detail of error.details ?? [])
+          if (detail.field === 'reason' || detail.field === 'stockOnHand')
+            form.setError(detail.field === 'reason' ? 'reason' : 'quantity', {
+              message: detail.message,
+            });
+    },
+  });
+  return (
+    <form
+      noValidate
+      onSubmit={form.handleSubmit((values) => mutation.mutate(values))}
+      className="mx-auto max-w-2xl space-y-6"
+    >
+      <Link className="text-cyan-300 underline" to={`/productos/${product.id}`}>
+        Volver al producto
+      </Link>
+      <h1>Ajustar existencias</h1>
+      <p className="text-slate-300">
+        {product.name} · {product.sku}
+      </p>
+      <MutationError
+        error={mutation.error}
+        reload={() => {
+          mutation.reset();
+          reload();
+        }}
+      />
+      <fieldset disabled={mutation.isPending} className="panel grid gap-5">
+        <legend className="sr-only">Datos del ajuste</legend>
+        <p>
+          Existencia actual: <strong>{product.stockOnHand} piezas</strong>
+        </p>
+        <label className="grid gap-2">
+          Tipo de ajuste
+          <select className="field" {...form.register('mode')}>
+            <option value="count">Conteo físico</option>
+            <option value="in">Entrada</option>
+            <option value="out">Salida</option>
+          </select>
+        </label>
+        <div className="grid gap-2">
+          <label htmlFor="quantity">{mode === 'count' ? 'Existencia contada' : 'Cantidad de piezas'}</label>
+          <input
+            id="quantity"
+            className="field"
+            type="number"
+            min={mode === 'count' ? 0 : 1}
+            step={1}
+            aria-invalid={Boolean(form.formState.errors.quantity)}
+            aria-describedby="quantity-error"
+            {...form.register('quantity', { valueAsNumber: true })}
+          />
+          <span id="quantity-error" className="text-sm text-red-300">
+            {form.formState.errors.quantity?.message}
+          </span>
+        </div>
+        <div className="grid gap-2">
+          <label htmlFor="reason">Motivo</label>
+          <input
+            id="reason"
+            list="common-reasons"
+            className="field"
+            maxLength={500}
+            aria-invalid={Boolean(form.formState.errors.reason)}
+            aria-describedby="reason-error"
+            {...form.register('reason')}
+          />
+          <datalist id="common-reasons">
+            <option value="Conteo físico" />
+            <option value="Merma" />
+            <option value="Recepción manual" />
+          </datalist>
+          <span id="reason-error" className="text-sm text-red-300">
+            {form.formState.errors.reason?.message}
+          </span>
+        </div>
+        <p role="status" className="rounded-xl bg-cyan-300/10 p-4">
+          Existencia final: <strong>{preview} piezas</strong>
+        </p>
+      </fieldset>
+      <button
+        className="primary w-full"
+        disabled={
+          mutation.isPending ||
+          (mutation.error instanceof ApiError &&
+            mutation.error.code === 'VERSION_CONFLICT')
+        }
+      >
+        {mutation.isPending ? 'Guardando…' : 'Guardar ajuste'}
+      </button>
+      {mutation.isPending &&
+        mutation.failureReason instanceof ApiError &&
+        mutation.failureReason.code === 'PROJECTION_NOT_READY' && (
+          <p role="status">Sincronizando usuario…</p>
+        )}
+    </form>
+  );
+}
+export function AdjustmentPage() {
+  const { productId = '' } = useParams();
+  const query = useProduct(productId);
+  if (!query.data)
+    return (
+      <PageState
+        pending={query.isPending}
+        error={query.error}
+        retry={() => void query.refetch()}
+      />
+    );
+  return (
+    <AdjustmentForm
+      key={`${productId}-${query.data.version}`}
+      product={query.data}
+      reload={() => void query.refetch()}
+    />
+  );
+}
