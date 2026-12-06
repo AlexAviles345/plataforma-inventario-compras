@@ -27,9 +27,33 @@ Al registrar los commits utilizas como ejemplo "GIT_COMMITTER_DATE="2026-12-06 0
 
 | Repositorio | Frontend original | Backend original | Base propia | Infraestructura adicional |
 | --- | --- | --- | --- | --- |
-| Administración, responsable del equipo | `apps/frontend/admin-console` | `apps/backend/auth-service` | PostgreSQL Auth | Kafka, creación de tópicos, Nginx de entrada y Certbot |
+| Administración, responsable del equipo | `apps/frontend/admin-console` | `apps/backend/auth-service` | `auth_db` en PostgreSQL | En test/prod crea el PostgreSQL compartido y también `purchases_db`; Kafka, tópicos, Nginx y Certbot |
 | Inventario | `apps/frontend/inventory-app` | `apps/backend/inventory-service` | MySQL Inventario | Consumidor de usuarios y publicador de productos dentro de su backend |
-| Compras | `apps/frontend/purchases-app` | `apps/backend/purchases-service` | PostgreSQL Compras | Dos procesos del mismo backend: consumidores de usuarios y productos |
+| Compras | `apps/frontend/purchases-app` | `apps/backend/purchases-service` | `purchases_db` en PostgreSQL | En test/prod consume el PostgreSQL de Administración; en desarrollo crea su contenedor local. Conserva sus dos consumidores |
+
+### Propiedad de PostgreSQL según el ambiente
+
+**Test y producción:** Administración crea y conserva un contenedor
+`postgres-shared` por ambiente. Ese servidor aloja **dos bases diferentes**:
+`auth_db` para Auth y `purchases_db` para Compras. Compras no declara ni inicia
+otro servicio PostgreSQL en su Compose de test/prod; se conecta al existente.
+Inventario conserva su contenedor MySQL. Son **dos contenedores de bases y tres
+bases lógicas por ambiente**, cuatro contenedores si test y prod están activos.
+
+**Desarrollo local:** cada repositorio sí administra su propio contenedor de
+base. Administración inicia PostgreSQL para Auth, Compras inicia otro PostgreSQL
+para su desarrollo e Inventario inicia MySQL. Pueden coexistir los tres en la
+misma computadora usando puertos loopback distintos: Auth `127.0.0.1:5432`,
+Compras `127.0.0.1:5433` e Inventario `127.0.0.1:3306`. Los `.env` locales de
+los backends usan esos puertos; esta excepción no publica bases en EC2.
+
+Compartir servidor PostgreSQL no significa compartir tablas, permisos ni
+migraciones. Auth usa `auth_user` solo sobre `auth_db`; Compras usa
+`purchases_user` solo sobre `purchases_db`. Ambos roles deben carecer de
+superusuario, creación de bases y creación de roles. Revocar los permisos de
+conexión por defecto de `PUBLIC` y conceder acceso al rol correspondiente.
+El usuario administrador del servidor solo lo recibe el trabajo de
+aprovisionamiento de Administración, nunca los procesos de las aplicaciones.
 
 Los consumidores de Compras son contenedores adicionales de la **misma imagen
 backend**, no otras aplicaciones ni otras bases. Cada frontend usa un Nginx
@@ -48,9 +72,13 @@ flowchart LR
     Proxy --> Auth[Backend Auth]
     Proxy --> Inventory[Backend Inventario]
     Proxy --> Purchases[Backend Compras]
-    Auth --> AuthDB[(PostgreSQL Auth)]
+    subgraph SharedPostgres[PostgreSQL compartido - creado por Administración en test/prod]
+        AuthDB[(auth_db)]
+        PurchasesDB[(purchases_db)]
+    end
+    Auth --> AuthDB
     Inventory --> InventoryDB[(MySQL Inventario)]
-    Purchases --> PurchasesDB[(PostgreSQL Compras)]
+    Purchases --> PurchasesDB
     Auth --> Kafka
     Kafka --> Inventory
     Inventory --> Kafka
@@ -145,10 +173,26 @@ No hay `package-lock.json` raíz porque esas herramientas solo utilizan Node
 estándar. Sí conservar el lockfile de cada frontend y de Auth, el Maven Wrapper,
 las migraciones y los requirements de Python de sus respectivos backends.
 
+Agregar además `environments/development/compose.yml` en cada repositorio para
+su base local. Tomar como referencia **solo el servicio de base correspondiente**
+de `environments/development/compose.yml` del original; no copiar el Compose
+completo con bases de los otros compañeros. Si necesita Kafka/Auth para probar
+la integración local, coordinar esos servicios con Administración; tener una
+base local no elimina las dependencias de autenticación y eventos.
+
+**Estado de las plantillas:** la exportación actual todavía refleja el diseño
+anterior con dos contenedores PostgreSQL por ambiente. La separación a
+`postgres-shared` de esta revisión es un ajuste de implementación pendiente,
+que deben aplicar Administración y Compras en sus ramas de funcionalidad antes
+de promover a test. No ejecutar esas plantillas sin adaptarlas y afirmar que
+ya implementan el servidor compartido. Los pasos obligatorios se detallan en
+las secciones 4, 5, 6 y 9.
+
 ### Estructura y contenido que deben quedar al finalizar
 
-**El resultado final de cada repo debe corresponder a la exportación de SU
-aplicación desde esta rama y al alcance de esta planificación.** La referencia
+**El resultado final de cada repo parte de la exportación de SU aplicación y
+debe incorporar el PostgreSQL compartido de test/prod y su base local de
+desarrollo, según esta planificación.** La referencia
 es la carpeta generada con `--app administration`, `inventory` o `purchases`,
 utilizando el commit original registrado al principio de esta guía. No es una
 copia completa del monorepo ni una estructura inventada durante la separación.
@@ -166,6 +210,12 @@ copia completa del monorepo ni una estructura inventada durante la separación.
 | `tools/separated/ci.yml` | `.github/workflows/ci.yml` |
 | Herramientas de seeds y `tools/project.mjs` | Las mismas rutas exportadas bajo `tools/` |
 | Infraestructura de Kafka/Nginx | Solo Administración, en las rutas de su exportación |
+| Servicio de base de `environments/development/compose.yml` | Compose de desarrollo del repo correspondiente, con contenedor y volumen locales propios |
+
+La adaptación de PostgreSQL compartido tiene precedencia sobre el contenido
+antiguo de las plantillas exportadas. En Administración, añadir el servicio
+compartido, su aprovisionamiento y red; en Compras, retirar `postgres-purchases`
+del despliegue test/prod y conservarlo únicamente para desarrollo local.
 
 El exportador genera además `deployment.json`, los comandos del `package.json`
 raíz y la adaptación de Nginx para Administración (DNS dinámico y certificados
@@ -267,12 +317,12 @@ lo necesario es que el contenido corresponda al título.
 | Hito | Administración | Inventario | Compras | Comprobación breve |
 | --- | --- | --- | --- | --- |
 | A. Alcance y procedencia | Documentar usuarios, roles y dueño de Kafka/proxy | Documentar productos, stock y auditoría | Documentar órdenes, estados, proveedores e históricos | README identifica origen, responsable y alcance |
-| B. Backend y persistencia | Incorporar Auth y sus migraciones PostgreSQL | Incorporar Spring, Maven Wrapper y Flyway/MySQL | Incorporar Django, requirements y migraciones PostgreSQL | Revisar configuración y compilación de su backend |
+| B. Backend y persistencia | Incorporar Auth y sus migraciones; aprovisionar `auth_db` y `purchases_db` con roles separados en test/prod | Incorporar Spring, Maven Wrapper y Flyway/MySQL | Incorporar Django y sus migraciones sobre `purchases_db`; contenedor PostgreSQL propio solo en desarrollo | Revisar aislamiento de usuarios, bases y ambientes |
 | C. Seguridad y contratos | Login, refresh, CSRF, usuarios/asignaciones, bootstrap idempotente | JWT/rol, validaciones SKU/stock, errores de proyección | JWT/rol, propiedad de órdenes, idempotencia/versiones | Revisar un caso permitido y un rechazo por permisos |
 | D. Comunicación | Publicador outbox de usuarios y tópicos Kafka | Proyección de usuarios y outbox de productos | Proyecciones de usuarios/productos y consumidores | Mismos contratos, issuer/audience y tópicos |
 | E. Interfaz | Login, cuentas, usuarios y asignaciones | Productos, correcciones de stock e indicadores | Órdenes, líneas, transiciones y consulta histórica | Flujo principal usando su frontend |
 | F. PWA y estilo | Conservar su estilo y estado de conexión | Conservar diseño propio y PWA | Conservar diseño propio y PWA | Instalar; desconectar/reconectar sin fingir escrituras offline |
-| G. Docker y ambientes | Incorporar Compose propio, redes comunes, Kafka, Nginx y certificados | Incorporar solo su Compose y redes de dominio | Incorporar su Compose y ambos consumidores | `docker compose config --quiet` con ambos ejemplos |
+| G. Docker y ambientes | Compose test/prod dueño de `postgres-shared`, red PostgreSQL, volumen y aprovisionamiento; Compose local de Auth; Kafka/Nginx/TLS | Compose de MySQL propio por ambiente | Compose test/prod sin PostgreSQL, unido a la red compartida; Compose local con PostgreSQL propio; ambos consumidores | Validar los Compose de desarrollo, test y prod sin arrancar servicios |
 | H. Seeds de test | Incorporar datos de usuarios y alcance administration | Incorporar catálogo y alcance inventory | Incorporar órdenes y alcance purchases | El seed solo muta su propio dominio |
 | I. CI y Jenkins | Incorporar CI, dos Jenkinsfiles y guía de credenciales | Igual, usando IDs propios | Igual, usando IDs propios | Revisar que prod no invoque seeds |
 | J. Entrega y evidencia | PR a test, validar equipo, PR a prod | Lo mismo con sus dependencias disponibles | Lo mismo después de semillas de Inventario | Conservar URLs/SHAs de PR, builds y capturas reales |
@@ -286,6 +336,49 @@ validar sintaxis/configuración; compilar solo el componente modificado. Reserva
 una prueba del recorrido completo para la entrega de test, en EC2. Docker build
 se ejecuta secuencialmente, aprovechando caché, sin `--no-cache` ni borrado masivo.
 
+### Funcionalidad coordinada: PostgreSQL compartido en test/prod
+
+Administración implementa `feature/postgres-compartido` y Compras implementa
+`feature/conexion-postgres-administracion`, ambas desde sus respectivos
+`develop`. Cada integrante abre su PR a `develop` y coordina las promociones.
+
+Entregables de Administración:
+
+1. Un servicio `postgres-shared`, un volumen persistente del servidor y la red
+   de PostgreSQL del ambiente. No crear un servidor por base lógica.
+2. Un trabajo idempotente de aprovisionamiento, por ejemplo `postgres-init`, que
+   cree los roles y las dos bases cuando falten. Usa la credencial administrativa
+   del servidor; las aplicaciones no la reciben. Los scripts de
+   `/docker-entrypoint-initdb.d` solo corren con un volumen vacío, por lo que no
+   bastan para incorporar `purchases_db` a un volumen existente.
+3. El healthcheck del servidor comprueba una conexión administrativa a la base
+   técnica `postgres`. Después, el trabajo de aprovisionamiento garantiza las
+   bases/roles; finalmente `auth-init` migra exclusivamente `auth_db` y crea el
+   ADMIN cuando corresponda. No usar un healthcheck que dependa de una base
+   todavía no aprovisionada.
+4. El aprovisionamiento conserva roles y contraseñas existentes al repetirse.
+   No borra bases, tablas o datos ni ejecuta `CREATE DATABASE` dentro de una
+   transacción. Las contraseñas deben pasarse al cliente SQL como datos,
+   sin construir SQL mediante concatenación sin escapar ni imprimirlas.
+
+Entregables de Compras:
+
+1. Retirar `postgres-purchases`, su volumen y el `depends_on` hacia ese servicio
+   **solo del despliegue test/prod**. Mantener un PostgreSQL propio en el Compose
+   de desarrollo local.
+2. Conectar API, migraciones y ambos consumidores a la red PostgreSQL compartida,
+   usando `DB_HOST=postgres-shared`, `DB_PORT=5432`, `DB_NAME=purchases_db` y
+   `DB_USER=purchases_user`. Mantener sus propias migraciones Django.
+3. Comprobar con reintentos acotados que su base admite conexión antes de migrar;
+   si no está preparada, el pipeline debe fallar con un mensaje claro.
+   `depends_on` no puede referenciar un servicio perteneciente a otro Compose.
+   No sustituir la conexión fallida por otra base o ambiente.
+
+Validación de esta funcionalidad en EC2: ambos backends acceden a sus respectivas
+bases, cada rol no puede conectarse a la otra base y Compras no crea contenedores
+PostgreSQL en test/prod. En local, su contenedor sí debe crearse y funcionar sin
+reutilizar el PostgreSQL de test/prod. La carga de seeds sigue haciéndose por API.
+
 ## 5. Redes Docker y aislamiento
 
 El prefijo del ambiente es obligatorio y lo valida `tools/deploy.mjs`:
@@ -297,19 +390,32 @@ El prefijo del ambiente es obligatorio y lo valida `tools/deploy.mjs`:
 | Proyecto Compras | `td-test-purchases` | `td-prod-purchases` |
 | Red compartida de acceso web | `td-test-web-access` | `td-prod-web-access` |
 | Red compartida de Kafka | `td-test-kafka-events` | `td-prod-kafka-events` |
+| Red compartida de PostgreSQL | `td-test-postgres-data` | `td-prod-postgres-data` |
+| Servidor PostgreSQL de Administración | `td-test-administration`, servicio `postgres-shared` | `td-prod-administration`, servicio `postgres-shared` |
+| Bases dentro de PostgreSQL | `auth_db` y `purchases_db` en el servidor de test | `auth_db` y `purchases_db` en el servidor de prod |
 | Redes privadas | `administration-private`, `inventory-private`, `purchases-private`, con prefijo de proyecto Docker | Las mismas claves, bajo sus proyectos `td-prod-*` |
 | Bases, Kafka, volúmenes y offsets | Propios de test | Propios de producción |
 
-Administración **crea** las dos redes compartidas de su ambiente. Los otros
-repositorios las declaran `external: true`, con exactamente el mismo nombre.
-Cada repo crea además su red privada con `internal: true`; su base se conecta
-solo a esa red. Los frontends y backends que reciben HTTP se conectan a la red
-web, y los productores/consumidores a la de Kafka. No publicar puertos de APIs,
-frontends, PostgreSQL, MySQL o Kafka en el host.
+Administración **crea** las tres redes compartidas de su ambiente: web, Kafka y
+PostgreSQL. Inventario y Compras consumen las redes web/Kafka como externas;
+**solo Compras** consume además la red PostgreSQL como externa. La red
+PostgreSQL se crea con `internal: true` y nombre `${STACK_PREFIX}-postgres-data`;
+el alias `postgres-shared` identifica al servidor dentro de ella.
+
+Cada repo conserva su red privada con `internal: true`. MySQL permanece solo en
+la de Inventario. El PostgreSQL compartido pertenece a la red de datos común;
+Auth y los procesos de Compras se conectan a ella además de sus otras redes.
+Ni los frontends ni Nginx ni los seed jobs acceden a la red PostgreSQL.
+Los frontends y backends que reciben HTTP usan la red web y los
+productores/consumidores usan Kafka. No publicar puertos de APIs, frontends,
+PostgreSQL, MySQL o Kafka en el host de EC2. Los puertos loopback para desarrollo
+son una configuración local independiente.
 
 No definir `container_name` compartidos entre ambientes ni nombres fijos de
 volúmenes. No cambiar los aliases de servicios `auth`, `inventory`, `purchases`,
 `kafka` y `frontend-*`: son los nombres DNS que usan los archivos exportados.
+El alias nuevo `postgres-shared` se repite por ambiente en redes distintas;
+no utilizar la IP pública de EC2 como `DB_HOST` de los contenedores.
 Nginx resuelve dinámicamente esos nombres, de modo que Administración puede
 arrancar antes que los otros repositorios; una app aún apagada devuelve error
 de proxy hasta que esté disponible, sin impedir las demás rutas.
@@ -340,15 +446,26 @@ Variables que debe coordinar el equipo:
 | `JWT_SECRET` | Al menos 32 bytes; mismo valor en los tres de test, otro valor en los tres de prod |
 | Issuer/audience | Se conservan los defaults comunes `techdistribution-auth` y `techdistribution-api` |
 | `AUTH_NODE_ENV`, `DOCS_ENABLED`, `DJANGO_DEBUG` | Test: `development`, `true`, `true`; prod: `production`, `false`, `false` |
-| Contraseñas de las bases | Propias de cada repo/ambiente; no regenerarlas después de crear volúmenes |
+| Contraseñas de las bases | Distintas para Auth, Compras e Inventario y para cada ambiente; no regenerarlas después de crear volúmenes |
+| `POSTGRES_ADMIN_PASSWORD` | Nueva variable del env-file de Administración para servidor/aprovisionamiento; no se entrega a Auth ni a Compras |
+| `AUTH_DB_PASSWORD` | Administración la usa al aprovisionar `auth_user` y su backend la usa con `auth_db` |
+| `PURCHASES_DB_PASSWORD` | Misma clave en el aprovisionamiento de Administración y en el env-file de Compras, dentro del mismo ambiente; distinta de la de Auth |
+| `DB_HOST/DB_PORT` en test/prod | Los procesos de Auth y Compras reciben `postgres-shared:5432`; cada uno conserva su `DB_NAME` y `DB_USER` |
+| `DB_HOST/DB_PORT` en desarrollo nativo | Auth usa `127.0.0.1:5432`; Compras usa `127.0.0.1:5433`, apuntando a su contenedor local |
 | `BOOTSTRAP_ADMIN_EMAIL/PASSWORD` | Solo Administración: administrador de ese ambiente |
 | `SEED_ADMIN_EMAIL/PASSWORD` | Solo test: copiar los valores del ADMIN de test en las tres credenciales |
 | `SEED_ALLOW_INTERNAL` | `true` en test; `false` en prod |
 | `IMAGE_PREFIX`, `IMAGE_TAG` | Imágenes del equipo; Jenkins asigna tag con ambiente y SHA del commit |
 | `PUBLIC_HOST`, `PUBLIC_ORIGIN` | Dominio y origen HTTPS del ambiente; test incluye el puerto `18443` |
 
-Los tres env-files de un ambiente **no son idénticos**. Cada uno incluye solo sus
-contraseñas y variables necesarias. Mantener las comillas simples de los ejemplos
+Los tres env-files de un ambiente **no son idénticos**. Administración contiene
+además las credenciales de aprovisionamiento del servidor compartido y la clave
+de `purchases_user`, porque crea esa base y ese rol. **Solo el trabajo de
+aprovisionamiento** recibe esas credenciales adicionales: el contenedor Auth
+recibe únicamente su contraseña de aplicación. Compras recibe su propia clave,
+nunca `POSTGRES_ADMIN_PASSWORD` ni `AUTH_DB_PASSWORD`.
+Adaptar los ejemplos y la validación de `tools/deploy.mjs` para exigir estas
+variables en el repo correspondiente. Mantener las comillas simples de los ejemplos
 para valores que contienen `$` o `#`; generar secretos de una línea. No versionar
 el `.env` real ni compartirlo como archivo público o captura.
 
@@ -370,8 +487,10 @@ APIs en EC2. Sus escrituras siguen el mismo contrato que las del frontend.
 
 Orden obligatorio de la primera carga:
 
-1. **Administración test:** migrar PostgreSQL y crear el ADMIN mediante
-   `auth-init`. Después el seed `administration` crea cuatro usuarios demo,
+1. **Administración test:** iniciar `postgres-shared`, aprovisionar `auth_db` y
+   `purchases_db` con sus roles, migrar solo Auth y crear el ADMIN mediante
+   `auth-init`. Aprovisionar `purchases_db` la deja vacía; sus tablas las creará
+   Django desde el repo de Compras. Después el seed `administration` crea cuatro usuarios demo,
    incluyendo un inactivo, sus roles y asignaciones. Las cuentas nuevas generan
    eventos `auth.users.events` a través del outbox. Total inicial esperado:
    un ADMIN más cuatro usuarios de demostración.
@@ -379,7 +498,9 @@ Orden obligatorio de la primera carga:
    `inventory` inicia sesión en Auth y espera la proyección del usuario antes de
    crear ocho productos `DEMO-*`, incluido uno inactivo. Los IDs los genera su
    propia API; el outbox emite `inventory.products.events`.
-3. **Compras test:** arrancar PostgreSQL, API y los dos consumidores. El seed
+3. **Compras test:** comprobar la conexión a `purchases_db` en el PostgreSQL ya
+   creado por Administración, aplicar sus migraciones y arrancar API y ambos
+   consumidores. No iniciar otro PostgreSQL. El seed
    `purchases` espera que los productos y usuarios estén proyectados, busca los
    productos por SKU en **su propia API de Compras** y usa los `productId`
    recibidos. Crea seis órdenes demo: borradores, enviadas y canceladas.
@@ -397,6 +518,9 @@ definida en `data.mjs`; nunca utilizarla como credencial real de producción.
 **Producción:** solamente migraciones, catálogo técnico y bootstrap idempotente
 del primer ADMIN en Auth. Las bases de Inventario/Compras reciben su proyección
 por Kafka; no crean administradores independientes ni productos/órdenes demo.
+El aprovisionamiento crea las dos bases y roles técnicos sin cargar datos de
+negocio. En desarrollo local, los datos de Compras se guardan en su PostgreSQL
+local y no se copian automáticamente a test ni a prod.
 Si el ADMIN ya existe, el bootstrap no cambia su contraseña. Para alimentar
 producción después de la entrega se usan los CRUD reales, con cuentas autorizadas.
 
@@ -492,7 +616,10 @@ gh pr merge NUMERO_PR --merge
 ```
 
 Jenkins recibe el push a test. Ejecutar primero el job de Administración,
-después Inventario y finalmente Compras. Si los webhooks disparan los otros
+que debe esperar el aprovisionamiento de ambas bases antes de finalizar;
+después Inventario y finalmente Compras. El job de Compras verifica la red
+`${STACK_PREFIX}-postgres-data` además de las redes web/Kafka y la conexión a
+`purchases_db` antes de migrar. Si los webhooks disparan los otros
 antes de que existan sus dependencias, deben fallar y repetirse después de
 completarlas; no sembrar SQL ni apuntar temporalmente a prod para hacerlos pasar.
 
@@ -505,6 +632,11 @@ gh pr merge NUMERO_PR --merge
 ```
 
 La promoción también se despliega en orden Administración → Inventario → Compras.
+El servidor y el volumen de PostgreSQL son propiedad del proyecto de
+Administración del ambiente; desplegar o detener Compras no debe recrearlos,
+borrarlos ni restablecer sus contraseñas. Actualizar los scripts de despliegue
+de ambos repos para comprobar las nuevas dependencias; la única instancia
+compartida entre ellos es la de **su mismo ambiente**.
 No usar `--delete-branch` sobre estas ramas. No fusionar `prod` hacia `main`.
 Ante un arreglo, crear `fix/*` desde `develop`, implementar y verificar, PR a
 `develop`, PR de `develop` a `test` y PR de `test` a `prod`.
@@ -520,7 +652,8 @@ desde cada repo (sintaxis Bash). Nunca añadir `--volumes` sobre datos a conserv
 | Criterio de la entrega | Qué debe mostrar el integrante |
 | --- | --- |
 | Objetivo, módulos y datos | README propio y demostración del flujo principal de su app |
-| Frontend/backend/base propios | Su árbol del repo, Dockerfiles y Compose sin código de los otros dominios |
+| Frontend/backend/base propios | Código propio por dominio y base lógica propia; PostgreSQL compartido solo en test/prod, contenedor local propio por aplicación |
+| Propiedad de PostgreSQL | Administración crea servidor y dos bases; Compras consume solo `purchases_db`; usuarios separados y dos contenedores de bases por ambiente |
 | Login, roles, validación y seguridad | Acceso autorizado, rechazo de permiso y entrada inválida; sin contraseñas en capturas |
 | Administrador y catálogos | Cuenta ADMIN inicial y CRUD del dominio; roles operativos diferenciados |
 | Tres apps en EC2 con Docker | Contenedores de los tres proyectos; procesos internos sin puertos publicados |
@@ -550,6 +683,14 @@ revisar JWT compartido, asignaciones del usuario, outbox, consumidores y ambient
 No cambiar contraseñas en el env esperando que PostgreSQL/MySQL modifiquen las
 ya persistidas. Las migraciones se ejecutan antes del servidor correspondiente.
 
+Una caída del PostgreSQL compartido afecta a Auth y Compras de ese ambiente.
+El volumen se administra y respalda desde Administración, pero las restauraciones
+de `auth_db` y `purchases_db` deben coordinarse con los dueños de sus migraciones.
+Si ya había dos servidores con datos, respaldar ambas bases y restaurarlas con
+sus roles en el servidor compartido antes de cambiar las conexiones. Conservar
+IDs, versiones y referencias de eventos; no sustituir esa migración por seeds
+ni borrar los volúmenes anteriores hasta verificar el resultado.
+
 Un rollback de imagen no revierte automáticamente una migración. Respaldar y
 probar restauración antes de cambios incompatibles. Esta entrega usa un solo
 host y un broker por ambiente; no ofrece alta disponibilidad. Las plantillas
@@ -557,6 +698,11 @@ se validan localmente sin desplegar la EC2: la verificación final de DNS, HTTPS
 webhooks, permisos de Jenkins y comportamiento real pertenece a esa instalación.
 
 ## 12. Comprobaciones realizadas en la rama original
+
+**Las comprobaciones siguientes corresponden al diseño anterior exportado.**
+La revisión de PostgreSQL compartido es planificación pendiente de adaptar en
+las plantillas, herramientas de despliegue y aprovisionamiento. Esta edición del
+README no modifica los Compose ni acredita pruebas del nuevo modelo.
 
 - Ocho pruebas ligeras de herramientas: configuración, rechazo de producción y
   seeds por dominio contra APIs simuladas, incluida repetición sin duplicados.
