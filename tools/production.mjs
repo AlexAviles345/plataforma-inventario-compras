@@ -15,6 +15,7 @@ const envFile = process.env.ENV_FILE
 const composeFile = path.join(directory, "compose.yml");
 const credentialKeys = [
   "JWT_SECRET",
+  "POSTGRES_ADMIN_PASSWORD",
   "AUTH_DB_PASSWORD",
   "PURCHASES_DB_PASSWORD",
   "INVENTORY_DB_PASSWORD",

@@ -6,7 +6,7 @@
 # Plataforma completa en producción
 
 Este Compose ejecuta Gateway, Auth, Inventario, Compras y sus consumidores,
-los tres frontends, Nginx, dos PostgreSQL, MySQL y Kafka en un servidor Docker.
+los tres frontends, Nginx, un PostgreSQL compartido, MySQL y Kafka en un servidor Docker.
 Es una base de despliegue de una sola instancia con un Jenkinsfile de despliegue;
 no aprovisiona el servidor Jenkins, DNS,
 renovación de certificados, backups, alertas ni alta disponibilidad.
@@ -19,7 +19,7 @@ Desde la raíz del repositorio, con Docker y Node 24:
 npm run prod:setup -- --domain inventario.example.com
 ```
 
-Crea `environments/production/.env` con siete credenciales aleatorias
+Crea `environments/production/.env` con ocho credenciales aleatorias
 sin sobrescribir archivos existentes. El archivo `.env` y la carpeta TLS están
 excluidos de Git. Revisa `.env`: dominio, origen HTTPS, puertos, correo y nombre
 del administrador, prefijo y versión de imágenes. Si se cambian los puertos,
@@ -66,7 +66,7 @@ No ejecuta las suites de integración ni elimina imágenes o volúmenes.
    persistentes del servidor Docker; proporciona allí el certificado y su clave,
    legibles por Nginx. Esos archivos no los genera Jenkins ni `prod:setup`.
 3. En Jenkins Credentials agrega el `.env` completo como **Secret file**, con ID
-   **`inventory-production-env`**. Debe contener valores reales para las siete
+   **`inventory-production-env`**. Debe contener valores reales para las ocho
    credenciales, además de dominio, correo, imágenes y rutas TLS del ejemplo.
    No lo registres como Secret text: `--env-file` necesita la ruta de un archivo.
 4. Crea un job **Pipeline from SCM** que use `Jenkinsfile` y una rama/revisión
@@ -136,17 +136,21 @@ por Kafka. Los seeds de desarrollo no forman parte del arranque de producción.
 ## Redes, persistencia y operación
 
 Solo Nginx publica puertos: 80 para redirección y 443 para HTTPS. La red
-`frontend-gateway` conecta Nginx, los tres frontends y Gateway. Con el nombre de
-proyecto predeterminado, Docker la crea como
-`inventory-production_frontend-gateway`. Las redes `api`, `messaging` y las tres redes
-de datos tienen `internal: true`; ninguna base, broker o API publica puertos.
-Cada base tiene su propio volumen, y Kafka conserva sus datos en otro volumen.
+`web-access` conecta Nginx y los tres frontends. Nginx también pertenece a `api`
+para llamar directamente a Auth, Inventario y Compras. Las redes `api`,
+`messaging`, `postgres-data` e `inventory-data` son internas; ninguna base,
+broker o API publica puertos. PostgreSQL conserva `auth_db` y `purchases_db`
+en un volumen compartido; MySQL y Kafka tienen otros volúmenes propios.
 El administrador también persiste al recrear los contenedores.
 
-Nginx tiene una IP fija configurable. El Gateway confía exclusivamente en esa
-dirección mediante `TRUSTED_PROXY_IPS`, conservando las cuotas por cliente.
-Si hay conflictos de subred, cambia `EDGE_SUBNET` y `EDGE_PROXY_IP` juntos.
-No autorices una red amplia ni publiques el Gateway por separado.
+`postgres-init` crea las dos bases y roles de aplicación con permisos separados,
+antes de ejecutar migraciones y bootstrap. `POSTGRES_ADMIN_PASSWORD` solo llega
+al servidor y ese trabajo; Auth recibe `AUTH_DB_PASSWORD` y Compras recibe
+`PURCHASES_DB_PASSWORD`. El aprovisionamiento conserva contraseñas existentes.
+Para cambiar desde el modelo anterior, respaldar y restaurar las dos bases en
+el volumen nuevo `postgres_shared_data`; este cambio no migra ni borra los
+volúmenes anteriores automáticamente. No desplegar sobre datos reales sin
+completar esa restauración. Desarrollo conserva sus bases locales independientes.
 
 Cookies de sesión `Secure`, documentación deshabilitada, configuración
 `NODE_ENV=production` / `DJANGO_DEBUG=false`, reinicios automáticos y límites de

@@ -173,20 +173,20 @@ No hay `package-lock.json` raíz porque esas herramientas solo utilizan Node
 estándar. Sí conservar el lockfile de cada frontend y de Auth, el Maven Wrapper,
 las migraciones y los requirements de Python de sus respectivos backends.
 
-Agregar además `environments/development/compose.yml` en cada repositorio para
-su base local. Tomar como referencia **solo el servicio de base correspondiente**
-de `environments/development/compose.yml` del original; no copiar el Compose
-completo con bases de los otros compañeros. Si necesita Kafka/Auth para probar
+La exportación ya incluye `environments/development/compose.yml` en cada repo
+para su base local, a partir de `compose.development.yml` de su plantilla.
+Los comandos `npm run dev:infra` y `npm run dev:infra:down` administran solo esa
+infraestructura local. Administración incluye además el Kafka local y sus
+tópicos; los demás repos no copian sus bases ni su broker. Si necesita Kafka/Auth para probar
 la integración local, coordinar esos servicios con Administración; tener una
 base local no elimina las dependencias de autenticación y eventos.
 
-**Estado de las plantillas:** la exportación actual todavía refleja el diseño
-anterior con dos contenedores PostgreSQL por ambiente. La separación a
-`postgres-shared` de esta revisión es un ajuste de implementación pendiente,
-que deben aplicar Administración y Compras en sus ramas de funcionalidad antes
-de promover a test. No ejecutar esas plantillas sin adaptarlas y afirmar que
-ya implementan el servidor compartido. Los pasos obligatorios se detallan en
-las secciones 4, 5, 6 y 9.
+**Estado de las plantillas:** los Compose de test/prod y las exportaciones ya
+utilizan `postgres-shared`. Administración incluye `postgres-init` con los
+scripts `postgres-init.sh` y `postgres-init.sql`; Compras consume su red externa
+sin crear otro servidor. Los Compose de desarrollo permanecen separados.
+Cada integrante incorpora esos archivos en sus ramas de funcionalidad siguiendo
+los hitos de esta guía; aún debe configurar y comprobar el despliegue real en EC2.
 
 ### Estructura y contenido que deben quedar al finalizar
 
@@ -210,12 +210,11 @@ copia completa del monorepo ni una estructura inventada durante la separación.
 | `tools/separated/ci.yml` | `.github/workflows/ci.yml` |
 | Herramientas de seeds y `tools/project.mjs` | Las mismas rutas exportadas bajo `tools/` |
 | Infraestructura de Kafka/Nginx | Solo Administración, en las rutas de su exportación |
-| Servicio de base de `environments/development/compose.yml` | Compose de desarrollo del repo correspondiente, con contenedor y volumen locales propios |
+| `environments/separated/<aplicación>/compose.development.yml` | `environments/development/compose.yml`, con contenedor y volumen locales propios |
 
-La adaptación de PostgreSQL compartido tiene precedencia sobre el contenido
-antiguo de las plantillas exportadas. En Administración, añadir el servicio
-compartido, su aprovisionamiento y red; en Compras, retirar `postgres-purchases`
-del despliegue test/prod y conservarlo únicamente para desarrollo local.
+La exportación incorpora el servicio compartido, su aprovisionamiento y red en
+Administración. Compras conserva `postgres-purchases` únicamente en su Compose
+de desarrollo, y usa `postgres-shared` en el de despliegue test/prod.
 
 El exportador genera además `deployment.json`, los comandos del `package.json`
 raíz y la adaptación de Nginx para Administración (DNS dinámico y certificados
@@ -338,7 +337,7 @@ se ejecuta secuencialmente, aprovechando caché, sin `--no-cache` ni borrado mas
 
 ### Funcionalidad coordinada: PostgreSQL compartido en test/prod
 
-Administración implementa `feature/postgres-compartido` y Compras implementa
+Administración incorpora estos cambios en `feature/postgres-compartido` y Compras en
 `feature/conexion-postgres-administracion`, ambas desde sus respectivos
 `develop`. Cada integrante abre su PR a `develop` y coordina las promociones.
 
@@ -464,8 +463,8 @@ de `purchases_user`, porque crea esa base y ese rol. **Solo el trabajo de
 aprovisionamiento** recibe esas credenciales adicionales: el contenedor Auth
 recibe únicamente su contraseña de aplicación. Compras recibe su propia clave,
 nunca `POSTGRES_ADMIN_PASSWORD` ni `AUTH_DB_PASSWORD`.
-Adaptar los ejemplos y la validación de `tools/deploy.mjs` para exigir estas
-variables en el repo correspondiente. Mantener las comillas simples de los ejemplos
+Los ejemplos y `tools/deploy.mjs` ya exigen estas variables en el repo
+correspondiente. Mantener las comillas simples de los ejemplos
 para valores que contienen `$` o `#`; generar secretos de una línea. No versionar
 el `.env` real ni compartirlo como archivo público o captura.
 
@@ -634,8 +633,8 @@ gh pr merge NUMERO_PR --merge
 La promoción también se despliega en orden Administración → Inventario → Compras.
 El servidor y el volumen de PostgreSQL son propiedad del proyecto de
 Administración del ambiente; desplegar o detener Compras no debe recrearlos,
-borrarlos ni restablecer sus contraseñas. Actualizar los scripts de despliegue
-de ambos repos para comprobar las nuevas dependencias; la única instancia
+borrarlos ni restablecer sus contraseñas. Los scripts comprueban las redes
+necesarias y las migraciones reintentan conexiones fallidas de forma acotada; la única instancia
 compartida entre ellos es la de **su mismo ambiente**.
 No usar `--delete-branch` sobre estas ramas. No fusionar `prod` hacia `main`.
 Ante un arreglo, crear `fix/*` desde `develop`, implementar y verificar, PR a
@@ -699,10 +698,9 @@ webhooks, permisos de Jenkins y comportamiento real pertenece a esa instalación
 
 ## 12. Comprobaciones realizadas en la rama original
 
-**Las comprobaciones siguientes corresponden al diseño anterior exportado.**
-La revisión de PostgreSQL compartido es planificación pendiente de adaptar en
-las plantillas, herramientas de despliegue y aprovisionamiento. Esta edición del
-README no modifica los Compose ni acredita pruebas del nuevo modelo.
+Los Compose y herramientas ya reflejan PostgreSQL compartido. Las comprobaciones
+de esta rama se registran por alcance; validar sintaxis o aprovisionamiento no
+equivale a haber desplegado las tres aplicaciones en EC2.
 
 - Ocho pruebas ligeras de herramientas: configuración, rechazo de producción y
   seeds por dominio contra APIs simuladas, incluida repetición sin duplicados.
@@ -713,7 +711,22 @@ README no modifica los Compose ni acredita pruebas del nuevo modelo.
 - Comprobación de las seis referencias de credenciales y del rechazo de seeds
   de producción en las tres aplicaciones.
 
-Estas comprobaciones no constituyen un despliegue real: no se iniciaron bases,
-Kafka o navegadores, ni se ejecutaron jobs de Jenkins. Falta verificar en EC2 el
+Para el modelo de PostgreSQL compartido se verificaron además:
+
+- Dos pruebas ligeras de preparación/validación del env de producción con la
+  nueva credencial administrativa.
+- Tres exportaciones nuevas y once configuraciones Compose: seis despliegues
+  test/prod, tres desarrollos locales y los dos Compose integrados del original.
+- Un PostgreSQL temporal aislado, sin red ni puertos publicados y limitado a
+  256 MiB: creación de ambas bases, permisos separados, uso de `pgcrypto`,
+  contraseñas con caracteres especiales y repetición del aprovisionamiento sin
+  borrar datos ni cambiar contraseñas. La autenticación TCP utilizó SCRAM.
+- Conservación del comentario existente del integrante y del Compose de
+  desarrollo original. La prueba temporal se eliminó al terminar.
+
+Las comprobaciones iniciales anteriores no iniciaron bases, Kafka o navegadores
+ni ejecutaron jobs de Jenkins. La validación puntual del PostgreSQL compartido
+se documenta por separado y no sustituye el arranque de las aplicaciones.
+Falta verificar en EC2 el
 arranque real, `nginx -t`, los certificados, la renovación, webhooks y el recorrido
 completo. Conservar esa distinción al presentar la evidencia de cada integrante.

@@ -1,0 +1,23 @@
+# Solo desarrollo local: cada aplicación conserva su propia base.
+name: td-development-purchases
+services:
+  postgres-purchases:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: purchases_db
+      POSTGRES_USER: purchases_user
+      POSTGRES_PASSWORD: purchases_password
+    ports:
+      - 127.0.0.1:5433:5432
+    volumes:
+      - purchases_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - PGPASSWORD=$$POSTGRES_PASSWORD psql -h 127.0.0.1 -U$$POSTGRES_USER -d$$POSTGRES_DB -Atqc 'SELECT 1'
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+volumes:
+  purchases_pg_data: null

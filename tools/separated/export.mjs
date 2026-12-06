@@ -89,7 +89,17 @@ try {
       `${template}/${file}`,
       file.startsWith("Jenkinsfile") ? file : `environments/deployment/${file}`,
     );
-  for (const file of ["auth-init.sh", "retry-command.sh"])
+  copy(
+    `${template}/compose.development.yml`,
+    "environments/development/compose.yml",
+  );
+  for (const file of [
+    "auth-init.sh",
+    "retry-command.sh",
+    ...(app === "administration"
+      ? ["postgres-init.sh", "postgres-init.sql"]
+      : []),
+  ])
     copy(
       `environments/production/runtime/${file}`,
       `environments/deployment/runtime/${file}`,
@@ -108,6 +118,10 @@ try {
         type: "module",
         engines: { node: ">=24 <25" },
         scripts: {
+          "dev:infra":
+            "docker compose -f environments/development/compose.yml up -d --wait",
+          "dev:infra:down":
+            "docker compose -f environments/development/compose.yml down",
           "deploy:config": "node tools/deploy.mjs config",
           "deploy:build": "node tools/deploy.mjs build",
           "deploy:up": "node tools/deploy.mjs up",

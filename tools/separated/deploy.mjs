@@ -27,7 +27,9 @@ try {
     "JWT_SECRET",
     ...{
       administration: [
+        "POSTGRES_ADMIN_PASSWORD",
         "AUTH_DB_PASSWORD",
+        "PURCHASES_DB_PASSWORD",
         "BOOTSTRAP_ADMIN_PASSWORD",
         "BOOTSTRAP_ADMIN_EMAIL",
       ],
@@ -96,7 +98,11 @@ try {
       break;
     case "up": {
       if (app !== "administration") {
-        for (const name of ["web-access", "kafka-events"])
+        for (const name of [
+          "web-access",
+          "kafka-events",
+          ...(app === "purchases" ? ["postgres-data"] : []),
+        ])
           docker([
             "network",
             "inspect",

@@ -13,6 +13,7 @@ test("production setup generates distinct credentials and preserves existing con
     const env = readEnvFile(path.join(directory, ".env"));
     const values = [
       "JWT_SECRET",
+      "POSTGRES_ADMIN_PASSWORD",
       "AUTH_DB_PASSWORD",
       "PURCHASES_DB_PASSWORD",
       "INVENTORY_DB_PASSWORD",
@@ -20,7 +21,7 @@ test("production setup generates distinct credentials and preserves existing con
       "DJANGO_SECRET_KEY",
       "BOOTSTRAP_ADMIN_PASSWORD",
     ].map((key) => env[key]);
-    assert.equal(new Set(values).size, 7);
+    assert.equal(new Set(values).size, 8);
     for (const value of values) assert.ok(value.trim().length >= 32);
     const config = readFileSync(path.join(directory, ".env"), "utf8");
     assert.match(config, /PUBLIC_ORIGIN=https:\/\/inventory.example.com/);

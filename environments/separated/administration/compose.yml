@@ -1,27 +1,53 @@
-# Plantilla exportable; test y prod usan el mismo archivo con credenciales distintas.
 name: ${STACK_PREFIX:?Configura STACK_PREFIX}-administration
 services:
-  postgres-auth:
+  postgres-shared:
     image: postgres:15-alpine
     stop_grace_period: 2m
     environment:
-      POSTGRES_DB: auth_db
-      POSTGRES_USER: auth_user
-      POSTGRES_PASSWORD: ${AUTH_DB_PASSWORD:?Configura AUTH_DB_PASSWORD}
-    volumes:
-      - auth_data:/var/lib/postgresql/data
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256 --auth-local=trust
+      POSTGRES_DB: postgres
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?Configura POSTGRES_ADMIN_PASSWORD}
     healthcheck:
       test:
         - CMD-SHELL
-        - PGPASSWORD="$$POSTGRES_PASSWORD" psql -h 127.0.0.1 -U auth_user -d auth_db -Atqc 'SELECT 1'
+        - PGPASSWORD="$$POSTGRES_PASSWORD" psql -h 127.0.0.1 -U postgres -d postgres -Atqc 'SELECT 1'
       interval: 10s
       timeout: 5s
       retries: ${DATABASE_HEALTH_RETRIES:-90}
       start_period: ${DATABASE_START_PERIOD:-180s}
+    command:
+      - postgres
+      - -c
+      - shared_buffers=64MB
+      - -c
+      - max_connections=60
+    mem_limit: 384m
+    volumes:
+      - postgres_shared_data:/var/lib/postgresql/data
     restart: unless-stopped
-    mem_limit: 256m
     networks:
-      - administration-private
+      - platform-postgres
+  postgres-init:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_ADMIN_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?Configura POSTGRES_ADMIN_PASSWORD}
+      AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD:?Configura AUTH_DB_PASSWORD}
+      PURCHASES_DB_PASSWORD: ${PURCHASES_DB_PASSWORD:?Configura PURCHASES_DB_PASSWORD}
+    entrypoint:
+      - sh
+      - /runtime/retry-command.sh
+      - sh
+      - /runtime/postgres-init.sh
+    volumes:
+      - ./runtime:/runtime:ro
+    depends_on:
+      postgres-shared:
+        condition: service_healthy
+    restart: "no"
+    mem_limit: 96m
+    networks:
+      - platform-postgres
   kafka:
     image: confluentinc/cp-kafka:7.4.0
     stop_grace_period: 1m
@@ -80,7 +106,7 @@ services:
       REFRESH_COOKIE_SECURE: "true"
       JWT_SECRET: ${JWT_SECRET:?Configura JWT_SECRET}
       JWT_MAX_TTL_SECONDS: "900"
-      DB_HOST: postgres-auth
+      DB_HOST: postgres-shared
       DB_PORT: "5432"
       DB_NAME: auth_db
       DB_USER: auth_user
@@ -98,8 +124,8 @@ services:
     volumes:
       - ./runtime:/runtime:ro
     depends_on:
-      postgres-auth:
-        condition: service_healthy
+      postgres-init:
+        condition: service_completed_successfully
     healthcheck:
       disable: true
     init: true
@@ -107,6 +133,7 @@ services:
     mem_limit: 384m
     networks:
       - administration-private
+      - platform-postgres
   auth:
     build:
       context: ../../apps/backend/auth-service
@@ -117,7 +144,7 @@ services:
       REFRESH_COOKIE_SECURE: "true"
       JWT_SECRET: ${JWT_SECRET:?Configura JWT_SECRET}
       JWT_MAX_TTL_SECONDS: "900"
-      DB_HOST: postgres-auth
+      DB_HOST: postgres-shared
       DB_PORT: "5432"
       DB_NAME: auth_db
       DB_USER: auth_user
@@ -147,6 +174,7 @@ services:
       - administration-private
       - platform-web
       - platform-events
+      - platform-postgres
   frontend-admin:
     build:
       context: ../../apps/frontend/admin-console
@@ -248,6 +276,9 @@ networks:
     internal: true
   certificate-egress:
     driver: bridge
+  platform-postgres:
+    name: ${STACK_PREFIX:?Configura STACK_PREFIX}-postgres-data
+    internal: true
 volumes:
-  auth_data: {}
   kafka_data: {}
+  postgres_shared_data: {}

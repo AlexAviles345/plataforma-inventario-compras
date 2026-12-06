@@ -1,55 +1,50 @@
-# Exclusivo de integración local; datos desechables y credenciales de prueba.
 name: inventory-integration
-
 services:
-  postgres-auth:
+  postgres-shared:
     image: postgres:15-alpine
+    stop_grace_period: 2m
     environment:
-      POSTGRES_DB: auth_db
-      POSTGRES_USER: auth_user
-      POSTGRES_PASSWORD: auth_password
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256 --auth-local=trust
+      POSTGRES_DB: postgres
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: integration-postgres-admin-only
     healthcheck:
       test:
         - CMD-SHELL
-        - PGPASSWORD=$$POSTGRES_PASSWORD psql -h 127.0.0.1 -U$$POSTGRES_USER -d$$POSTGRES_DB -Atqc 'SELECT 1'
+        - PGPASSWORD="$$POSTGRES_PASSWORD" psql -h 127.0.0.1 -U postgres -d postgres -Atqc 'SELECT 1'
       interval: 3s
       timeout: 5s
       retries: 60
+      start_period: 10s
+    command:
+      - postgres
+      - -c
+      - shared_buffers=32MB
+      - -c
+      - max_connections=60
+    mem_limit: 256m
+    tmpfs:
+      - /var/lib/postgresql/data
     ports:
       - 127.0.0.1:15432:5432
-    tmpfs:
-      - /var/lib/postgresql/data
-    command:
-      - postgres
-      - -c
-      - shared_buffers=32MB
-      - -c
-      - max_connections=30
-    mem_limit: 192m
-  postgres-purchases:
+  postgres-init:
     image: postgres:15-alpine
     environment:
-      POSTGRES_DB: purchases_db
-      POSTGRES_USER: purchases_user
-      POSTGRES_PASSWORD: purchases_password
-    healthcheck:
-      test:
-        - CMD-SHELL
-        - PGPASSWORD=$$POSTGRES_PASSWORD psql -h 127.0.0.1 -U$$POSTGRES_USER -d$$POSTGRES_DB -Atqc 'SELECT 1'
-      interval: 3s
-      timeout: 5s
-      retries: 60
-    ports:
-      - 127.0.0.1:15433:5432
-    tmpfs:
-      - /var/lib/postgresql/data
-    command:
-      - postgres
-      - -c
-      - shared_buffers=32MB
-      - -c
-      - max_connections=30
-    mem_limit: 192m
+      POSTGRES_ADMIN_PASSWORD: integration-postgres-admin-only
+      AUTH_DB_PASSWORD: auth_password
+      PURCHASES_DB_PASSWORD: purchases_password
+    entrypoint:
+      - sh
+      - /runtime/retry-command.sh
+      - sh
+      - /runtime/postgres-init.sh
+    volumes:
+      - ../production/runtime:/runtime:ro
+    depends_on:
+      postgres-shared:
+        condition: service_healthy
+    restart: "no"
+    mem_limit: 96m
   mysql-inventory:
     image: mysql:8.0
     environment:
@@ -60,8 +55,7 @@ services:
     healthcheck:
       test:
         - CMD-SHELL
-        - MYSQL_PWD=$$MYSQL_PASSWORD mysql -h 127.0.0.1 -u$$MYSQL_USER -D$$MYSQL_DATABASE
-          -e 'SELECT 1'
+        - MYSQL_PWD=$$MYSQL_PASSWORD mysql -h 127.0.0.1 -u$$MYSQL_USER -D$$MYSQL_DATABASE -e 'SELECT 1'
       interval: 3s
       timeout: 5s
       retries: 60
@@ -126,7 +120,7 @@ services:
       NODE_ENV: development
       DOCS_ENABLED: "true"
       REFRESH_COOKIE_SECURE: "false"
-      DB_HOST: postgres-auth
+      DB_HOST: postgres-shared
       DB_PORT: "5432"
       DB_NAME: auth_db
       DB_USER: auth_user
@@ -134,9 +128,9 @@ services:
       OUTBOX_POLL_INTERVAL_MS: "250"
       NODE_OPTIONS: --max-old-space-size=256
     depends_on:
-      postgres-auth:
-        condition: service_healthy
-      kafka-init: &kafka_initialized
+      kafka-init: &id001
+        condition: service_completed_successfully
+      postgres-init:
         condition: service_completed_successfully
     init: true
     command:
@@ -161,13 +155,11 @@ services:
       DB_USER: inventory_user
       DB_PASSWORD: inventory_password
       DOCS_ENABLED: "true"
-      JAVA_TOOL_OPTIONS:
-        -Xms64m -Xmx256m -XX:MaxMetaspaceSize=192m -XX:ReservedCodeCacheSize=64m
-        -XX:MaxDirectMemorySize=64m
+      JAVA_TOOL_OPTIONS: -Xms64m -Xmx256m -XX:MaxMetaspaceSize=192m -XX:ReservedCodeCacheSize=64m -XX:MaxDirectMemorySize=64m
     depends_on:
       mysql-inventory:
         condition: service_healthy
-      kafka-init: *kafka_initialized
+      kafka-init: *id001
       recovery-init:
         condition: service_completed_successfully
     init: true
@@ -175,7 +167,7 @@ services:
     volumes:
       - integration_recovery:/recovery
   purchases-migrate:
-    environment: &purchases_environment
+    environment: &id002
       JWT_SECRET: integration-only-shared-secret-0123456789-abcdef
       KAFKA_BOOTSTRAP_SERVERS: kafka:29092
       JWT_MAX_TTL_SECONDS: "900"
@@ -184,15 +176,15 @@ services:
       DOCS_ENABLED: "true"
       DJANGO_ALLOWED_HOSTS: "*"
       DB_ENGINE: postgresql
-      DB_HOST: postgres-purchases
+      DB_HOST: postgres-shared
       DB_PORT: "5432"
       DB_NAME: purchases_db
       DB_USER: purchases_user
       DB_PASSWORD: purchases_password
       WEB_CONCURRENCY: "1"
     depends_on:
-      postgres-purchases:
-        condition: service_healthy
+      postgres-init:
+        condition: service_completed_successfully
     init: true
     command:
       - python
@@ -204,21 +196,21 @@ services:
   purchases:
     build:
       context: ../../apps/backend/purchases-service
-    environment: *purchases_environment
+    environment: *id002
     depends_on:
-      purchases-migrate: &purchases_migrated
+      purchases-migrate: &id003
         condition: service_completed_successfully
-      kafka-init: *kafka_initialized
+      kafka-init: *id001
     init: true
     mem_limit: 256m
     image: techdistribution/purchases-integration:local
     volumes:
       - integration_recovery:/recovery
   purchases-user:
-    environment: *purchases_environment
+    environment: *id002
     depends_on:
-      purchases-migrate: *purchases_migrated
-      kafka-init: *kafka_initialized
+      purchases-migrate: *id003
+      kafka-init: *id001
     init: true
     command:
       - python
@@ -228,10 +220,10 @@ services:
     mem_limit: 256m
     image: techdistribution/purchases-integration:local
   purchases-product:
-    environment: *purchases_environment
+    environment: *id002
     depends_on:
-      purchases-migrate: *purchases_migrated
-      kafka-init: *kafka_initialized
+      purchases-migrate: *id003
+      kafka-init: *id001
     init: true
     command:
       - python

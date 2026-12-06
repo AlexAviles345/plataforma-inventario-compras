@@ -55,8 +55,8 @@ function pg(service, database, user, sql) {
   ]).trim();
 }
 const purchasesSql = (sql) =>
-  pg("postgres-purchases", "purchases_db", "purchases_user", sql);
-const authSql = (sql) => pg("postgres-auth", "auth_db", "auth_user", sql);
+  pg("postgres-shared", "purchases_db", "purchases_user", sql);
+const authSql = (sql) => pg("postgres-shared", "auth_db", "auth_user", sql);
 function inventorySql(sql) {
   return compose([
     "exec",
@@ -182,13 +182,13 @@ try {
     "--wait",
     "--wait-timeout",
     "600",
-    "postgres-auth",
-    "postgres-purchases",
+    "postgres-shared",
     "mysql-inventory",
     "kafka",
   ]);
   // Ejecutar los trabajos de preparación una vez evita repetir la creación
   // de tópicos y las migraciones al iniciar cada servicio dependiente.
+  compose(["run", "--rm", "--no-deps", "postgres-init"]);
   compose(["run", "--rm", "--no-deps", "kafka-init"]);
   compose(["run", "--rm", "--no-deps", "recovery-init"]);
   for (const [service, url] of [

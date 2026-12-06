@@ -325,7 +325,7 @@ try {
     "--no-deps",
     "--force-recreate",
     "--wait",
-    "postgres-auth",
+    "postgres-shared",
   ]);
   await eventually(
     "persistencia de Auth tras recrear su contenedor de base de datos",

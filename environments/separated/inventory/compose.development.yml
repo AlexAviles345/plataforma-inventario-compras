@@ -1,0 +1,25 @@
+# Solo desarrollo local: cada aplicación conserva su propia base.
+name: td-development-inventory
+services:
+  mysql-inventory:
+    image: mysql:8.0
+    environment:
+      MYSQL_DATABASE: inventory_db
+      MYSQL_USER: inventory_user
+      MYSQL_PASSWORD: inventory_password
+      MYSQL_ROOT_PASSWORD: root_password
+    ports:
+      - 127.0.0.1:3306:3306
+    volumes:
+      - inventory_mysql_data:/var/lib/mysql
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - MYSQL_PWD=$$MYSQL_PASSWORD mysql -h 127.0.0.1 -u$$MYSQL_USER -D$$MYSQL_DATABASE -e 'SELECT 1'
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    restart: unless-stopped
+volumes:
+  inventory_mysql_data: null

@@ -1,9 +1,9 @@
 # Integración global con servicios reales
 
-La suite `npm run test:integration` levanta los cuatro backends, los tres frontends,
-Nginx, dos PostgreSQL independientes, MySQL y Kafka mediante
+En esta rama experimental, `npm run test:integration` levanta los tres backends, los tres frontends,
+Nginx, un PostgreSQL compartido con dos bases, MySQL y Kafka mediante
 `environments/testing/compose.yml`. Las solicitudes de negocio y el navegador entran
-por Nginx y Gateway. No sustituye respuestas HTTP, bases ni mensajes de Kafka con
+por Nginx directamente a cada backend. No sustituye respuestas HTTP, bases ni mensajes de Kafka con
 mocks. Los comandos administrativos de prueba se ejecutan dentro de los
 contenedores del entorno aislado.
 
