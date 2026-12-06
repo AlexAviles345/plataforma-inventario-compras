@@ -99,7 +99,9 @@ function AdjustmentForm({
           </select>
         </label>
         <div className="grid gap-2">
-          <label htmlFor="quantity">{mode === 'count' ? 'Existencia contada' : 'Cantidad de piezas'}</label>
+          <label htmlFor="quantity">
+            {mode === 'count' ? 'Existencia contada' : 'Cantidad de piezas'}
+          </label>
           <input
             id="quantity"
             className="field"

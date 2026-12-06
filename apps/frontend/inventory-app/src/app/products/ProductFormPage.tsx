@@ -106,13 +106,13 @@ function ProductForm({
         {(['sku', 'name', 'stockOnHand'] as const).map((field) => (
           <div key={field} className="grid gap-2">
             <label htmlFor={field}>
-            {
               {
-                sku: 'SKU',
-                name: 'Nombre',
-                stockOnHand: 'Existencias (piezas)',
-              }[field]
-            }
+                {
+                  sku: 'SKU',
+                  name: 'Nombre',
+                  stockOnHand: 'Existencias (piezas)',
+                }[field]
+              }
             </label>
             <input
               id={field}

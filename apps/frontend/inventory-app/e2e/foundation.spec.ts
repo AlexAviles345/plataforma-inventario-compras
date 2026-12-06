@@ -56,7 +56,7 @@ test('el service worker limita su alcance y ofrece recuperación offline', async
   expect(registrations).toEqual(['http://127.0.0.1:4174/inventario/']);
 
   await context.setOffline(true);
-  await page.goto('/inventario/ordenes');
+  await page.goto('/inventario/productos');
   await expect(
     page.getByRole('heading', { name: 'Estás sin conexión' }),
   ).toBeVisible();

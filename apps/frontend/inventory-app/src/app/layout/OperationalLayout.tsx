@@ -12,6 +12,7 @@ export function OperationalLayout() {
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
+  const [search, setSearch] = useState('');
   async function logout() {
     setPending(true);
     setError('');
@@ -51,6 +52,30 @@ export function OperationalLayout() {
             </button>
           </div>
         </div>
+        <form
+          role="search"
+          className="mx-auto mt-4 flex max-w-7xl gap-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            navigate(`/productos?search=${encodeURIComponent(search.trim())}`);
+          }}
+        >
+          <label htmlFor="global-search" className="sr-only">
+            Buscar en catálogo
+          </label>
+          <input
+            id="global-search"
+            type="search"
+            className="field min-w-0"
+            placeholder="Buscar por SKU o nombre"
+            maxLength={200}
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+          <button type="submit" className="secondary">
+            Buscar
+          </button>
+        </form>
         <nav
           aria-label="Navegación de Inventario"
           className="mx-auto mt-4 flex max-w-7xl flex-wrap gap-2"

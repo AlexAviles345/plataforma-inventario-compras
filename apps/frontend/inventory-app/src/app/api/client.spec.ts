@@ -7,6 +7,57 @@ import { mockApiServer } from '@/test/server';
 import { createAccessToken } from '@/test/token-fixture';
 
 describe('cliente del API Gateway', () => {
+  it('retira acceso y conserva el mensaje cuando cambia el rol', async () => {
+    useSessionStore.getState().installBundle(createAccessToken());
+    mockApiServer.use(
+      http.get('/api/inventory/products', () =>
+        HttpResponse.json(
+          {
+            error: true,
+            statusCode: 403,
+            code: 'FORBIDDEN',
+            message: 'Tu rol cambió. Vuelve a iniciar sesión',
+            source: 'inventory',
+          },
+          { status: 403 },
+        ),
+      ),
+    );
+    await expect(
+      apiRequest({ method: 'GET', url: '/api/inventory/products' }),
+    ).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    expect(useSessionStore.getState().sessions.INVENTORY).toBeUndefined();
+    expect(useSessionStore.getState().accessError).toContain('Tu rol cambió');
+  });
+
+  it('conserva la sesión ante una proyección pendiente', async () => {
+    useSessionStore.getState().installBundle(createAccessToken());
+    mockApiServer.use(
+      http.get('/api/inventory/products', () =>
+        HttpResponse.json(
+          {
+            error: true,
+            statusCode: 409,
+            code: 'PROJECTION_NOT_READY',
+            message: 'Sincronizando',
+            source: 'inventory',
+          },
+          {
+            status: 409,
+            headers: { 'Retry-After': '2', 'X-Request-Id': 'trace-projection' },
+          },
+        ),
+      ),
+    );
+    await expect(
+      apiRequest({ method: 'GET', url: '/api/inventory/products' }),
+    ).rejects.toMatchObject({
+      code: 'PROJECTION_NOT_READY',
+      retryAfterSeconds: 2,
+      requestId: 'trace-projection',
+    });
+    expect(useSessionStore.getState().sessions.INVENTORY).toBeDefined();
+  });
   it('adjunta el token INVENTORY solo desde memoria', async () => {
     const token = createAccessToken({ role: 'INVENTORY_MANAGER' });
     useSessionStore.getState().installBundle(token);

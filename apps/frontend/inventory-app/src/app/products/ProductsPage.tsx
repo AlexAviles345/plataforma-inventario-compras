@@ -92,9 +92,10 @@ export function ProductsPage() {
               onChange={(e) => change('search', e.target.value)}
             />
           </label>
-          <label>
-            Estado
+          <div>
+            <label htmlFor="active-filter">Estado</label>
             <select
+              id="active-filter"
               className="field mt-2"
               value={active}
               onChange={(e) => change('active', e.target.value)}
@@ -103,10 +104,11 @@ export function ProductsPage() {
               <option value="true">Activos</option>
               <option value="false">Inactivos</option>
             </select>
-          </label>
-          <label>
-            Por página
+          </div>
+          <div>
+            <label htmlFor="page-size">Por página</label>
             <select
+              id="page-size"
               className="field mt-2"
               value={limit}
               onChange={(e) => change('limit', e.target.value)}
@@ -117,7 +119,7 @@ export function ProductsPage() {
                 </option>
               ))}
             </select>
-          </label>
+          </div>
         </div>
         {query.error ? (
           <PageState

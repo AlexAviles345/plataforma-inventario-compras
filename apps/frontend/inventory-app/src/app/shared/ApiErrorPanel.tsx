@@ -23,7 +23,7 @@ export function ApiErrorPanel({
         <AlertTriangle className="mt-0.5 size-5 shrink-0 text-red-300" />
         <div className="min-w-0 flex-1">
           <h2 className="font-semibold">
-            No fue posible cargar la información
+            No fue posible completar la operación
           </h2>
           <p className="mt-1 text-sm text-red-200/80">{message}</p>
           {requestId && (
