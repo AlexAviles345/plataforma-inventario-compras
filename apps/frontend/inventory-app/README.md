@@ -16,6 +16,13 @@ y genera su propia imagen; no importa fuentes de otros frontends.
 
 ## Funcionalidad
 
+La identidad visual está orientada al almacén: fondo cálido claro, verde bosque
+(`#245b43`), acentos ámbar y controles táctiles amplios. La navegación superior
+agrupa tareas y deja la búsqueda por SKU a mano. Catálogo, formularios, ajustes,
+historial, login e instalación PWA mantienen esa identidad.
+
+Los colores semánticos se declaran en `src/app/globals.css` dentro del proyecto.
+
 - Resumen, catálogo paginado con búsqueda por SKU/nombre y filtros en URL.
 - Alta, detalle, edición, desactivación y reactivación con confirmación.
 - Ajustes por conteo, entrada o salida, con existencia final, motivo y versión.

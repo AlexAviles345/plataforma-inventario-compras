@@ -42,7 +42,7 @@ export function AppRouter() {
     <SessionBootstrap>
       <Suspense
         fallback={
-          <p role="status" className="p-8 text-slate-300">
+          <p role="status" className="p-8 text-muted">
             Cargando Inventario…
           </p>
         }

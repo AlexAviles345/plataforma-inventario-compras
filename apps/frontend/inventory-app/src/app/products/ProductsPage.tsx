@@ -16,11 +16,11 @@ const columns = [
     header: 'Producto',
     cell: ({ row }) => (
       <Link
-        className="text-cyan-300 underline"
+        className="text-brand underline"
         to={`/productos/${row.original.id}`}
       >
         {row.original.name}
-        <span className="block font-mono text-xs text-slate-400">
+        <span className="block font-mono text-xs text-muted">
           {row.original.sku}
         </span>
       </Link>
@@ -71,7 +71,7 @@ export function ProductsPage() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1>Catálogo de productos</h1>
-          <p className="mt-2 text-slate-400">
+          <p className="mt-2 text-muted">
             Consulta y corrige las existencias del almacén.
           </p>
         </div>
@@ -142,7 +142,7 @@ export function ProductsPage() {
                       {group.headers.map((header) => (
                         <th
                           key={header.id}
-                          className="border-b border-slate-700 p-3"
+                          className="border-b border-line p-3"
                         >
                           {flexRender(
                             header.column.columnDef.header,
@@ -157,10 +157,7 @@ export function ProductsPage() {
                   {table.getRowModel().rows.map((row) => (
                     <tr key={row.id}>
                       {row.getVisibleCells().map((cell) => (
-                        <td
-                          key={cell.id}
-                          className="border-b border-slate-800 p-3"
-                        >
+                        <td key={cell.id} className="border-b border-line p-3">
                           {flexRender(
                             cell.column.columnDef.cell,
                             cell.getContext(),
@@ -173,7 +170,7 @@ export function ProductsPage() {
               </table>
             </div>
             {query.data?.items.length === 0 && (
-              <p className="py-8 text-slate-400">
+              <p className="py-8 text-muted">
                 No hay productos para estos filtros.
               </p>
             )}

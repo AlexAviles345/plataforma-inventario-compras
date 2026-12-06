@@ -39,11 +39,11 @@ export function ProductDetailPage() {
   const product = query.data;
   return (
     <div className="space-y-6">
-      <Link className="text-cyan-300 underline" to="/productos">
+      <Link className="text-brand underline" to="/productos">
         Volver al catálogo
       </Link>
       <div>
-        <p className="font-mono text-slate-400">{product.sku}</p>
+        <p className="font-mono text-muted">{product.sku}</p>
         <h1 className="mt-2">{product.name}</h1>
       </div>
       <MutationError
@@ -71,7 +71,7 @@ export function ProductDetailPage() {
             ],
           ].map(([label, value]) => (
             <div key={label}>
-              <dt className="text-sm text-slate-400">{label}</dt>
+              <dt className="text-sm text-muted">{label}</dt>
               <dd className="mt-2 text-lg">{value}</dd>
             </div>
           ))}
@@ -109,7 +109,7 @@ export function ProductDetailPage() {
         <h2 id="state-title">
           {product.active ? '¿Desactivar producto?' : '¿Reactivar producto?'}
         </h2>
-        <p className="my-4 text-slate-300">
+        <p className="my-4 text-muted">
           {product.active
             ? 'Dejará de estar disponible para nuevas órdenes. Su historial y las órdenes existentes se conservan.'
             : 'Volverá a estar disponible en el catálogo activo.'}

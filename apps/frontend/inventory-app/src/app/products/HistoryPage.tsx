@@ -11,7 +11,7 @@ export function HistoryPage() {
   const query = useHistory(productId, page);
   return (
     <div className="space-y-6">
-      <Link className="text-cyan-300 underline" to={`/productos/${productId}`}>
+      <Link className="text-brand underline" to={`/productos/${productId}`}>
         Volver al producto
       </Link>
       <h1>Historial de existencias</h1>
@@ -41,7 +41,7 @@ export function HistoryPage() {
                       'Actor',
                       'Solicitud',
                     ].map((label) => (
-                      <th key={label} className="border-b border-slate-700 p-3">
+                      <th key={label} className="border-b border-line p-3">
                         {label}
                       </th>
                     ))}
@@ -52,7 +52,7 @@ export function HistoryPage() {
                     <tr key={item.id}>
                       <td className="p-3">
                         {new Date(item.createdAt).toLocaleString('es-MX')}
-                        <span className="block text-slate-400">
+                        <span className="block text-muted">
                           Versión {item.productVersion}
                         </span>
                       </td>

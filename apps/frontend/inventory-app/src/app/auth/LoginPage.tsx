@@ -48,35 +48,52 @@ export function LoginPage() {
   });
 
   return (
-    <main className="grid min-h-screen bg-slate-950 text-slate-100 lg:grid-cols-[1.1fr_0.9fr]">
-      <section className="hidden border-r border-slate-800 p-12 lg:flex lg:flex-col lg:justify-between">
+    <main className="grid min-h-screen bg-canvas text-ink lg:grid-cols-[0.9fr_1.1fr]">
+      <section className="warehouse-login hidden p-12 lg:flex lg:flex-col lg:justify-between xl:p-16">
         <div className="flex items-center gap-3 font-semibold">
-          <span className="grid size-10 place-items-center rounded-xl bg-cyan-400 text-slate-950">
-            TD
+          <span className="grid size-11 place-items-center rounded-md border border-white/30 text-on-brand">
+            <Boxes aria-hidden="true" />
           </span>
           TechDistribution
         </div>
         <div>
-          <p className="text-sm font-semibold tracking-[0.24em] text-cyan-300 uppercase">
+          <p className="text-xs font-bold tracking-[0.24em] text-amber-200 uppercase">
             Operación de inventario
           </p>
-          <h1 className="mt-4 max-w-xl text-5xl font-semibold tracking-tight">
+          <h1 className="mt-5 max-w-xl text-5xl leading-tight font-bold tracking-tight xl:text-6xl">
             Tu almacén, bajo control.
           </h1>
-          <p className="mt-5 max-w-xl text-lg leading-8 text-slate-300">
+          <p className="mt-5 max-w-xl text-lg leading-8 text-on-brand/80">
             Accede con una cuenta asignada al sistema de Inventario.
           </p>
+          <div className="mt-12 grid gap-5 border-t border-white/20 pt-8">
+            {[
+              'Catálogo de productos',
+              'Existencias auditadas',
+              'Conteo, entradas y salidas',
+            ].map((label, index) => (
+              <p key={label} className="flex items-center gap-4 text-sm">
+                <span className="font-mono text-amber-200">0{index + 1}</span>
+                {label}
+              </p>
+            ))}
+          </div>
         </div>
-        <p className="text-xs text-slate-500">Plataforma interna</p>
+        <p className="text-xs tracking-widest text-on-brand/60 uppercase">
+          TechDistribution / Almacén
+        </p>
       </section>
 
       <section className="grid place-items-center p-6">
-        <div className="w-full max-w-md rounded-3xl border border-slate-800 bg-slate-900 p-7 shadow-2xl">
-          <div className="mb-6 grid size-12 place-items-center rounded-2xl bg-cyan-400 text-slate-950">
-            <Boxes aria-hidden="true" />
+        <div className="w-full max-w-md rounded-lg border border-line border-t-4 border-t-brand bg-surface p-7 shadow-sm sm:p-9">
+          <div className="mb-5 flex items-center gap-3">
+            <div className="grid size-11 place-items-center rounded-md bg-brand-soft text-brand">
+              <Boxes aria-hidden="true" />
+            </div>
+            <span className="warehouse-eyebrow">Inventario</span>
           </div>
           <h2 className="text-3xl font-semibold">Inicia sesión</h2>
-          <p className="mt-2 text-sm text-slate-400">
+          <p className="mt-2 text-sm text-muted">
             Ingresa tus credenciales para acceder a Inventario.
           </p>
 
@@ -87,12 +104,12 @@ export function LoginPage() {
                 id="email"
                 type="email"
                 autoComplete="username"
-                className="rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 outline-none focus:border-cyan-400"
+                className="rounded-md border border-line bg-canvas px-4 py-3 outline-none focus:border-brand"
                 aria-invalid={Boolean(form.formState.errors.email)}
                 {...form.register('email')}
               />
               {form.formState.errors.email && (
-                <span className="text-red-300">
+                <span className="text-red-800">
                   {form.formState.errors.email.message}
                 </span>
               )}
@@ -106,12 +123,12 @@ export function LoginPage() {
                 id="password"
                 type="password"
                 autoComplete="current-password"
-                className="rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 outline-none focus:border-cyan-400"
+                className="rounded-md border border-line bg-canvas px-4 py-3 outline-none focus:border-brand"
                 aria-invalid={Boolean(form.formState.errors.password)}
                 {...form.register('password')}
               />
               {form.formState.errors.password && (
-                <span className="text-red-300">
+                <span className="text-red-800">
                   {form.formState.errors.password.message}
                 </span>
               )}
@@ -120,7 +137,7 @@ export function LoginPage() {
             {(error || accessError) && (
               <div
                 role="alert"
-                className="rounded-xl border border-red-400/30 bg-red-950/30 px-4 py-3 text-sm text-red-200"
+                className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
               >
                 {error || accessError}
               </div>
@@ -129,7 +146,7 @@ export function LoginPage() {
             <button
               type="submit"
               disabled={form.formState.isSubmitting}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-slate-100 px-4 py-3 font-semibold text-slate-950 disabled:opacity-60"
+              className="flex w-full items-center justify-center gap-2 rounded-md bg-brand px-4 py-3 font-semibold text-on-brand disabled:opacity-60"
             >
               {form.formState.isSubmitting ? (
                 <LoaderCircle className="animate-spin" aria-hidden="true" />

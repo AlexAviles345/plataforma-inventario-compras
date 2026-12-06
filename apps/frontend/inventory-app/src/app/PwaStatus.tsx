@@ -43,10 +43,10 @@ export function PwaStatus() {
 
   return (
     <aside
-      className={`fixed right-4 bottom-4 z-60 rounded-xl border bg-slate-900 px-4 py-3 text-sm shadow-xl ${
+      className={`fixed right-4 bottom-4 z-60 rounded-md border bg-surface px-4 py-3 text-sm shadow-xl ${
         status === 'offline'
-          ? 'border-amber-400/40 text-amber-100'
-          : 'border-emerald-400/40 text-emerald-100'
+          ? 'border-amber-200 text-amber-800'
+          : 'border-emerald-200 text-emerald-800'
       }`}
       role="status"
       aria-live="polite"

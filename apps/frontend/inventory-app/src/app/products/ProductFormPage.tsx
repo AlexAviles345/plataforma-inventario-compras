@@ -88,7 +88,7 @@ function ProductForm({
   return (
     <form noValidate onSubmit={submit} className="mx-auto max-w-2xl space-y-6">
       <Link
-        className="text-cyan-300 underline"
+        className="text-brand underline"
         to={product ? `/productos/${product.id}` : '/productos'}
       >
         Volver
@@ -126,7 +126,7 @@ function ProductForm({
                 valueAsNumber: field === 'stockOnHand',
               })}
             />
-            <span id={`${field}-error`} className="text-sm text-red-300">
+            <span id={`${field}-error`} className="text-sm text-red-800">
               {form.formState.errors[field]?.message}
             </span>
           </div>
@@ -142,12 +142,12 @@ function ProductForm({
               aria-describedby="reason-error"
               {...form.register('reason')}
             />
-            <span id="reason-error" className="text-sm text-red-300">
+            <span id="reason-error" className="text-sm text-red-800">
               {form.formState.errors.reason?.message}
             </span>
           </div>
         )}
-        <p className="text-sm text-slate-400">
+        <p className="text-sm text-muted">
           Unidad: piezas. Los ajustes de existencias quedan auditados.
         </p>
       </fieldset>

@@ -71,11 +71,11 @@ function AdjustmentForm({
       onSubmit={form.handleSubmit((values) => mutation.mutate(values))}
       className="mx-auto max-w-2xl space-y-6"
     >
-      <Link className="text-cyan-300 underline" to={`/productos/${product.id}`}>
+      <Link className="text-brand underline" to={`/productos/${product.id}`}>
         Volver al producto
       </Link>
       <h1>Ajustar existencias</h1>
-      <p className="text-slate-300">
+      <p className="text-muted">
         {product.name} · {product.sku}
       </p>
       <MutationError
@@ -112,7 +112,7 @@ function AdjustmentForm({
             aria-describedby="quantity-error"
             {...form.register('quantity', { valueAsNumber: true })}
           />
-          <span id="quantity-error" className="text-sm text-red-300">
+          <span id="quantity-error" className="text-sm text-red-800">
             {form.formState.errors.quantity?.message}
           </span>
         </div>
@@ -132,11 +132,11 @@ function AdjustmentForm({
             <option value="Merma" />
             <option value="Recepción manual" />
           </datalist>
-          <span id="reason-error" className="text-sm text-red-300">
+          <span id="reason-error" className="text-sm text-red-800">
             {form.formState.errors.reason?.message}
           </span>
         </div>
-        <p role="status" className="rounded-xl bg-cyan-300/10 p-4">
+        <p role="status" className="rounded-md bg-brand/10 p-4">
           Existencia final: <strong>{preview} piezas</strong>
         </p>
       </fieldset>

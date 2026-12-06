@@ -97,7 +97,7 @@ export function AccessibleDialog({
   if (!open) return null;
   return (
     <div
-      className={`fixed inset-0 z-50 bg-slate-950/80 ${PLACEMENT_CLASSES[placement]}`}
+      className={`fixed inset-0 z-50 bg-ink/40 ${PLACEMENT_CLASSES[placement]}`}
       onMouseDown={(event) => {
         if (
           closeOnBackdrop &&

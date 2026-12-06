@@ -98,11 +98,8 @@ export function InventoryGuard() {
     isAccessTokenExpired(inventorySession.claims)
   ) {
     return (
-      <main className="grid min-h-screen place-items-center bg-slate-950 text-slate-100">
-        <p
-          role="status"
-          className="max-w-md text-center text-sm text-slate-300"
-        >
+      <main className="grid min-h-screen place-items-center bg-canvas text-ink">
+        <p role="status" className="max-w-md text-center text-sm text-muted">
           {offline
             ? 'Sin conexión. La sesión se renovará al reconectarte.'
             : 'Renovando sesión…'}
