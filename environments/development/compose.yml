@@ -14,7 +14,7 @@ services:
       - auth_pg_data:/var/lib/postgresql/data
     restart: unless-stopped
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U auth_user -d auth_db"]
+      test: ["CMD-SHELL", "PGPASSWORD=$$POSTGRES_PASSWORD psql -h 127.0.0.1 -U$$POSTGRES_USER -d$$POSTGRES_DB -Atqc 'SELECT 1'"]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -31,7 +31,7 @@ services:
     volumes:
       - purchases_pg_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U purchases_user -d purchases_db"]
+      test: ["CMD-SHELL", "PGPASSWORD=$$POSTGRES_PASSWORD psql -h 127.0.0.1 -U$$POSTGRES_USER -d$$POSTGRES_DB -Atqc 'SELECT 1'"]
       interval: 10s
       timeout: 5s
       retries: 10

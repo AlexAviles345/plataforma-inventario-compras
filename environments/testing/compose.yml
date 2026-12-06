@@ -11,7 +11,7 @@ services:
     healthcheck:
       test:
         - CMD-SHELL
-        - pg_isready -U auth_user -d auth_db
+        - PGPASSWORD=$$POSTGRES_PASSWORD psql -h 127.0.0.1 -U$$POSTGRES_USER -d$$POSTGRES_DB -Atqc 'SELECT 1'
       interval: 3s
       timeout: 5s
       retries: 60
@@ -35,7 +35,7 @@ services:
     healthcheck:
       test:
         - CMD-SHELL
-        - pg_isready -U purchases_user -d purchases_db
+        - PGPASSWORD=$$POSTGRES_PASSWORD psql -h 127.0.0.1 -U$$POSTGRES_USER -d$$POSTGRES_DB -Atqc 'SELECT 1'
       interval: 3s
       timeout: 5s
       retries: 60
