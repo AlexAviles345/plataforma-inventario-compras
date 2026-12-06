@@ -73,7 +73,7 @@ export function AppRouter() {
               />
               <Route
                 path="/reabastecer"
-                element={<DashboardPage replenishment />}
+                element={<ProductsPage replenishment />}
               />
               <Route
                 path="*"

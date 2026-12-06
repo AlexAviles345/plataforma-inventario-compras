@@ -76,7 +76,7 @@ export async function loginSession(
   return result.data;
 }
 
-function publishLogout(): void {
+export function publishLogout(): void {
   if (!('BroadcastChannel' in globalThis)) return;
   const channel = new BroadcastChannel(SESSION_CHANNEL_NAME);
   channel.postMessage({ type: 'logout' } satisfies SessionMessage);

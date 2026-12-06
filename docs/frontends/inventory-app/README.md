@@ -60,12 +60,15 @@ Las rutas de UI son relativas a `/inventario/`.
 | Ajuste de existencias | `productos/:id/ajuste` | `PUT /api/inventory/products/{id}` con `stockOnHand`, `reason` y `expectedVersion` | Existe |
 | Historial de existencias | `productos/:id/historial` | `GET /api/inventory/products/{id}/stock-adjustments` | Implementado, [E3](../new-endpoints.md#e3-get-apiinventoryproductsidstock-adjustments) |
 | Por reabastecer | `reabastecer` | `GET /api/inventory/products?active=true&stockAtMost=n&sort=stockOnHand` | Filtros nuevos, [E4](../new-endpoints.md#e4-filtros-en-get-apiinventoryproducts) (P2) |
-| Buscar por SKU | Campo en el encabezado | `GET /api/inventory/products?sku=...` | Filtro nuevo, E4 (P2) |
-| Perfil y salida | Menú del encabezado | `GET /api/auth/me` (P2, [E2](../new-endpoints.md#e2-get-apiauthme)), `POST /api/auth/logout` | Logout existe |
+| Buscar por SKU | Filtro de SKU exacto del catálogo | `GET /api/inventory/products?sku=...` | Filtro nuevo, E4 (P2) |
+| Perfil y salida | Menú del encabezado | `GET /api/auth/me` (P2, [E2](../new-endpoints.md#e2-get-apiauthme)), `POST /api/auth/logout` | Implementado; incluye cambio de contraseña central (E7) |
 
-Mientras E4 no exista, "Por reabastecer" muestra los 5 productos de
-`lowStockProducts` de las estadísticas y la búsqueda por SKU usa `search`.
-Mientras E2 no exista, el encabezado muestra el email del token.
+E4 está implementado: "Por reabastecer" consulta el catálogo paginado completo
+con umbral configurable (10 piezas por defecto), SKU exacto y orden por stock.
+El encabezado conserva una búsqueda por texto; el filtro de SKU exacto está en
+el catálogo. E2 permite mostrar el nombre y consultar las asignaciones actuales.
+"Mi cuenta" también permite cambiar la contraseña central y cerrar las sesiones
+de las tres aplicaciones.
 
 ## Reglas de negocio que la app respeta
 
@@ -143,6 +146,5 @@ Playwright simula los contratos HTTP. La suite `e2e-shared` abre los tres builds
 reales bajo un mismo origen, simula el API y verifica refresh serializado y
 logout propagado. No sustituye la integración de todos los backends con Kafka.
 
-E2 y E4 siguen siendo mejoras opcionales: el MVP muestra el email del token y los
-cinco productos de menor stock, sin presentar esa lista como un catálogo completo
-por umbral.
+Las mejoras E2, E4 y E7 están integradas en el frontend. El recorrido sin mocks
+se ejecuta con la [suite global](../../integration/README.md).

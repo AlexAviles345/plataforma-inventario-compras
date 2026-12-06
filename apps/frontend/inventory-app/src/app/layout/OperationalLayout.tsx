@@ -11,6 +11,7 @@ import {
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { logoutSession } from '@/app/session/service';
 import { useSessionStore } from '@/app/session/store';
+import { AccountMenu } from '@/app/shared/AccountMenu';
 import { AccessibleDialog } from '@/app/shared/AccessibleDialog';
 
 export function OperationalLayout() {
@@ -61,9 +62,7 @@ export function OperationalLayout() {
             </span>
           </NavLink>
           <div className="flex flex-wrap items-center gap-3 text-sm">
-            <span className="hidden max-w-56 truncate text-muted md:block">
-              {sessions.INVENTORY?.claims.email}
-            </span>
+            <AccountMenu />
             {Object.values(sessions).some((s) => s.claims.role === 'ADMIN') && (
               <a href="/">Consola</a>
             )}

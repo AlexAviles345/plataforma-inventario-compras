@@ -27,7 +27,8 @@ Los colores semánticos se declaran en `src/app/globals.css` dentro del proyecto
 - Alta, detalle, edición, desactivación y reactivación con confirmación.
 - Ajustes por conteo, entrada o salida, con existencia final, motivo y versión.
 - Historial paginado con actor, stock anterior/nuevo, diferencia y requestId.
-- Reabastecimiento: los cinco productos activos con menos existencias.
+- Reabastecimiento: catálogo paginado por umbral de stock, SKU exacto y orden configurable.
+- Mi cuenta: nombre, asignaciones y cambio de la contraseña central con cierre de las sesiones.
 - Errores de SKU y versión accionables; sin escrituras ni tokens persistidos offline.
 
 La PWA usa manifest y worker bajo `/inventario/`, con caché `td-inventory`.

@@ -36,7 +36,11 @@ const columns = [
     cell: (info) => info.getValue() ?? 'usuario sin sincronizar',
   }),
 ];
-export function ProductsPage() {
+export function ProductsPage({
+  replenishment = false,
+}: {
+  replenishment?: boolean;
+}) {
   const [params, setParams] = useSearchParams();
   const rawPage = Number(params.get('page'));
   const page =
@@ -49,8 +53,21 @@ export function ProductsPage() {
   const search = params.get('search') ?? '';
   const active = ['true', 'false'].includes(params.get('active') ?? '')
     ? params.get('active')!
-    : '';
-  const query = useProducts({ page, limit, search, active });
+    : replenishment && !params.has('active')
+      ? 'true'
+      : '';
+  const stockAtMost = params.get('stockAtMost') ?? (replenishment ? '10' : '');
+  const sku = params.get('sku') ?? '';
+  const sort = params.get('sort') ?? (replenishment ? 'stockOnHand' : 'name');
+  const query = useProducts({
+    page,
+    limit,
+    search,
+    active,
+    stockAtMost,
+    sku,
+    sort,
+  });
   // TanStack Table exposes mutable functions; React Compiler must skip this call.
   // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
@@ -61,7 +78,8 @@ export function ProductsPage() {
   });
   function change(key: string, value: string) {
     const next = new URLSearchParams(params);
-    if (value) next.set(key, value);
+    if (value || (replenishment && ['active', 'stockAtMost'].includes(key)))
+      next.set(key, value);
     else next.delete(key);
     if (key !== 'page') next.delete('page');
     setParams(next, { replace: true });
@@ -70,7 +88,7 @@ export function ProductsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1>Catálogo de productos</h1>
+          <h1>{replenishment ? 'Por reabastecer' : 'Catálogo de productos'}</h1>
           <p className="mt-2 text-muted">
             Consulta y corrige las existencias del almacén.
           </p>
@@ -91,6 +109,44 @@ export function ProductsPage() {
               value={search}
               onChange={(e) => change('search', e.target.value)}
             />
+          </label>
+          <label className="grid gap-2 text-sm">
+            Existencias máximas
+            <input
+              aria-label="Existencias máximas"
+              type="number"
+              min={0}
+              max={9007199254740991}
+              step={1}
+              className="field"
+              value={stockAtMost}
+              onChange={(e) => change('stockAtMost', e.target.value)}
+              placeholder="Sin límite"
+            />
+          </label>
+          <label className="grid gap-2 text-sm">
+            SKU exacto
+            <input
+              type="search"
+              className="field"
+              maxLength={64}
+              value={sku}
+              onChange={(e) => change('sku', e.target.value)}
+            />
+          </label>
+          <label className="grid gap-2 text-sm">
+            Ordenar por
+            <select
+              className="field"
+              value={sort}
+              onChange={(e) => change('sort', e.target.value)}
+            >
+              <option value="name">Nombre</option>
+              <option value="stockOnHand">Menor existencia</option>
+              <option value="-stockOnHand">Mayor existencia</option>
+              <option value="updatedAt">Edición más antigua</option>
+              <option value="-updatedAt">Edición más reciente</option>
+            </select>
           </label>
           <div>
             <label htmlFor="active-filter">Estado</label>

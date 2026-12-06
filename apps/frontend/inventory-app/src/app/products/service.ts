@@ -15,6 +15,9 @@ export async function listProducts(filters: Filters): Promise<Page<Product>> {
     method: 'GET',
     url: PATH,
     params: {
+      ...(filters.stockAtMost ? { stockAtMost: filters.stockAtMost } : {}),
+      ...(filters.sku ? { sku: filters.sku } : {}),
+      ...(filters.sort ? { sort: filters.sort } : {}),
       page: filters.page,
       limit: filters.limit,
       ...(filters.search ? { search: filters.search } : {}),

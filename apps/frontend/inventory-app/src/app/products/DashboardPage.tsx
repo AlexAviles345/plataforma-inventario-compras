@@ -28,11 +28,7 @@ function StockList({ items }: { items: StockItem[] }) {
     <p className="mt-4 text-muted">No hay productos activos.</p>
   );
 }
-export function DashboardPage({
-  replenishment = false,
-}: {
-  replenishment?: boolean;
-}) {
+export function DashboardPage() {
   const query = useStats();
   if (!query.data)
     return (
@@ -43,22 +39,6 @@ export function DashboardPage({
       />
     );
   const stats = query.data;
-  if (replenishment)
-    return (
-      <div className="space-y-6">
-        <h1>Por reabastecer</h1>
-        <p className="text-muted">
-          Los cinco productos activos con menos existencias. Revisa el catálogo
-          para consultar el resto.
-        </p>
-        <section className="panel">
-          <StockList items={stats.lowStockProducts} />
-        </section>
-        <Link className="secondary" to="/productos?active=true">
-          Ver catálogo activo
-        </Link>
-      </div>
-    );
   return (
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">

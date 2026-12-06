@@ -54,6 +54,9 @@ export interface ProductUpdate extends ProductInput {
   reason?: string;
 }
 export interface Filters {
+  stockAtMost?: string;
+  sku?: string;
+  sort?: string;
   page: number;
   limit: number;
   search?: string;
