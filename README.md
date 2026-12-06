@@ -61,6 +61,7 @@ Comandos disponibles:
 | `npm run dev:down`      | Detiene contenedores sin borrar volúmenes                                                       |
 | `npm run dev:edge`      | Construye frontend y Nginx Edge sobre el Gateway local                                          |
 | `npm run dev:edge:down` | Detiene el frontend y Nginx Edge locales                                                        |
+| `npm run test:integration` | Construye y verifica la plataforma completa en un entorno Docker desechable; [requisitos y evidencias](docs/integration/README.md) |
 
 `Ctrl+C` detiene conjuntamente Gateway, Auth, Inventory, Purchases, consumidores y frontends. La
 infraestructura iniciada en segundo plano permanece activa hasta ejecutar

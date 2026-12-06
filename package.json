@@ -8,6 +8,7 @@
     "npm": ">=11 <12"
   },
   "scripts": {
+    "test:integration": "node tools/integration/run.mjs",
     "dev": "node tools/dev.mjs --with-infra",
     "dev:apps": "node tools/dev.mjs",
     "dev:check": "node tools/doctor.mjs",

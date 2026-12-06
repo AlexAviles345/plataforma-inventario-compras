@@ -1,0 +1,235 @@
+import { createRequire } from "node:module";
+import path from "node:path";
+
+// Cada frontend conserva sus dependencias. La prueba externa usa Playwright
+// instalado en Inventario, sin introducir un workspace ni imports entre apps.
+const require = createRequire(
+  new URL("../../apps/frontend/inventory-app/package.json", import.meta.url),
+);
+
+export async function verifyBrowser({
+  base,
+  email,
+  password,
+  product,
+  suffix,
+  artifacts,
+  passed,
+}) {
+  const { chromium, expect } = require("@playwright/test");
+  const browser = await chromium.launch({
+    headless: true,
+    ...(process.env.PLAYWRIGHT_CHANNEL
+      ? { channel: process.env.PLAYWRIGHT_CHANNEL }
+      : {}),
+  });
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 1000 },
+  });
+  context.setDefaultTimeout(45000);
+  const errors = [];
+  context.on("page", (page) =>
+    page.on("pageerror", (error) => errors.push(error.message)),
+  );
+  try {
+    const inventory = await context.newPage();
+    await inventory.goto(base + "/inventario/login");
+    await inventory.getByLabel("Correo electrónico").fill(email);
+    await inventory.getByLabel("Contraseña", { exact: true }).fill(password);
+    await inventory.locator('form button[type="submit"]').click();
+    await expect(
+      inventory.getByRole("heading", { name: "Resumen de Inventario" }),
+    ).toBeVisible();
+    await expect(
+      inventory.getByRole("button", { name: "Mi cuenta", exact: true }),
+    ).toContainText("Integration Operator");
+    await inventory.goto(base + "/inventario/productos");
+    const skuResponse = inventory.waitForResponse((response) => {
+      const url = new URL(response.url());
+      return (
+        url.pathname === "/api/inventory/products" &&
+        url.searchParams.get("sku") === product.sku
+      );
+    });
+    await inventory.getByLabel("SKU exacto").fill(product.sku);
+    expect((await skuResponse).status()).toBe(200);
+    await expect(
+      inventory.getByRole("link", { name: new RegExp(product.name) }),
+    ).toBeVisible();
+    await inventory.getByLabel("Existencias máximas").fill("0");
+    await expect(
+      inventory.getByText("No hay productos para estos filtros."),
+    ).toBeVisible();
+    await inventory
+      .getByLabel("Existencias máximas")
+      .fill(String(product.stockOnHand));
+    await expect(
+      inventory.getByRole("link", { name: new RegExp(product.name) }),
+    ).toBeVisible();
+    await inventory.screenshot({
+      path: path.join(artifacts, "inventory-real.png"),
+      fullPage: true,
+    });
+
+    const purchases = await context.newPage();
+    await purchases.goto(base + "/compras/ordenes/nueva");
+    await expect(
+      purchases.getByLabel("Proveedor", { exact: true }),
+    ).toBeVisible();
+    const suggestions = purchases.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === "/api/purchases/suppliers",
+    );
+    await purchases
+      .getByLabel("Proveedor", { exact: true })
+      .fill(`Proveedor ${suffix}`);
+    expect((await suggestions).status()).toBe(200);
+    await expect(
+      purchases.locator("#supplier-suggestions option").first(),
+    ).toHaveAttribute("value", `Proveedor ${suffix}`);
+    await purchases
+      .getByLabel("Proveedor", { exact: true })
+      .fill(`Proveedor UI ${suffix}`);
+    await purchases
+      .getByLabel("Buscar producto de la línea 1")
+      .fill(product.sku);
+    await purchases
+      .getByRole("option")
+      .filter({ hasText: product.sku })
+      .first()
+      .click();
+    await purchases.getByLabel("Cantidad").fill("3");
+    await purchases.getByLabel("Precio unitario").fill("12.50");
+    const createdPromise = purchases.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === "/api/purchases/orders" &&
+        response.request().method() === "POST",
+    );
+    await purchases
+      .getByRole("button", { name: "Crear borrador", exact: true })
+      .click();
+    const created = await createdPromise;
+    expect(created.status()).toBe(201);
+    const body = await created.json();
+    expect(body.data.totalAmount).toBe("37.50");
+    await expect(
+      purchases.getByText(`Proveedor UI ${suffix}`, { exact: true }).first(),
+    ).toBeVisible();
+    await purchases.goto(base + "/compras/ordenes");
+    await purchases
+      .getByLabel("Buscar proveedor", { exact: true })
+      .fill(`Proveedor UI ${suffix}`);
+    await purchases.getByLabel("Desde", { exact: true }).fill("2020-01-01");
+    await purchases
+      .getByLabel("Hasta (incluido)", { exact: true })
+      .fill("2100-01-01");
+    const filteredOrders = purchases.waitForResponse((response) => {
+      const url = new URL(response.url());
+      return (
+        url.pathname === "/api/purchases/orders" &&
+        url.searchParams.get("search") === `Proveedor UI ${suffix}` &&
+        url.searchParams.has("createdFrom") &&
+        url.searchParams.has("createdTo")
+      );
+    });
+    await purchases
+      .getByRole("button", { name: "Buscar órdenes", exact: true })
+      .click();
+    expect((await filteredOrders).status()).toBe(200);
+    await expect(purchases.getByRole("table")).toContainText(
+      `Proveedor UI ${suffix}`,
+    );
+    await expect(purchases.getByRole("table").getByRole("row")).toHaveCount(2);
+    await purchases.screenshot({
+      path: path.join(artifacts, "purchases-real.png"),
+      fullPage: true,
+    });
+    await purchases
+      .getByRole("button", { name: "Mi cuenta", exact: true })
+      .click();
+    await expect(
+      purchases.getByRole("heading", { name: "Mi cuenta", exact: true }),
+    ).toBeVisible();
+    await expect(
+      purchases.getByLabel("Contraseña actual", { exact: true }),
+    ).toBeVisible();
+
+    const adminContext = await browser.newContext();
+    const admin = await adminContext.newPage();
+    await admin.goto(base + "/login");
+    await admin
+      .getByLabel("Correo electrónico")
+      .fill("integration-admin@example.com");
+    await admin.getByLabel("Contraseña", { exact: true }).fill(password);
+    await admin.locator('form button[type="submit"]').click();
+    await expect(
+      admin.getByRole("button", { name: "Mi cuenta", exact: true }),
+    ).toContainText("Integration Admin");
+    await admin.screenshot({
+      path: path.join(artifacts, "admin-real.png"),
+      fullPage: true,
+    });
+    await adminContext.close();
+    expect(errors).toEqual([]);
+    passed(
+      "Navegador sin mocks: tres frontends, sesión compartida, filtros, perfil y orden creada desde la UI",
+    );
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+}
+
+export async function verifyPasswordInBrowser({
+  base,
+  email,
+  password,
+  passed,
+}) {
+  const { chromium, expect } = require("@playwright/test");
+  const browser = await chromium.launch({
+    headless: true,
+    ...(process.env.PLAYWRIGHT_CHANNEL
+      ? { channel: process.env.PLAYWRIGHT_CHANNEL }
+      : {}),
+  });
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+  });
+  context.setDefaultTimeout(60000);
+  try {
+    const inventory = await context.newPage();
+    await inventory.goto(base + "/inventario/login");
+    await inventory.getByLabel("Correo electrónico").fill(email);
+    await inventory.getByLabel("Contraseña", { exact: true }).fill(password);
+    await inventory.locator('form button[type="submit"]').click();
+    await expect(
+      inventory.getByRole("heading", { name: "Resumen de Inventario" }),
+    ).toBeVisible();
+    const purchases = await context.newPage();
+    await purchases.goto(base + "/compras/");
+    await purchases
+      .getByRole("button", { name: "Mi cuenta", exact: true })
+      .click();
+    await purchases
+      .getByLabel("Contraseña actual", { exact: true })
+      .fill(password);
+    await purchases
+      .getByLabel("Nueva contraseña", { exact: true })
+      .fill("Integration-Nueva-2026");
+    await purchases
+      .getByLabel("Confirmar nueva contraseña", { exact: true })
+      .fill("Integration-Nueva-2026");
+    await purchases
+      .getByRole("button", { name: "Cambiar contraseña", exact: true })
+      .click();
+    await expect(purchases).toHaveURL(/\/compras\/login/);
+    await expect(inventory).toHaveURL(/\/inventario\/login/);
+    passed(
+      "Contraseña desde la UI móvil y cierre inmediato propagado a otra aplicación real",
+    );
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+}
