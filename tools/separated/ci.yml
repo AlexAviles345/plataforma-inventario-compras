@@ -3,7 +3,7 @@ on:
   push:
     branches: [develop, test, prod]
   pull_request:
-    branches: [test, prod]
+    branches: [develop, test, prod]
 permissions:
   contents: read
 jobs:

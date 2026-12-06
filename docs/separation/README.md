@@ -147,6 +147,46 @@ No hay `package-lock.json` raíz porque esas herramientas solo utilizan Node
 estándar. Sí conservar el lockfile de cada frontend y de Auth, el Maven Wrapper,
 las migraciones y los requirements de Python de sus respectivos backends.
 
+### Estructura y contenido que deben quedar al finalizar
+
+**El resultado final de cada repo debe corresponder a la exportación de SU
+aplicación desde esta rama y al alcance de esta planificación.** La referencia
+es la carpeta generada con `--app administration`, `inventory` o `purchases`,
+utilizando el commit original registrado al principio de esta guía. No es una
+copia completa del monorepo ni una estructura inventada durante la separación.
+
+| Archivo o conjunto original | Ubicación final en el repo del integrante |
+| --- | --- |
+| `apps/backend/<su-backend>/` | Misma ruta y estructura interna |
+| `apps/frontend/<su-frontend>/` | Misma ruta y estructura interna |
+| `contracts/` | Misma ruta; contratos compatibles entre los tres |
+| `environments/separated/<aplicación>/compose.yml` | `environments/deployment/compose.yml` |
+| `.env.test.example` y `.env.prod.example` de esa plantilla | `environments/deployment/`, conservando sus nombres |
+| `Jenkinsfile.test` y `Jenkinsfile.prod` de esa plantilla | Raíz del repo nuevo |
+| `environments/production/runtime/` | `environments/deployment/runtime/` para los scripts exportados |
+| `tools/separated/deploy.mjs` | `tools/deploy.mjs` |
+| `tools/separated/ci.yml` | `.github/workflows/ci.yml` |
+| Herramientas de seeds y `tools/project.mjs` | Las mismas rutas exportadas bajo `tools/` |
+| Infraestructura de Kafka/Nginx | Solo Administración, en las rutas de su exportación |
+
+El exportador genera además `deployment.json`, los comandos del `package.json`
+raíz y la adaptación de Nginx para Administración (DNS dinámico y certificados
+de Certbot). **Esas adaptaciones generadas también forman parte del resultado
+esperado**; no reemplazarlas por las versiones del monorepo que esperan otra
+estructura o un Gateway.
+
+Cada integrante completa su README, URLs, dominios, responsables e IDs de sus
+credenciales. Los secretos reales y datos de ejecución no tienen que coincidir
+con ejemplos públicos ni se versionan. Cualquier cambio funcional adicional se
+realiza mediante su rama y PR, y se documenta; cambios a rutas, contratos o
+seeds compartidos deben coordinarse con los otros dos repositorios.
+
+Antes de promover a `test`, comparar la estructura con la exportación de
+referencia y confirmar que no falten migraciones, lockfiles, consumidores,
+assets/PWA, Dockerfiles, Jenkinsfiles o archivos de configuración. Los hitos
+describen cómo llegar progresivamente a ese resultado; no son permiso para
+entregar versiones incompletas ni para copiar carpetas de otra aplicación.
+
 ## 3. Crear ramas y proteger el flujo
 
 Crear cada repo en GitHub con su README inicial. Ese será el único commit de
@@ -164,11 +204,54 @@ git push -u origin prod
 git switch develop
 ```
 
-Flujo obligatorio: **`develop` → PR a `test` → PR a `prod`**. El desarrollo y
-los arreglos comienzan en `develop`. No hacer cambios directamente en `test` o
-`prod`, no hacer squash de toda la entrega y no borrar estas tres ramas al
-fusionar un PR. Proteger `main` contra cambios y proteger `test`/`prod` con PR y
-el check `application-ci`; no activar bypass automático de checks.
+Flujo obligatorio: **`develop` → rama `feature/*` o `fix/*` → PR a `develop`
+→ PR de `develop` a `test` → PR de `test` a `prod`**.
+
+`develop` integra el trabajo: **no se desarrolla directamente sobre ella**.
+Por cada funcionalidad importante o corrección, crear una rama desde `develop`
+actualizada, trabajar y hacer commits en esa rama, y abrir su PR hacia `develop`.
+Ejemplos: `feature/login-roles`, `feature/catalogo-productos`,
+`feature/ordenes-compra`, `feature/pipelines-jenkins` o `fix/validacion-stock`.
+Elegir el nombre que corresponda a un cambio real y acotado.
+
+No hacer cambios directamente en `develop`, `test` o `prod`, no hacer squash de
+toda la entrega y no borrar estas tres ramas al fusionar un PR. Proteger `main`
+contra cambios y proteger `develop`/`test`/`prod` con PR y el check
+`application-ci`; no activar bypass automático de checks.
+
+### Incorporar una funcionalidad a develop
+
+```bash
+git switch develop
+git pull --ff-only origin develop
+git switch -c feature/login-roles
+
+# Implementar el cambio, revisar git diff y comprobar solo lo necesario.
+git add RUTA_DE_ARCHIVOS_DEL_CAMBIO
+git commit -m "Implementar login y permisos"
+git push -u origin feature/login-roles
+
+gh pr create --base develop --head feature/login-roles --title "Integrar login y permisos" --body "Cambio real, alcance y validación realizada."
+gh pr checks NUMERO_PR --watch
+gh pr merge NUMERO_PR --merge
+
+git switch develop
+git pull --ff-only origin develop
+```
+
+Solo las ramas `feature/*` o `fix/*` ya fusionadas se pueden borrar. Para el
+siguiente cambio, volver a crear otra rama desde `develop` actualizada. Si el
+PR tiene conflictos, resolverlos en la rama de la funcionalidad y volver a
+validar antes de fusionar; no hacer un commit de arreglo directo en `develop`.
+
+### Preparar una entrega a test y prod
+
+Después de integrar por PR las funcionalidades previstas para una entrega,
+revisar que `develop` sea coherente y abrir **un PR de `develop` a `test`**.
+No promover automáticamente cada funcionalidad aislada ni por haber transcurrido
+cierta cantidad de días: promover cuando el conjunto esté listo para validarse.
+Después de comprobar ese conjunto en test, abrir **un PR de `test` a `prod`**.
+La sección 9 detalla esos dos PR y el orden de ejecución de Jenkins.
 
 Como cada repositorio pertenece a una persona, esa persona puede fusionar su
 propio PR después de que pasen los checks. GitHub no permite aprobar la propia
@@ -177,9 +260,11 @@ de cumplir si el docente ha autorizado el trabajo individual por repositorio.
 
 ## 4. Hitos para construir e integrar cada aplicación
 
-En todos los hitos: revisar `git diff`, seleccionar archivos concretos con
-`git add RUTA`, crear un commit que describa el cambio real y subir `develop`.
-La nomenclatura es libre; lo necesario es que el contenido corresponda al título.
+En todos los hitos: crear una rama `feature/*` o `fix/*` desde `develop`, revisar
+`git diff`, seleccionar archivos concretos con `git add RUTA`, crear commits del
+cambio real y subir **esa rama**. Integrarla mediante PR a `develop` antes de
+iniciar el siguiente cambio dependiente. La nomenclatura de commits es libre;
+lo necesario es que el contenido corresponda al título.
 
 | Hito | Administración | Inventario | Compras | Comprobación breve |
 | --- | --- | --- | --- | --- |
@@ -423,7 +508,8 @@ gh pr merge NUMERO_PR --merge
 
 La promoción también se despliega en orden Administración → Inventario → Compras.
 No usar `--delete-branch` sobre estas ramas. No fusionar `prod` hacia `main`.
-Ante un arreglo, volver a `develop`, verificar, PR a test y PR a prod.
+Ante un arreglo, crear `fix/*` desde `develop`, implementar y verificar, PR a
+`develop`, PR de `develop` a `test` y PR de `test` a `prod`.
 
 No levantar test y prod completos simultáneamente en una EC2 sin memoria
 suficiente: se duplican bases, Kafka y procesos. Para liberar recursos, detener
@@ -443,7 +529,7 @@ desde cada repo (sintaxis Bash). Nunca añadir `--volumes` sobre datos a conserv
 | Un acceso HTTPS compartido | Dominio DuckDNS, certificado válido y las tres rutas de frontend |
 | Renovación SSL | Certbot/webroot configurados y recarga del proxy documentada |
 | Dos pipelines por repo | Jobs test/prod, credenciales seleccionadas y resultado real de cada build |
-| CI y flujo DevOps | Check `application-ci`, PR develop→test y PR test→prod con SHAs verificables |
+| CI y flujo DevOps | Check `application-ci`, PR feature/fix→develop, PR develop→test y PR test→prod con SHAs verificables |
 | Historial de desarrollo | Commits de cambios reales, procedencia y explicación de cada hito |
 | Test con datos | 5 cuentas iniciales en Auth, 8 productos, 6 órdenes y proyecciones coherentes |
 | Prod sin demostración | ADMIN inicial y catálogos técnicos; sin usuarios operativos ni productos/órdenes demo |
