@@ -73,6 +73,8 @@ Desde `apps/frontend/admin-console`, ejecuta `npm run build` y después `npm run
 
 Workbox precarga en Cache Storage los JS y CSS del build, los iconos y la página pública de recuperación. Las navegaciones consultan la red primero. Si falla la conexión, «Reintentar» vuelve a solicitar la ruta original. Las solicitudes al Gateway, las mutaciones y las peticiones con Authorization pasan directamente a la red. Los datos de negocio requieren sesión vigente y conexión. La PWA no guarda tokens ni datos de negocio en IndexedDB ni solicita permisos de notificaciones o ubicación.
 
+El indicador permanece visible mientras el navegador está sin conexión. Al recuperar la red muestra «Conexión restablecida. Ya puedes continuar.» durante cuatro segundos y luego desaparece. Si vuelve a perderse la conexión en ese intervalo, el aviso sin conexión permanece visible. Este indicador refleja el estado de red del navegador, no la disponibilidad de los servicios.
+
 Las actualizaciones se descargan en segundo plano. Guarda el formulario, cierra las demás ventanas de la aplicación y pulsa «Actualizar». Para revertir una entrega, vuelve a desplegar la imagen completa anterior en el mismo origen, incluido `/sw.js`, con revalidación HTTP. Verifica que el navegador encuentre el worker anterior como actualización y vuelva a abrir la app después de aceptarla.
 
 `npm run test:e2e` compila la aplicación y ejecuta Playwright sobre el build, incluida la prueba de desconexión. Antes del despliegue comprueba también la instalación standalone en dispositivos Android e iOS y que el proxy HTTPS entregue `/sw.js` y `/manifest.webmanifest` con sus tipos correctos.

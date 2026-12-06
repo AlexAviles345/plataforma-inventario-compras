@@ -1,15 +1,33 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+
+type ConnectionStatus = 'offline' | 'restored' | null;
 
 export function PwaControls() {
-  const [offline, setOffline] = useState(!navigator.onLine);
+  const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>(
+    () => (navigator.onLine ? null : 'offline'),
+  );
+  const wasOffline = useRef(!navigator.onLine);
   const [waiting, setWaiting] = useState<ServiceWorker>();
   const [otherWindows, setOtherWindows] = useState(false);
 
   useEffect(() => {
-    const connection = () => setOffline(!navigator.onLine);
+    let restoredTimer: number | undefined;
+    const connection = () => {
+      if (!navigator.onLine) {
+        window.clearTimeout(restoredTimer);
+        wasOffline.current = true;
+        setConnectionStatus('offline');
+        return;
+      }
+      if (!wasOffline.current) return;
+      wasOffline.current = false;
+      setConnectionStatus('restored');
+      restoredTimer = window.setTimeout(() => setConnectionStatus(null), 4_000);
+    };
     window.addEventListener('online', connection);
     window.addEventListener('offline', connection);
     return () => {
+      window.clearTimeout(restoredTimer);
       window.removeEventListener('online', connection);
       window.removeEventListener('offline', connection);
     };
@@ -52,11 +70,15 @@ export function PwaControls() {
     };
   }, []);
 
-  if (!offline && !waiting) return null;
+  if (!connectionStatus && !waiting) return null;
   return (
     <aside className="fixed bottom-3 right-3 z-50 grid gap-2 rounded-lg border bg-background p-3 text-sm shadow">
-      {offline && (
-        <p role="status">Sin conexión. Reconéctate para enviar cambios.</p>
+      {connectionStatus && (
+        <p role="status" aria-live="polite" aria-atomic="true">
+          {connectionStatus === 'offline'
+            ? 'Sin conexión. Reconéctate para enviar cambios.'
+            : 'Conexión restablecida. Ya puedes continuar.'}
+        </p>
       )}
       {waiting && (
         <>
