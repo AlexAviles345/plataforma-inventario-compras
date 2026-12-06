@@ -9,6 +9,45 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  frontend-shared-session:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: apps/frontend/inventory-app/.nvmrc
+      - name: Build the three independent applications
+        run: |
+          for app in admin-console purchases-app inventory-app; do
+            npm ci --ignore-scripts --prefix apps/frontend/$app
+            npm run build --prefix apps/frontend/$app
+          done
+      - run: npx playwright install --with-deps chromium
+        working-directory: apps/frontend/inventory-app
+      - run: npx playwright test --config playwright.shared.config.ts
+        working-directory: apps/frontend/inventory-app
+  inventory-app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: apps/frontend/inventory-app
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: apps/frontend/inventory-app/.nvmrc
+          cache: npm
+          cache-dependency-path: apps/frontend/inventory-app/package-lock.json
+      - run: npm ci --ignore-scripts
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - run: docker build -t techdistribution-inventory-app .
   admin-console:
     runs-on: ubuntu-latest
     timeout-minutes: 30

@@ -7,7 +7,13 @@ import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
   {
-    ignores: ['coverage', 'dist', 'playwright-report', 'test-results'],
+    ignores: [
+      'coverage',
+      'dist',
+      'playwright-report',
+      'test-results',
+      'test-results-shared',
+    ],
   },
   {
     files: ['**/*.{ts,tsx}'],

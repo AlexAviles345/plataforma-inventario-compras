@@ -1,4 +1,14 @@
 services:
+  frontend-inventory:
+    build:
+      context: ./apps/frontend/inventory-app
+    image: techdistribution/inventory-app:local
+    profiles: [frontend]
+    expose:
+      - "8080"
+    restart: unless-stopped
+    networks: [edge]
+
   frontend-admin:
     build:
       context: ./apps/frontend/admin-console
@@ -25,12 +35,15 @@ services:
     image: techdistribution/nginx-edge:local
     profiles: [edge]
     depends_on:
+      frontend-inventory:
+        condition: service_healthy
       frontend-admin:
         condition: service_healthy
       frontend-purchases:
         condition: service_healthy
     environment:
       FRONTEND_UPSTREAM: frontend-admin:8080
+      FRONTEND_INVENTORY_UPSTREAM: frontend-inventory:8080
       FRONTEND_PURCHASES_UPSTREAM: frontend-purchases:8080
       GATEWAY_UPSTREAM: host.docker.internal:3000
     extra_hosts:

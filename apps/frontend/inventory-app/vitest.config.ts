@@ -13,7 +13,13 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
-    exclude: ['e2e/**', 'e2e-shared/**', 'node_modules/**', 'dist/**'],
+    exclude: [
+      'e2e/**',
+      'e2e-shared/**',
+      'node_modules/**',
+      'dist/**',
+      'test-results-shared/**',
+    ],
     restoreMocks: true,
   },
 });

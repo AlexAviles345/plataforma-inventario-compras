@@ -1,7 +1,7 @@
 import { setCacheNameDetails } from 'workbox-core';
 import { PrecacheController } from 'workbox-precaching';
 
-setCacheNameDetails({ prefix: 'td-purchases' });
+setCacheNameDetails({ prefix: 'td-inventory' });
 const cache = new PrecacheController();
 cache.addToCacheList(__PRECACHE__);
 

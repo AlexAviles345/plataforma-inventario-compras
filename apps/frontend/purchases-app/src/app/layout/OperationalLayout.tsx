@@ -99,6 +99,7 @@ function SignOutDialog({
 export function OperationalLayout() {
   const navigate = useNavigate();
   const session = useSessionStore((state) => state.sessions.PURCHASES);
+  const sessions = useSessionStore((state) => state.sessions);
   const clear = useSessionStore((state) => state.clear);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [signOutOpen, setSignOutOpen] = useState(false);
@@ -155,6 +156,12 @@ export function OperationalLayout() {
             <Menu />
           </button>
           <div className="ml-auto flex items-center gap-4">
+            <nav aria-label="Aplicaciones" className="flex gap-3 text-sm">
+              {sessions.INVENTORY && <a href="/inventario/">Inventario</a>}
+              {Object.values(sessions).some(
+                (s) => s.claims.role === 'ADMIN',
+              ) && <a href="/">Consola</a>}
+            </nav>
             <div className="hidden text-right sm:block">
               <p className="max-w-64 truncate text-sm font-medium">
                 {session?.claims.email}
