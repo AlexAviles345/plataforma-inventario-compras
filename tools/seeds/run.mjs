@@ -21,7 +21,11 @@ class ApiError extends Error {
   }
 }
 
-export function seedOrigin(environment, configured) {
+export function seedOrigin(
+  environment,
+  configured,
+  { allowInternal = false } = {},
+) {
   if (
     !["development", "testing"].includes(environment) ||
     process.env.NODE_ENV === "production"
@@ -37,7 +41,12 @@ export function seedOrigin(environment, configured) {
   );
   if (
     url.protocol !== "http:" ||
-    !["127.0.0.1", "localhost", "[::1]"].includes(url.hostname) ||
+    ![
+      "127.0.0.1",
+      "localhost",
+      "[::1]",
+      ...(allowInternal ? ["auth", "inventory", "purchases"] : []),
+    ].includes(url.hostname) ||
     url.username ||
     url.password ||
     url.pathname !== "/" ||
@@ -161,9 +170,24 @@ export async function seedPlatform({
   baseUrl,
   adminEmail,
   adminPassword,
+  scope = "all",
+  skipBootstrap = false,
+  serviceOrigins,
 } = {}) {
   const origin = seedOrigin(environment, baseUrl ?? process.env.SEED_BASE_URL);
-  await requireDevelopmentAuth(origin);
+  if (!["all", "administration", "inventory", "purchases"].includes(scope))
+    throw new Error("Alcance de seed desconocido.");
+  const allowInternal =
+    environment === "testing" &&
+    process.env.DEPLOY_ENV === "test" &&
+    process.env.SEED_ALLOW_INTERNAL === "true";
+  const origins = Object.fromEntries(
+    Object.entries(serviceOrigins ?? {}).map(([domain, value]) => [
+      domain,
+      seedOrigin(environment, value, { allowInternal }),
+    ]),
+  );
+  await requireDevelopmentAuth(origins.auth ?? origin);
   adminEmail ??=
     process.env.SEED_ADMIN_EMAIL ??
     (environment === "testing"
@@ -174,10 +198,14 @@ export async function seedPlatform({
     (environment === "testing"
       ? "Integration-Segura-2026"
       : "Desarrollo-Seguro-2026");
-  bootstrap(environment, adminEmail, adminPassword);
+  if (!skipBootstrap && ["all", "administration"].includes(scope))
+    bootstrap(environment, adminEmail, adminPassword);
 
   async function api(route, { method = "GET", token, data, key } = {}) {
-    const response = await fetch(origin + route, {
+    const domain = /^\/api\/(auth|inventory|purchases)(?:\/|$)/.exec(
+      route,
+    )?.[1];
+    const response = await fetch((origins[domain] ?? origin) + route, {
       method,
       redirect: "error",
       signal: AbortSignal.timeout(20000),
@@ -190,7 +218,16 @@ export async function seedPlatform({
       },
       ...(data ? { body: JSON.stringify(data) } : {}),
     });
-    const body = await response.json();
+    const text = await response.text();
+    let body;
+    try {
+      body = JSON.parse(text);
+    } catch {
+      body = {
+        code: "UPSTREAM_ERROR",
+        message: "El servicio no devolvió JSON.",
+      };
+    }
     if (!response.ok) throw new ApiError(method, route, response, body);
     return body;
   }
@@ -250,36 +287,58 @@ export async function seedPlatform({
     throw new Error(
       "El administrador del seed debe tener acceso ADMIN a ambos sistemas.",
     );
-  const existingUsers = await list("/api/auth/users", admin.INVENTORY);
-  for (const sample of users) {
-    let user = existingUsers.find((item) => item.email === sample.email);
-    if (user) continue;
-    const { inactive, ...input } = sample;
-    try {
-      user = (
-        await api("/api/auth/users", {
-          method: "POST",
+  if (["all", "administration"].includes(scope)) {
+    const existingUsers = await list("/api/auth/users", admin.INVENTORY);
+    for (const sample of users) {
+      let user = existingUsers.find((item) => item.email === sample.email);
+      if (user) continue;
+      const { inactive, ...input } = sample;
+      try {
+        user = (
+          await api("/api/auth/users", {
+            method: "POST",
+            token: admin.INVENTORY,
+            data: { ...input, password: demoPassword },
+          })
+        ).data;
+      } catch (error) {
+        if (error.code !== "EMAIL_ALREADY_EXISTS") throw error;
+        continue;
+      }
+      if (inactive)
+        await api(`/api/auth/users/${user.id}`, {
+          method: "PUT",
           token: admin.INVENTORY,
-          data: { ...input, password: demoPassword },
-        })
-      ).data;
-    } catch (error) {
-      if (error.code !== "EMAIL_ALREADY_EXISTS") throw error;
-      continue;
+          data: { expectedVersion: user.version, active: false },
+        });
     }
-    if (inactive)
-      await api(`/api/auth/users/${user.id}`, {
-        method: "PUT",
-        token: admin.INVENTORY,
-        data: { expectedVersion: user.version, active: false },
-      });
   }
+  if (scope === "administration")
+    return { users: users.length, products: 0, orders: 0 };
   console.log(
     "Usuarios de demostración disponibles; esperando las proyecciones.",
   );
   const catalogue = [];
   const newlyCreated = new Set();
   for (const sample of products) {
+    if (scope === "purchases" && sample.inactive) {
+      catalogue.push(null);
+      continue;
+    }
+    if (scope === "purchases") {
+      const matches = await wait(
+        "catálogo del seed de Inventario en Compras",
+        async () => {
+          const items = await list(
+            `/api/purchases/products?search=${encodeURIComponent(sample.sku)}`,
+            admin.PURCHASES,
+          );
+          return items.find((item) => item.sku === sample.sku);
+        },
+      );
+      catalogue.push({ id: matches.productId });
+      continue;
+    }
     const route = `/api/inventory/products?sku=${encodeURIComponent(sample.sku)}`;
     let product = await wait(
       "usuario de Auth en Inventario",
@@ -304,68 +363,70 @@ export async function seedPlatform({
     }
     catalogue.push(product);
   }
-  await wait("catálogo en Compras", async () => {
-    const projected = await list(
-      "/api/purchases/products?search=DEMO-",
-      admin.PURCHASES,
-    );
-    return catalogue
-      .filter((_, index) => !products[index].inactive)
-      .every((product) =>
-        projected.some((item) => item.productId === product.id),
+  if (["all", "purchases"].includes(scope)) {
+    await wait("catálogo en Compras", async () => {
+      const projected = await list(
+        "/api/purchases/products?search=DEMO-",
+        admin.PURCHASES,
       );
-  });
-  const tokens = new Map();
-  for (const owner of new Set(orders.map((order) => order.owner)))
-    tokens.set(
-      owner,
-      (await login(users[owner].email, demoPassword)).PURCHASES,
-    );
-  for (const sample of orders) {
-    const token = tokens.get(sample.owner);
-    const existing = await wait("usuario operativo en Compras", () =>
-      list(
-        `/api/purchases/orders?search=${encodeURIComponent(sample.supplierName)}`,
-        token,
-      ),
-    );
-    let order = existing.find(
-      (item) => item.supplierName === sample.supplierName,
-    );
-    if (!order)
-      order = (
-        await api("/api/purchases/orders", {
+      return catalogue
+        .filter((_, index) => !products[index].inactive)
+        .every((product) =>
+          projected.some((item) => item.productId === product.id),
+        );
+    });
+    const tokens = new Map();
+    for (const owner of new Set(orders.map((order) => order.owner)))
+      tokens.set(
+        owner,
+        (await login(users[owner].email, demoPassword)).PURCHASES,
+      );
+    for (const sample of orders) {
+      const token = tokens.get(sample.owner);
+      const existing = await wait("usuario operativo en Compras", () =>
+        list(
+          `/api/purchases/orders?search=${encodeURIComponent(sample.supplierName)}`,
+          token,
+        ),
+      );
+      let order = existing.find(
+        (item) => item.supplierName === sample.supplierName,
+      );
+      if (!order)
+        order = (
+          await api("/api/purchases/orders", {
+            method: "POST",
+            token,
+            key: keyFor(`create:${sample.supplierName}`),
+            data: {
+              supplierName: sample.supplierName,
+              lines: sample.lines.map(([index, quantity, unitPrice]) => ({
+                productId: catalogue[index].id,
+                quantity,
+                unitPrice,
+              })),
+            },
+          })
+        ).data;
+      if (order.status === "DRAFT" && sample.status !== "DRAFT") {
+        const action = sample.status === "SUBMITTED" ? "submit" : "cancel";
+        await api(`/api/purchases/orders/${order.id}/${action}`, {
           method: "POST",
           token,
-          key: keyFor(`create:${sample.supplierName}`),
+          key: keyFor(`${action}:${sample.supplierName}`),
           data: {
-            supplierName: sample.supplierName,
-            lines: sample.lines.map(([index, quantity, unitPrice]) => ({
-              productId: catalogue[index].id,
-              quantity,
-              unitPrice,
-            })),
+            expectedVersion: order.version,
+            ...(action === "cancel"
+              ? { reason: "Cancelación de demostración" }
+              : {}),
           },
-        })
-      ).data;
-    if (order.status === "DRAFT" && sample.status !== "DRAFT") {
-      const action = sample.status === "SUBMITTED" ? "submit" : "cancel";
-      await api(`/api/purchases/orders/${order.id}/${action}`, {
-        method: "POST",
-        token,
-        key: keyFor(`${action}:${sample.supplierName}`),
-        data: {
-          expectedVersion: order.version,
-          ...(action === "cancel"
-            ? { reason: "Cancelación de demostración" }
-            : {}),
-        },
-      });
+        });
+      }
     }
   }
   for (const [index, sample] of products.entries()) {
     const product = catalogue[index];
-    if (sample.inactive && newlyCreated.has(product.id))
+    if (sample.inactive && product && newlyCreated.has(product.id))
       await api(`/api/inventory/products/${product.id}`, {
         method: "PUT",
         token: admin.INVENTORY,
@@ -379,15 +440,15 @@ export async function seedPlatform({
       });
   }
   console.log(
-    `Seeds completados en ${origin}: ${users.length} usuarios operativos, ${products.length} productos y ${orders.length} órdenes de demostración.`,
+    `Seed ${scope} completado. Los datos de los otros dominios se obtienen por Kafka.`,
   );
   console.log(
     "Las credenciales de demostración y el alcance están en environments/development/README.md.",
   );
   return {
-    users: users.length,
-    products: products.length,
-    orders: orders.length,
+    users: ["all", "administration"].includes(scope) ? users.length : 0,
+    products: ["all", "inventory"].includes(scope) ? products.length : 0,
+    orders: ["all", "purchases"].includes(scope) ? orders.length : 0,
   };
 }
 
