@@ -34,6 +34,29 @@ principal cruzan los tres dominios.
 
 ## Base tecnológica de cada proyecto
 
+### Identidades visuales independientes
+
+Los tres proyectos conservan TechDistribution como marca, con presentaciones
+distintas según su operación. La consola administrativa mantiene su diseño actual.
+
+| Aplicación | Paleta | Composición |
+| --- | --- | --- |
+| Admin | Sistema de colores existente, con temas claro y oscuro | Consola administrativa con sus componentes y distribución actuales |
+| Inventario | Verde bosque `#245b43`, ámbar y fondo cálido `#f4f3ed` | Navegación superior por tareas, búsqueda por SKU y controles amplios para almacén |
+| Compras | Azul tinta `#202741`, violeta `#6250a3` y fondo `#f3f3f9` | Barra lateral, superficies de documento, títulos serif e importes destacados |
+
+Cada proyecto define sus propios colores semánticos en `globals.css`; no hay
+imports de estilos entre aplicaciones. Login, errores, formularios, diálogos,
+offline, iconos y manifest siguen la identidad del proyecto. Los colores de
+advertencia y error mantienen su significado, así como el foco visible.
+
+La revisión del rediseño incluye las suites existentes (48 pruebas unitarias y
+16 recorridos de navegador, incluidos los dos de sesión/PWA compartidas), builds,
+formato, lint y revisión visual de escritorio y móvil. Las pruebas de navegador
+simulan el API y cargan los builds reales de las aplicaciones.
+
+### Tecnología
+
 Los tres parten de la tecnología ya validada en la consola actual, pero cada uno
 la declara y actualiza en su propio `package.json` y lockfile:
 
