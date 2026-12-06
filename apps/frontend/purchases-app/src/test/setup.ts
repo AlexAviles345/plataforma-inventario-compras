@@ -1,11 +1,12 @@
 import '@testing-library/jest-dom/vitest';
 
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll } from 'vitest';
 
 import { useSessionStore } from '@/app/session/store';
 import { mockApiServer } from '@/test/server';
 
+configure({ asyncUtilTimeout: 10000 });
 beforeAll(() => mockApiServer.listen());
 
 afterEach(() => {

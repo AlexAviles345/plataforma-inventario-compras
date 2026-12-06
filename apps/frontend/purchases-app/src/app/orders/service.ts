@@ -29,6 +29,9 @@ export async function listOrders(
     method: 'GET',
     url: ORDERS_PATH,
     params: {
+      ...(filters.search ? { search: filters.search } : {}),
+      ...(filters.createdFrom ? { createdFrom: filters.createdFrom } : {}),
+      ...(filters.createdTo ? { createdTo: filters.createdTo } : {}),
       page: filters.page,
       limit: filters.limit,
       ...(filters.status ? { status: filters.status } : {}),

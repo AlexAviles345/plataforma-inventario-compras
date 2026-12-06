@@ -60,6 +60,9 @@ export interface PurchaseOrder {
 }
 
 export interface OrdersFilters {
+  search?: string;
+  createdFrom?: string;
+  createdTo?: string;
   page: number;
   limit: number;
   status?: OrderStatus;

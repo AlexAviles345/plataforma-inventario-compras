@@ -60,15 +60,15 @@ Las rutas de UI son relativas a `/compras/`.
 | Sin acceso | `sin-acceso` | Ninguno; usa los sistemas de `tokens[]` | Implementado |
 | Resumen | `/` | `GET /api/purchases/orders/stats` y últimas órdenes (el agente ve solo lo suyo) | Implementado |
 | Órdenes | `ordenes` | `GET /api/purchases/orders` (`page`, `limit`, `status`, `requesterId` para `ADMIN`) | Implementado |
-| Búsqueda de órdenes | Filtros en `ordenes` | `search`, `createdFrom`, `createdTo` | Filtros nuevos, [E5](../new-endpoints.md#e5-filtros-en-get-apipurchasesorders) (P2) |
+| Búsqueda de órdenes | Filtros en `ordenes` | `search`, `createdFrom`, `createdTo` | Implementado, [E5](../new-endpoints.md#e5-filtros-en-get-apipurchasesorders) (P2) |
 | Nueva orden | `ordenes/nueva` | `POST /api/purchases/orders` con `Idempotency-Key` | Implementado |
 | Selector de productos | Dentro de cada línea | `GET /api/purchases/products` | Implementado, [E1](../new-endpoints.md#e1-get-apipurchasesproducts) (P1) |
-| Proveedor | Campo de la orden | `GET /api/purchases/suppliers` | Nuevo, [E6](../new-endpoints.md#e6-get-apipurchasessuppliers) (P3) |
+| Proveedor | Campo de la orden | `GET /api/purchases/suppliers` | Implementado, [E6](../new-endpoints.md#e6-get-apipurchasessuppliers) (P3) |
 | Detalle | `ordenes/:id` | `GET /api/purchases/orders/{id}` | Implementado |
 | Historial | Panel del detalle | `GET /api/purchases/orders/{id}/history` | Implementado |
 | Editar borrador | `ordenes/:id/editar` | `PUT /api/purchases/orders/{id}` con `expectedVersion` | Implementado |
 | Enviar y cancelar | Acciones del detalle | `POST .../submit`, `POST .../cancel` con `Idempotency-Key` y `expectedVersion` | Implementado |
-| Perfil y salida | Menú del encabezado | `GET /api/auth/me` (P2, [E2](../new-endpoints.md#e2-get-apiauthme)), `POST /api/auth/logout` | Logout existe |
+| Perfil y salida | Menú del encabezado | `GET /api/auth/me` (P2, [E2](../new-endpoints.md#e2-get-apiauthme)), `POST /api/auth/logout` | Implementado; incluye cambio de contraseña central (E7) |
 
 ## Por qué E1 bloquea esta app
 

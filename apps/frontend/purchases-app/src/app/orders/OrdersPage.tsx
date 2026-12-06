@@ -8,6 +8,7 @@ import { Eye, Filter, Pencil, RotateCcw, ShoppingCart } from 'lucide-react';
 import { useMemo, useState, type FormEvent } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 
+import { OrderSearchFilters } from './OrderSearchFilters';
 import { useOrdersList } from '@/app/orders/queries';
 import {
   isOrderStatus,
@@ -36,6 +37,9 @@ function resolveFilters(
 ): OrdersFilters {
   const requestedLimit = positiveInteger(params.get('limit'), 20);
   return {
+    search: params.get('search') ?? undefined,
+    createdFrom: params.get('createdFrom') ?? undefined,
+    createdTo: params.get('createdTo') ?? undefined,
     page: positiveInteger(params.get('page'), 1),
     limit: PAGE_SIZES.includes(requestedLimit as (typeof PAGE_SIZES)[number])
       ? requestedLimit
@@ -307,7 +311,11 @@ export function OrdersPage() {
     requesterId?: string;
     limit: number;
   }) => {
-    const params = new URLSearchParams();
+    const params = new URLSearchParams(
+      Object.keys(next).length === 1 ? undefined : searchParams,
+    );
+    params.delete('status');
+    params.delete('requesterId');
     params.set('page', '1');
     params.set('limit', String(next.limit));
     if (next.status) params.set('status', next.status);
@@ -356,6 +364,7 @@ export function OrdersPage() {
           </p>
         )}
 
+      <OrderSearchFilters key={searchParams.toString()} />
       <OrdersFiltersPanel
         key={`${filters.status ?? 'ALL'}-${filters.requesterId ?? ''}-${filters.limit}`}
         filters={filters}

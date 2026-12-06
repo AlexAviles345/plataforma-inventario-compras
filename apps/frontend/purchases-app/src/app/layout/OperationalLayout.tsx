@@ -4,6 +4,7 @@ import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 
 import { logoutSession } from '@/app/session/service';
 import { useSessionStore } from '@/app/session/store';
+import { AccountMenu } from '@/app/shared/AccountMenu';
 import { AccessibleDialog } from '@/app/shared/AccessibleDialog';
 
 const navigation = [
@@ -186,11 +187,9 @@ export function OperationalLayout() {
             >
               Crear orden
             </Link>
-            <div className="hidden text-right sm:block">
-              <p className="max-w-64 truncate text-sm font-medium">
-                {session?.claims.email}
-              </p>
-              <p className="text-xs text-muted">
+            <div className="text-right">
+              <AccountMenu />
+              <p className="hidden text-xs text-muted sm:block">
                 {session?.claims.role === 'ADMIN'
                   ? 'Administrador'
                   : 'Agente de compras'}

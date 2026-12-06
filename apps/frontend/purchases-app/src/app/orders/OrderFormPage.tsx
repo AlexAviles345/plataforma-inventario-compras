@@ -1,3 +1,4 @@
+import { SupplierSuggestions } from './SupplierSuggestions';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, LoaderCircle, Save } from 'lucide-react';
@@ -247,6 +248,7 @@ function OrderForm({
           Proveedor
           <input
             id="supplierName"
+            list="supplier-suggestions"
             autoFocus
             maxLength={200}
             disabled={mutation.isPending}
@@ -270,6 +272,7 @@ function OrderForm({
             </span>
           )}
         </label>
+        <SupplierSuggestions control={form.control} />
       </section>
 
       <OrderLinesEditor
