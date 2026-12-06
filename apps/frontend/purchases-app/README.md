@@ -4,6 +4,17 @@ Frontend independiente para agentes y administradores del sistema de Compras.
 Se publica bajo `/compras/`, usa el puerto `5175` en desarrollo y mantiene sus
 propias dependencias, pruebas, PWA e imagen Docker.
 
+## Identidad visual
+
+Compras usa una presentación de documentos: barra lateral azul tinta (`#202741`),
+acciones violetas (`#6250a3`), superficies claras y títulos en Georgia. Las tablas
+y los importes conservan tipografía de lectura y números monoespaciados. La
+identidad también se aplica al login, los formularios, diálogos, estados offline,
+manifest e iconos de la PWA.
+
+Los colores semánticos pertenecen a `src/app/globals.css`. La consola
+administrativa conserva su diseño y sus temas existentes.
+
 La sesión usa access tokens exclusivamente en memoria. El refresh permanece en
 la cookie `HttpOnly` de Auth, se serializa con el Web Lock
 `techdistribution-auth-refresh` y el logout se propaga mediante el canal

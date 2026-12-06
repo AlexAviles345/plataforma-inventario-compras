@@ -60,12 +60,12 @@ export function ProductSearchSelect({
         aria-label={`Producto seleccionado de la línea ${lineNumber}`}
         aria-invalid={invalid}
         aria-describedby={describedBy}
-        className={`rounded-xl border bg-slate-950 p-3 ${invalid ? 'border-red-400' : 'border-slate-700'}`}
+        className={`rounded-lg border bg-canvas p-3 ${invalid ? 'border-red-200' : 'border-line'}`}
       >
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="truncate font-medium">{displayedProduct.name}</p>
-            <p className="mt-1 text-xs text-slate-400">
+            <p className="mt-1 text-xs text-muted">
               {displayedProduct.sku} · {displayedProduct.unit} · Existencia
               reportada: {displayedProduct.stockOnHand}
             </p>
@@ -80,7 +80,7 @@ export function ProductSearchSelect({
               setSearch('');
               setOpen(true);
             }}
-            className="rounded-lg border border-slate-700 p-1.5 text-slate-300 disabled:opacity-50"
+            className="rounded-lg border border-line p-1.5 text-muted disabled:opacity-50"
           >
             <X className="size-4" />
           </button>
@@ -92,7 +92,7 @@ export function ProductSearchSelect({
   return (
     <div className="relative">
       <div className="relative">
-        <PackageSearch className="pointer-events-none absolute top-3 left-3 size-4 text-slate-500" />
+        <PackageSearch className="pointer-events-none absolute top-3 left-3 size-4 text-muted" />
         <input
           ref={inputRef}
           type="search"
@@ -125,10 +125,10 @@ export function ProductSearchSelect({
               }
             }
           }}
-          className={`w-full rounded-xl border bg-slate-950 py-2.5 pr-3 pl-9 text-sm ${invalid ? 'border-red-400' : 'border-slate-700'}`}
+          className={`w-full rounded-lg border bg-canvas py-2.5 pr-3 pl-9 text-sm ${invalid ? 'border-red-200' : 'border-line'}`}
         />
         {productsQuery.isFetching && (
-          <LoaderCircle className="absolute top-3 right-3 size-4 animate-spin text-slate-400" />
+          <LoaderCircle className="absolute top-3 right-3 size-4 animate-spin text-muted" />
         )}
       </div>
 
@@ -136,10 +136,10 @@ export function ProductSearchSelect({
         <div
           id={listboxId}
           role="listbox"
-          className="absolute z-20 mt-2 max-h-72 w-full overflow-y-auto rounded-xl border border-slate-700 bg-slate-950 p-1 shadow-2xl"
+          className="absolute z-20 mt-2 max-h-72 w-full overflow-y-auto rounded-lg border border-line bg-canvas p-1 shadow-2xl"
         >
           {productsQuery.error && (
-            <p role="alert" className="p-3 text-sm text-red-300">
+            <p role="alert" className="p-3 text-sm text-red-800">
               No fue posible consultar el catálogo.
             </p>
           )}
@@ -177,24 +177,24 @@ export function ProductSearchSelect({
                   (current + delta + options.length) % options.length
                 ]?.focus();
               }}
-              className="block w-full rounded-lg px-3 py-2 text-left hover:bg-slate-800 focus:bg-slate-800"
+              className="block w-full rounded-lg px-3 py-2 text-left hover:bg-surface-muted focus:bg-surface-muted"
             >
               <span className="block truncate text-sm font-medium">
                 {product.name}
               </span>
-              <span className="mt-1 block text-xs text-slate-400">
+              <span className="mt-1 block text-xs text-muted">
                 {product.sku} · {product.unit} · Existencia reportada:{' '}
                 {product.stockOnHand}
               </span>
             </button>
           ))}
           {productsQuery.data?.products.length === 0 && (
-            <p className="p-3 text-sm text-slate-400">
+            <p className="p-3 text-sm text-muted">
               No se encontraron productos activos.
             </p>
           )}
           {!productsQuery.data && productsQuery.isLoading && (
-            <p className="p-3 text-sm text-slate-400">Buscando productos…</p>
+            <p className="p-3 text-sm text-muted">Buscando productos…</p>
           )}
         </div>
       )}

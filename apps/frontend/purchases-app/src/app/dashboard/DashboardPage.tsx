@@ -24,7 +24,7 @@ function LoadingCards() {
       {[0, 1, 2, 3].map((item) => (
         <div
           key={item}
-          className="h-28 animate-pulse rounded-2xl border border-slate-800 bg-slate-900"
+          className="h-28 animate-pulse rounded-xl border border-line bg-surface"
         />
       ))}
     </div>
@@ -72,10 +72,10 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-8">
-      <header>
-        <p className="text-sm font-semibold text-cyan-300">Centro de compras</p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight">Resumen</h1>
-        <p className="mt-2 max-w-2xl text-slate-400">
+      <header className="border-b border-line pb-7">
+        <p className="purchase-eyebrow">Centro de compras</p>
+        <h1 className="mt-3 text-4xl tracking-tight sm:text-5xl">Resumen</h1>
+        <p className="mt-2 max-w-2xl text-muted">
           Indicadores de las órdenes que puedes consultar según tu rol.
         </p>
       </header>
@@ -90,19 +90,21 @@ export function DashboardPage() {
       {statsQuery.data && (
         <section
           aria-label="Estadísticas de órdenes"
-          className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
+          className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
         >
           {cards.map(({ label, value, icon: Icon }) => (
             <article
               key={label}
-              className="rounded-2xl border border-slate-800 bg-slate-900 p-5"
+              className={`purchase-metric ${label.startsWith('Importe') ? 'purchase-metric-amount' : ''}`}
             >
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <p className="text-sm text-slate-400">{label}</p>
-                  <p className="mt-2 text-2xl font-semibold">{value}</p>
+                  <p className="text-xs font-medium text-muted">{label}</p>
+                  <p className="mt-3 font-mono text-2xl tracking-tight tabular-nums">
+                    {value}
+                  </p>
                 </div>
-                <span className="grid size-10 place-items-center rounded-xl bg-cyan-400/10 text-cyan-300">
+                <span className="grid size-10 place-items-center rounded-lg bg-brand/10 text-brand">
                   <Icon className="size-5" />
                 </span>
               </div>
@@ -111,24 +113,24 @@ export function DashboardPage() {
         </section>
       )}
 
-      <div className="grid gap-6 xl:grid-cols-2">
-        <section className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+      <div className="grid gap-6 xl:grid-cols-[1.2fr_1fr]">
+        <section className="rounded-xl border border-line bg-surface p-5">
           <div className="flex items-center justify-between gap-4">
             <div>
               <h2 className="font-semibold">Órdenes recientes</h2>
-              <p className="mt-1 text-sm text-slate-400">
+              <p className="mt-1 text-sm text-muted">
                 Últimos registros disponibles.
               </p>
             </div>
             <Link
               to="/ordenes"
-              className="rounded-xl border border-slate-700 px-3 py-2 text-sm font-medium"
+              className="rounded-lg border border-line px-3 py-2 text-sm font-medium"
             >
               Ver todas
             </Link>
           </div>
           {recentQuery.isLoading && (
-            <p role="status" className="mt-6 text-sm text-slate-400">
+            <p role="status" className="mt-6 text-sm text-muted">
               Cargando órdenes…
             </p>
           )}
@@ -141,12 +143,12 @@ export function DashboardPage() {
             </div>
           )}
           {recentQuery.data && recentQuery.data.orders.length === 0 && (
-            <div className="mt-6 rounded-xl border border-dashed border-slate-700 p-6 text-center text-sm text-slate-400">
+            <div className="mt-6 rounded-lg border border-dashed border-line p-6 text-center text-sm text-muted">
               Aún no hay órdenes registradas.
             </div>
           )}
           {recentQuery.data && recentQuery.data.orders.length > 0 && (
-            <div className="mt-5 divide-y divide-slate-800">
+            <div className="mt-5 divide-y divide-line">
               {recentQuery.data.orders.map((order) => (
                 <Link
                   key={order.id}
@@ -155,7 +157,7 @@ export function DashboardPage() {
                 >
                   <div>
                     <p className="font-medium">{order.supplierName}</p>
-                    <p className="mt-1 text-xs text-slate-500">
+                    <p className="mt-1 text-xs text-muted">
                       {formatUtcDateTime(order.updatedAt)} ·{' '}
                       {order.lines.length} línea(s)
                     </p>
@@ -172,16 +174,16 @@ export function DashboardPage() {
           )}
         </section>
 
-        <section className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+        <section className="rounded-xl border border-line bg-surface p-5">
           <div className="flex items-center gap-2">
-            <TrendingUp className="size-5 text-cyan-300" />
+            <TrendingUp className="size-5 text-brand" />
             <h2 className="font-semibold">Principales proveedores</h2>
           </div>
-          <p className="mt-1 text-sm text-slate-400">
+          <p className="mt-1 text-sm text-muted">
             Importe de órdenes no canceladas.
           </p>
           {statsQuery.data?.topSuppliers.length === 0 && (
-            <div className="mt-6 rounded-xl border border-dashed border-slate-700 p-6 text-center text-sm text-slate-400">
+            <div className="mt-6 rounded-lg border border-dashed border-line p-6 text-center text-sm text-muted">
               Sin datos de proveedores todavía.
             </div>
           )}
@@ -190,13 +192,13 @@ export function DashboardPage() {
               {statsQuery.data.topSuppliers.map((supplier) => (
                 <div
                   key={supplier.supplierName}
-                  className="flex items-center justify-between gap-4 rounded-xl bg-slate-950/60 p-4"
+                  className="flex items-center justify-between gap-4 rounded-lg bg-canvas/60 p-4"
                 >
                   <div className="min-w-0">
                     <p className="truncate font-medium">
                       {supplier.supplierName}
                     </p>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-muted">
                       {supplier.orderCount} orden(es)
                     </p>
                   </div>
@@ -208,7 +210,7 @@ export function DashboardPage() {
             </div>
           )}
           {!statsQuery.data && !statsQuery.isLoading && (
-            <div className="mt-6 flex items-center gap-3 text-sm text-slate-500">
+            <div className="mt-6 flex items-center gap-3 text-sm text-muted">
               <ShoppingCart className="size-5" /> Información no disponible.
             </div>
           )}

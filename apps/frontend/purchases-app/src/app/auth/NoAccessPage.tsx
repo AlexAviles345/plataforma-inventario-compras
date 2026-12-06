@@ -11,34 +11,31 @@ export function NoAccessPage() {
   }
 
   return (
-    <main className="grid min-h-screen place-items-center bg-slate-950 p-6 text-slate-100">
-      <section className="max-w-lg rounded-3xl border border-slate-800 bg-slate-900 p-8 text-center">
-        <p className="text-sm font-semibold text-cyan-300">Sesión activa</p>
+    <main className="grid min-h-screen place-items-center bg-canvas p-6 text-ink">
+      <section className="max-w-lg rounded-2xl border border-line bg-surface p-8 text-center">
+        <p className="text-sm font-semibold text-brand">Sesión activa</p>
         <h1 className="mt-3 text-3xl font-semibold">
           No tienes acceso a Compras
         </h1>
-        <p className="mt-4 text-slate-300">
+        <p className="mt-4 text-muted">
           Tu cuenta no tiene una asignación activa para este sistema.
         </p>
         <div className="mt-7 flex flex-wrap justify-center gap-3">
           <a
             href="/"
-            className="rounded-xl bg-slate-100 px-4 py-2 font-semibold text-slate-950"
+            className="rounded-lg bg-brand px-4 py-2 font-semibold text-on-brand"
           >
             Ir a la consola
           </a>
           {sessions.INVENTORY && (
             <a
               href="/inventario/"
-              className="rounded-xl border border-slate-700 px-4 py-2"
+              className="rounded-lg border border-line px-4 py-2"
             >
               Ir a Inventario
             </a>
           )}
-          <Link
-            to="/login"
-            className="rounded-xl border border-slate-700 px-4 py-2"
-          >
+          <Link to="/login" className="rounded-lg border border-line px-4 py-2">
             Usar otra cuenta
           </Link>
         </div>

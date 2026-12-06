@@ -86,7 +86,7 @@ function OrdersFiltersPanel({
   return (
     <form
       onSubmit={apply}
-      className="grid gap-4 rounded-2xl border border-slate-800 bg-slate-900 p-5 lg:grid-cols-[0.7fr_1fr_auto] lg:items-end"
+      className="grid gap-4 rounded-xl border border-line bg-surface p-5 lg:grid-cols-[0.7fr_1fr_auto] lg:items-end"
     >
       <label className="grid gap-2 text-sm font-medium" htmlFor="status">
         Estado
@@ -103,7 +103,7 @@ function OrdersFiltersPanel({
               requesterId: filters.requesterId,
             });
           }}
-          className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5"
+          className="rounded-lg border border-line bg-canvas px-3 py-2.5"
         >
           <option value="">Todos los estados</option>
           <option value="DRAFT">Borrador</option>
@@ -121,14 +121,14 @@ function OrdersFiltersPanel({
             onChange={(event) => setRequesterId(event.target.value)}
             placeholder="Filtrar órdenes de un usuario"
             aria-invalid={Boolean(requesterError)}
-            className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5"
+            className="rounded-lg border border-line bg-canvas px-3 py-2.5"
           />
           {requesterError && (
-            <span className="text-xs text-red-300">{requesterError}</span>
+            <span className="text-xs text-red-800">{requesterError}</span>
           )}
         </label>
       ) : (
-        <p className="text-sm text-slate-400">
+        <p className="text-sm text-muted">
           Se muestran únicamente tus órdenes.
         </p>
       )}
@@ -137,7 +137,7 @@ function OrdersFiltersPanel({
         {isAdmin && (
           <button
             type="submit"
-            className="flex items-center gap-2 rounded-xl border border-slate-700 px-3 py-2.5 text-sm font-medium"
+            className="flex items-center gap-2 rounded-lg border border-line px-3 py-2.5 text-sm font-medium"
           >
             <Filter className="size-4" /> Aplicar
           </button>
@@ -150,7 +150,7 @@ function OrdersFiltersPanel({
             setRequesterError(undefined);
             onApply({ limit: filters.limit });
           }}
-          className="rounded-xl border border-slate-700 p-2.5"
+          className="rounded-lg border border-line p-2.5"
         >
           <RotateCcw className="size-4" />
         </button>
@@ -179,7 +179,7 @@ function OrdersTable({
         cell: ({ getValue, row }) => (
           <div>
             <p className="max-w-64 truncate font-medium">{getValue()}</p>
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 text-xs text-muted">
               {row.original.lines.length} línea(s)
             </p>
           </div>
@@ -212,7 +212,7 @@ function OrdersTable({
       columnHelper.accessor('createdAt', {
         header: 'Creada',
         cell: ({ getValue }) => (
-          <span className="whitespace-nowrap text-sm text-slate-400">
+          <span className="whitespace-nowrap text-sm text-muted">
             {formatUtcDateTime(getValue())}
           </span>
         ),
@@ -224,14 +224,14 @@ function OrdersTable({
           <div className="flex flex-wrap gap-2">
             <Link
               to={`/ordenes/${row.original.id}`}
-              className="inline-flex items-center gap-2 rounded-lg border border-slate-700 px-3 py-2 text-sm"
+              className="inline-flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-sm"
             >
               <Eye className="size-4" /> Ver
             </Link>
             {row.original.status === 'DRAFT' && (
               <Link
                 to={`/ordenes/${row.original.id}/editar`}
-                className="inline-flex items-center gap-2 rounded-lg border border-slate-700 px-3 py-2 text-sm"
+                className="inline-flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-sm"
               >
                 <Pencil className="size-4" /> Editar
               </Link>
@@ -251,11 +251,11 @@ function OrdersTable({
   });
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-900">
+    <div className="overflow-hidden rounded-xl border border-line bg-surface">
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-left">
           <caption className="sr-only">Listado de órdenes de compra</caption>
-          <thead className="bg-slate-950/60 text-xs text-slate-400 uppercase">
+          <thead className="bg-canvas/60 text-xs text-muted uppercase">
             {table.getHeaderGroups().map((group) => (
               <tr key={group.id}>
                 {group.headers.map((header) => (
@@ -275,9 +275,9 @@ function OrdersTable({
               </tr>
             ))}
           </thead>
-          <tbody className="divide-y divide-slate-800">
+          <tbody className="divide-y divide-line">
             {table.getRowModel().rows.map((row) => (
-              <tr key={row.id} className="hover:bg-slate-800/40">
+              <tr key={row.id} className="hover:bg-surface-muted/40">
                 {row.getVisibleCells().map((cell) => (
                   <td key={cell.id} className="px-4 py-4">
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
@@ -328,17 +328,17 @@ export function OrdersPage() {
     <div className="space-y-6">
       <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <p className="text-sm font-semibold text-cyan-300">Compras</p>
+          <p className="text-sm font-semibold text-brand">Compras</p>
           <h1 className="mt-2 text-3xl font-semibold tracking-tight">
             Órdenes de compra
           </h1>
-          <p className="mt-2 text-slate-400">
+          <p className="mt-2 text-muted">
             Consulta y filtra las órdenes disponibles para tu rol.
           </p>
         </div>
         <Link
           to="/ordenes/nueva"
-          className="rounded-xl bg-slate-200 px-4 py-2.5 text-center font-semibold text-slate-950"
+          className="rounded-lg bg-surface-muted px-4 py-2.5 text-center font-semibold text-on-brand"
         >
           Nueva orden
         </Link>
@@ -350,7 +350,7 @@ export function OrdersPage() {
         typeof location.state.notice === 'string' && (
           <p
             role="status"
-            className="rounded-2xl border border-emerald-400/30 bg-emerald-950/20 p-4 text-sm text-emerald-200"
+            className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800"
           >
             {location.state.notice}
           </p>
@@ -364,12 +364,12 @@ export function OrdersPage() {
       />
 
       <div className="flex items-center justify-between gap-4">
-        <p className="text-sm text-slate-400">
+        <p className="text-sm text-muted">
           {ordersQuery.data
             ? `${ordersQuery.data.meta.total} resultado(s)`
             : 'Consultando resultados'}
         </p>
-        <label className="flex items-center gap-2 text-sm text-slate-400">
+        <label className="flex items-center gap-2 text-sm text-muted">
           Por página
           <select
             aria-label="Resultados por página"
@@ -381,7 +381,7 @@ export function OrdersPage() {
                 limit: Number(event.target.value),
               })
             }
-            className="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5"
+            className="rounded-lg border border-line bg-surface px-2 py-1.5"
           >
             {PAGE_SIZES.map((size) => (
               <option key={size} value={size}>
@@ -395,7 +395,7 @@ export function OrdersPage() {
       {ordersQuery.isLoading && (
         <div
           role="status"
-          className="h-72 animate-pulse rounded-2xl border border-slate-800 bg-slate-900"
+          className="h-72 animate-pulse rounded-xl border border-line bg-surface"
         >
           <span className="sr-only">Cargando órdenes</span>
         </div>
@@ -407,10 +407,10 @@ export function OrdersPage() {
         />
       )}
       {ordersQuery.data && ordersQuery.data.orders.length === 0 && (
-        <section className="rounded-2xl border border-dashed border-slate-700 bg-slate-900/60 py-16 text-center">
-          <ShoppingCart className="mx-auto size-10 text-slate-500" />
+        <section className="rounded-xl border border-dashed border-line bg-surface/60 py-16 text-center">
+          <ShoppingCart className="mx-auto size-10 text-muted" />
           <h2 className="mt-4 font-semibold">No hay órdenes</h2>
-          <p className="mt-1 text-sm text-slate-400">
+          <p className="mt-1 text-sm text-muted">
             Ajusta los filtros o espera a que se registre la primera orden.
           </p>
         </section>
@@ -424,7 +424,7 @@ export function OrdersPage() {
           aria-label="Paginación de órdenes"
           className="flex flex-wrap items-center justify-between gap-4"
         >
-          <p className="text-sm text-slate-400">
+          <p className="text-sm text-muted">
             Página {ordersQuery.data.meta.page} de{' '}
             {Math.max(ordersQuery.data.meta.totalPages, 1)}
           </p>
@@ -433,7 +433,7 @@ export function OrdersPage() {
               type="button"
               disabled={filters.page <= 1}
               onClick={() => setPage(filters.page - 1)}
-              className="rounded-xl border border-slate-700 px-4 py-2 text-sm disabled:opacity-40"
+              className="rounded-lg border border-line px-4 py-2 text-sm disabled:opacity-40"
             >
               Anterior
             </button>
@@ -444,7 +444,7 @@ export function OrdersPage() {
                 filters.page >= ordersQuery.data.meta.totalPages
               }
               onClick={() => setPage(filters.page + 1)}
-              className="rounded-xl border border-slate-700 px-4 py-2 text-sm disabled:opacity-40"
+              className="rounded-lg border border-line px-4 py-2 text-sm disabled:opacity-40"
             >
               Siguiente
             </button>

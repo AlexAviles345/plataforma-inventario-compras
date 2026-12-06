@@ -34,28 +34,28 @@ function ChangeSummary({ entry }: { entry: PurchaseOrderHistoryEntry }) {
 
   if (!reason && !supplier && !total && lineCount === undefined) return null;
   return (
-    <dl className="mt-4 grid gap-2 rounded-xl bg-slate-950/70 p-3 text-xs">
+    <dl className="mt-4 grid gap-2 rounded-lg bg-canvas/70 p-3 text-xs">
       {supplier && (
         <div>
-          <dt className="text-slate-500">Proveedor</dt>
+          <dt className="text-muted">Proveedor</dt>
           <dd className="mt-0.5">{supplier}</dd>
         </div>
       )}
       {lineCount !== undefined && (
         <div>
-          <dt className="text-slate-500">Líneas</dt>
+          <dt className="text-muted">Líneas</dt>
           <dd className="mt-0.5">{lineCount}</dd>
         </div>
       )}
       {total && (
         <div>
-          <dt className="text-slate-500">Importe</dt>
+          <dt className="text-muted">Importe</dt>
           <dd className="mt-0.5">{formatMxn(total)}</dd>
         </div>
       )}
       {reason && (
         <div>
-          <dt className="text-slate-500">Motivo</dt>
+          <dt className="text-muted">Motivo</dt>
           <dd className="mt-0.5 whitespace-pre-wrap">{reason}</dd>
         </div>
       )}
@@ -80,18 +80,18 @@ export function OrderHistoryPanel({
       onClose={onClose}
       placement="right"
       closeOnBackdrop
-      className="h-full w-full max-w-xl overflow-y-auto border-l border-slate-700 bg-slate-900 p-5 shadow-2xl sm:p-6"
+      className="h-full w-full max-w-xl overflow-y-auto border-l border-line bg-surface p-5 shadow-2xl sm:p-6"
     >
       <header className="flex items-start justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 text-cyan-300">
+          <div className="flex items-center gap-2 text-brand">
             <History className="size-5" />
             <p className="text-sm font-semibold">Auditoría</p>
           </div>
           <h2 id="history-title" className="mt-2 text-2xl font-semibold">
             Historial de la orden
           </h2>
-          <p className="mt-1 text-sm text-slate-400">
+          <p className="mt-1 text-sm text-muted">
             Movimientos ordenados por versión.
           </p>
         </div>
@@ -100,7 +100,7 @@ export function OrderHistoryPanel({
           data-autofocus
           onClick={onClose}
           aria-label="Cerrar historial"
-          className="rounded-xl border border-slate-700 p-2"
+          className="rounded-lg border border-line p-2"
         >
           <X className="size-5" />
         </button>
@@ -113,7 +113,7 @@ export function OrderHistoryPanel({
             {[1, 2, 3].map((item) => (
               <div
                 key={item}
-                className="h-36 animate-pulse rounded-2xl bg-slate-800"
+                className="h-36 animate-pulse rounded-xl bg-surface-muted"
               />
             ))}
           </div>
@@ -125,41 +125,41 @@ export function OrderHistoryPanel({
           />
         )}
         {historyQuery.data?.length === 0 && (
-          <p className="rounded-2xl border border-dashed border-slate-700 p-6 text-center text-sm text-slate-400">
+          <p className="rounded-xl border border-dashed border-line p-6 text-center text-sm text-muted">
             La orden todavía no tiene movimientos registrados.
           </p>
         )}
         {historyQuery.data?.map((entry) => (
           <article
             key={entry.id}
-            className="rounded-2xl border border-slate-700 bg-slate-950/40 p-4"
+            className="rounded-xl border border-line bg-canvas/40 p-4"
           >
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h3 className="font-semibold">{ACTION_LABELS[entry.action]}</h3>
-                <p className="mt-1 flex items-center gap-2 text-xs text-slate-400">
+                <p className="mt-1 flex items-center gap-2 text-xs text-muted">
                   <Clock3 className="size-3.5" />
                   {formatUtcDateTime(entry.createdAt)}
                 </p>
               </div>
-              <span className="rounded-full bg-slate-800 px-2.5 py-1 text-xs">
+              <span className="rounded-full bg-surface-muted px-2.5 py-1 text-xs">
                 Versión {entry.orderVersion}
               </span>
             </div>
-            <p className="mt-4 text-sm text-slate-300">
+            <p className="mt-4 text-sm text-muted">
               {entry.fromStatus ?? 'Sin estado'} → {entry.toStatus}
             </p>
             <ChangeSummary entry={entry} />
-            <dl className="mt-4 grid gap-2 text-xs text-slate-400">
+            <dl className="mt-4 grid gap-2 text-xs text-muted">
               <div>
                 <dt>Realizado por</dt>
-                <dd className="mt-0.5 break-all font-mono text-slate-300">
+                <dd className="mt-0.5 break-all font-mono text-muted">
                   {entry.actorUserId}
                 </dd>
               </div>
               <div>
                 <dt>Solicitud</dt>
-                <dd className="mt-0.5 break-all font-mono text-slate-300">
+                <dd className="mt-0.5 break-all font-mono text-muted">
                   {entry.requestId}
                 </dd>
               </div>

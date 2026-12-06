@@ -1,6 +1,6 @@
 import { LayoutDashboard, LogOut, Menu, ShoppingCart, X } from 'lucide-react';
 import { useState } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 
 import { logoutSession } from '@/app/session/service';
 import { useSessionStore } from '@/app/session/store';
@@ -13,7 +13,7 @@ const navigation = [
 
 function Navigation({ onNavigate }: { onNavigate?: () => void }) {
   return (
-    <nav aria-label="Navegación principal" className="grid gap-2 p-3">
+    <nav aria-label="Navegación principal" className="grid gap-1 px-3 py-4">
       {navigation.map(({ to, label, icon: Icon, end }) => (
         <NavLink
           key={to}
@@ -21,10 +21,10 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
           end={end}
           onClick={onNavigate}
           className={({ isActive }) =>
-            `flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition ${
+            `flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium transition ${
               isActive
-                ? 'bg-cyan-400 text-slate-950'
-                : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+                ? 'bg-brand text-on-brand shadow-sm'
+                : 'text-white/70 hover:bg-white/10 hover:text-white'
             }`
           }
         >
@@ -57,19 +57,16 @@ function SignOutDialog({
       describedBy="signout-description"
       onClose={onCancel}
       closeDisabled={pending}
-      className="w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900 p-6 shadow-2xl"
+      className="w-full max-w-md rounded-xl border border-line bg-surface p-6 shadow-2xl"
     >
       <h2 id="signout-title" className="text-xl font-semibold">
         ¿Cerrar sesión?
       </h2>
-      <p
-        id="signout-description"
-        className="mt-2 text-sm leading-6 text-slate-300"
-      >
+      <p id="signout-description" className="mt-2 text-sm leading-6 text-muted">
         Se cerrará tu sesión en las aplicaciones de TechDistribution abiertas.
       </p>
       {error && (
-        <p role="alert" className="mt-4 text-sm text-red-300">
+        <p role="alert" className="mt-4 text-sm text-red-800">
           {error}
         </p>
       )}
@@ -79,7 +76,7 @@ function SignOutDialog({
           data-autofocus
           disabled={pending}
           onClick={onCancel}
-          className="rounded-xl border border-slate-700 px-4 py-2 text-sm"
+          className="rounded-lg border border-line px-4 py-2 text-sm"
         >
           Cancelar
         </button>
@@ -87,7 +84,7 @@ function SignOutDialog({
           type="button"
           disabled={pending}
           onClick={onConfirm}
-          className="rounded-xl bg-red-400 px-4 py-2 text-sm font-semibold text-slate-950 disabled:opacity-60"
+          className="rounded-lg bg-red-700 px-4 py-2 text-sm font-semibold text-on-brand disabled:opacity-60"
         >
           {pending ? 'Cerrando…' : 'Cerrar sesión'}
         </button>
@@ -123,50 +120,77 @@ export function OperationalLayout() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 lg:grid lg:grid-cols-[17rem_1fr]">
+    <div className="min-h-screen bg-canvas text-ink lg:grid lg:grid-cols-[15.5rem_1fr]">
       <a
         href="#main-content"
-        className="fixed top-2 left-2 z-60 -translate-y-20 rounded-lg bg-cyan-300 px-4 py-2 font-semibold text-slate-950 focus:translate-y-0"
+        className="fixed top-2 left-2 z-60 -translate-y-20 rounded-lg bg-brand px-4 py-2 font-semibold text-on-brand focus:translate-y-0"
       >
         Saltar al contenido
       </a>
-      <aside className="hidden border-r border-slate-800 bg-slate-950 lg:fixed lg:inset-y-0 lg:block lg:w-68">
-        <div className="flex h-20 items-center gap-3 border-b border-slate-800 px-5">
-          <span className="grid size-10 place-items-center rounded-xl bg-cyan-400 font-bold text-slate-950">
-            TD
+      <aside className="hidden bg-masthead text-on-brand lg:fixed lg:inset-y-0 lg:flex lg:w-62 lg:flex-col">
+        <div className="flex items-center gap-3 border-b border-white/10 px-6 py-8">
+          <span className="grid size-11 place-items-center rounded-lg bg-white/10 font-display text-2xl text-on-brand">
+            td.
           </span>
           <div>
-            <p className="font-semibold">TechDistribution</p>
-            <p className="text-xs text-slate-500">Compras</p>
+            <p className="font-display text-2xl tracking-tight">Compras</p>
+            <p className="mt-1 text-[10px] tracking-widest text-white/60 uppercase">
+              TechDistribution
+            </p>
           </div>
         </div>
+        <p className="px-6 pt-7 text-[10px] font-semibold tracking-[0.2em] text-white/65 uppercase">
+          Operación
+        </p>
         <Navigation />
+        <div className="mt-auto border-t border-white/10 p-6">
+          <p className="font-display text-lg">De la captura al envío.</p>
+          <p className="mt-2 text-xs leading-5 text-white/60">
+            Órdenes, proveedores e importes en un solo espacio.
+          </p>
+          <span className="mt-5 inline-block rounded border border-white/20 px-2 py-1 text-[10px] tracking-widest text-white/70">
+            MXN
+          </span>
+        </div>
       </aside>
 
       <div className="min-w-0 lg:col-start-2">
-        <header className="sticky top-0 z-30 flex h-20 items-center justify-between border-b border-slate-800 bg-slate-950/95 px-4 backdrop-blur sm:px-6">
+        <header className="sticky top-0 z-30 flex min-h-20 flex-wrap items-center justify-between gap-3 border-b border-line bg-surface/95 px-4 py-3 backdrop-blur sm:px-6 lg:px-8">
           <button
             type="button"
             aria-expanded={mobileOpen}
             aria-controls="mobile-navigation-title"
-            className="rounded-xl border border-slate-700 p-2 lg:hidden"
+            className="rounded-lg border border-line p-2 lg:hidden"
             aria-label="Abrir navegación"
             onClick={() => setMobileOpen(true)}
           >
             <Menu />
           </button>
-          <div className="ml-auto flex items-center gap-4">
+          <span className="font-display text-xl text-ink lg:hidden">
+            Compras
+          </span>
+          <p className="hidden text-sm text-muted lg:block">
+            TechDistribution <span className="mx-2 text-line">/</span>
+            <span className="font-medium text-ink">Gestión de compras</span>
+          </p>
+          <div className="ml-auto flex flex-wrap items-center gap-3 sm:gap-4">
             <nav aria-label="Aplicaciones" className="flex gap-3 text-sm">
               {sessions.INVENTORY && <a href="/inventario/">Inventario</a>}
               {Object.values(sessions).some(
                 (s) => s.claims.role === 'ADMIN',
               ) && <a href="/">Consola</a>}
             </nav>
+            <Link
+              to="/ordenes/nueva"
+              className="purchase-primary hidden xl:inline-flex"
+            >
+              Crear orden
+            </Link>
             <div className="hidden text-right sm:block">
               <p className="max-w-64 truncate text-sm font-medium">
                 {session?.claims.email}
               </p>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-muted">
                 {session?.claims.role === 'ADMIN'
                   ? 'Administrador'
                   : 'Agente de compras'}
@@ -177,7 +201,7 @@ export function OperationalLayout() {
               aria-expanded={signOutOpen}
               aria-controls="signout-title"
               onClick={() => setSignOutOpen(true)}
-              className="flex items-center gap-2 rounded-xl border border-slate-700 px-3 py-2 text-sm"
+              className="flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-sm"
             >
               <LogOut className="size-4" />
               <span className="hidden sm:inline">Cerrar sesión</span>
@@ -188,7 +212,7 @@ export function OperationalLayout() {
         <main
           id="main-content"
           tabIndex={-1}
-          className="mx-auto w-full max-w-7xl p-4 sm:p-6 lg:p-8"
+          className="mx-auto w-full max-w-7xl p-4 sm:p-6 lg:px-10 lg:py-9"
         >
           <Outlet />
         </main>
@@ -200,9 +224,9 @@ export function OperationalLayout() {
         onClose={() => setMobileOpen(false)}
         placement="left"
         closeOnBackdrop
-        className="h-full w-72 border-r border-slate-800 bg-slate-950 shadow-2xl lg:hidden"
+        className="h-full w-72 bg-masthead text-white shadow-2xl lg:hidden"
       >
-        <div className="flex h-20 items-center justify-between border-b border-slate-800 px-4">
+        <div className="flex h-20 items-center justify-between border-b border-white/10 px-4">
           <h2 id="mobile-navigation-title" className="font-semibold">
             TechDistribution Compras
           </h2>

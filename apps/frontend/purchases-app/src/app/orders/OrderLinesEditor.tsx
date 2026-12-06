@@ -41,11 +41,11 @@ export function OrderLinesEditor({
   const total = sumMoney(totals);
 
   return (
-    <section className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+    <section className="rounded-xl border border-line bg-surface p-5">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h2 className="font-semibold">Líneas de la orden</h2>
-          <p className="mt-1 text-sm text-slate-400">
+          <p className="mt-1 text-sm text-muted">
             Agrega entre 1 y 100 productos sin repetir.
           </p>
         </div>
@@ -53,7 +53,7 @@ export function OrderLinesEditor({
           type="button"
           disabled={disabled || fields.length >= 100}
           onClick={() => append({ productId: '', quantity: 1, unitPrice: '' })}
-          className="flex items-center justify-center gap-2 rounded-xl border border-slate-700 px-4 py-2 text-sm font-medium disabled:opacity-50"
+          className="flex items-center justify-center gap-2 rounded-lg border border-line px-4 py-2 text-sm font-medium disabled:opacity-50"
         >
           <Plus className="size-4" /> Agregar línea
         </button>
@@ -68,7 +68,7 @@ export function OrderLinesEditor({
             <fieldset
               key={field.id}
               disabled={disabled}
-              className="grid gap-4 rounded-2xl border border-slate-800 bg-slate-950/50 p-4 xl:grid-cols-[minmax(18rem,1.6fr)_8rem_11rem_11rem_auto] xl:items-start"
+              className="grid gap-4 rounded-xl border border-line bg-canvas/50 p-4 xl:grid-cols-[minmax(18rem,1.6fr)_8rem_11rem_11rem_auto] xl:items-start"
             >
               <legend className="sr-only">Línea {index + 1}</legend>
               <div className="grid gap-2">
@@ -101,7 +101,7 @@ export function OrderLinesEditor({
                   <p
                     id={`lines.${index}.productId-error`}
                     role="alert"
-                    className="text-xs text-red-300"
+                    className="text-xs text-red-800"
                   >
                     {errors.productId.message}
                   </p>
@@ -121,7 +121,7 @@ export function OrderLinesEditor({
                       ? `lines.${index}.quantity-error`
                       : undefined
                   }
-                  className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5"
+                  className="rounded-lg border border-line bg-canvas px-3 py-2.5"
                   {...form.register(`lines.${index}.quantity`, {
                     valueAsNumber: true,
                   })}
@@ -130,7 +130,7 @@ export function OrderLinesEditor({
                   <span
                     id={`lines.${index}.quantity-error`}
                     role="alert"
-                    className="text-xs text-red-300"
+                    className="text-xs text-red-800"
                   >
                     {errors.quantity.message}
                   </span>
@@ -149,14 +149,14 @@ export function OrderLinesEditor({
                       ? `lines.${index}.unitPrice-error`
                       : undefined
                   }
-                  className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 font-mono"
+                  className="rounded-lg border border-line bg-canvas px-3 py-2.5 font-mono"
                   {...form.register(`lines.${index}.unitPrice`)}
                 />
                 {errors?.unitPrice?.message && (
                   <span
                     id={`lines.${index}.unitPrice-error`}
                     role="alert"
-                    className="text-xs text-red-300"
+                    className="text-xs text-red-800"
                   >
                     {errors.unitPrice.message}
                   </span>
@@ -165,7 +165,7 @@ export function OrderLinesEditor({
 
               <div className="grid gap-2 text-sm font-medium">
                 <span>Importe</span>
-                <output className="rounded-xl bg-slate-900 px-3 py-2.5 font-mono">
+                <output className="rounded-lg bg-surface px-3 py-2.5 font-mono">
                   {calculated ? formatMxn(calculated.toFixed(2)) : '—'}
                 </output>
               </div>
@@ -175,7 +175,7 @@ export function OrderLinesEditor({
                 disabled={disabled || fields.length === 1}
                 onClick={() => remove(index)}
                 aria-label={`Eliminar línea ${index + 1}`}
-                className="mt-7 rounded-xl p-2.5 text-red-300 hover:bg-red-950/40 disabled:opacity-30"
+                className="mt-7 rounded-lg p-2.5 text-red-800 hover:bg-red-50 disabled:opacity-30"
               >
                 <Trash2 className="size-5" />
               </button>
@@ -185,13 +185,13 @@ export function OrderLinesEditor({
       </div>
 
       {form.formState.errors.lines?.root?.message && (
-        <p role="alert" className="mt-4 text-sm text-red-300">
+        <p role="alert" className="mt-4 text-sm text-red-800">
           {form.formState.errors.lines.root.message}
         </p>
       )}
 
       <div className="mt-5 flex justify-end">
-        <div className="min-w-64 rounded-2xl bg-cyan-400 p-4 text-slate-950">
+        <div className="min-w-64 rounded-xl bg-brand p-4 text-on-brand">
           <p className="text-xs font-medium uppercase">Total estimado</p>
           <p className="mt-1 text-2xl font-semibold">
             {formatMxn(total.toFixed(2))}

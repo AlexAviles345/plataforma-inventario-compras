@@ -163,15 +163,15 @@ function OrderForm({
         <div>
           <Link
             to="/ordenes"
-            className="mb-4 inline-flex items-center gap-2 text-sm text-slate-400 hover:text-white"
+            className="mb-4 inline-flex items-center gap-2 text-sm text-muted hover:text-brand"
           >
             <ArrowLeft className="size-4" /> Volver a órdenes
           </Link>
-          <p className="text-sm font-semibold text-cyan-300">Compras</p>
+          <p className="text-sm font-semibold text-brand">Compras</p>
           <h1 className="mt-2 text-3xl font-semibold tracking-tight">
             {order ? 'Editar orden' : 'Nueva orden de compra'}
           </h1>
-          <p className="mt-2 max-w-2xl text-slate-400">
+          <p className="mt-2 max-w-2xl text-muted">
             {order
               ? 'Modifica el proveedor o las líneas mientras siga en borrador.'
               : 'La orden se guardará inicialmente como borrador.'}
@@ -181,7 +181,7 @@ function OrderForm({
           type="submit"
           disabled={mutation.isPending}
           aria-describedby={syncing ? 'projection-sync-status' : undefined}
-          className="flex items-center justify-center gap-2 rounded-xl bg-slate-100 px-5 py-3 font-semibold text-slate-950 disabled:opacity-60"
+          className="flex items-center justify-center gap-2 rounded-lg bg-brand px-5 py-3 font-semibold text-on-brand disabled:opacity-60"
         >
           {mutation.isPending ? (
             <LoaderCircle className="size-5 animate-spin" />
@@ -201,12 +201,12 @@ function OrderForm({
       {apiError?.code === 'VERSION_CONFLICT' ? (
         <section
           role="alert"
-          className="rounded-2xl border border-amber-400/30 bg-amber-950/20 p-5"
+          className="rounded-xl border border-amber-200 bg-amber-50 p-5"
         >
-          <h2 className="font-semibold text-amber-200">
+          <h2 className="font-semibold text-amber-800">
             La orden cambió mientras la editabas
           </h2>
-          <p className="mt-1 text-sm text-amber-100/80">
+          <p className="mt-1 text-sm text-amber-800">
             Recarga la versión actual antes de volver a guardar. No se
             sobrescribió ningún cambio del servidor.
           </p>
@@ -216,7 +216,7 @@ function OrderForm({
               mutation.reset();
               onReload();
             }}
-            className="mt-4 rounded-xl border border-amber-300/30 px-4 py-2 text-sm font-medium"
+            className="mt-4 rounded-lg border border-amber-200 px-4 py-2 text-sm font-medium"
           >
             Recargar orden
           </button>
@@ -230,7 +230,7 @@ function OrderForm({
           id="projection-sync-status"
           role="status"
           aria-live="polite"
-          className="rounded-2xl border border-cyan-400/30 bg-cyan-950/20 p-4 text-sm text-cyan-100"
+          className="rounded-xl border border-brand/30 bg-brand/20 p-4 text-sm text-brand"
         >
           Sincronizando catálogo. Reintento automático{' '}
           {Math.min(mutation.failureCount, MAX_PROJECTION_RETRIES)} de{' '}
@@ -238,9 +238,9 @@ function OrderForm({
         </p>
       )}
 
-      <section className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+      <section className="rounded-xl border border-line bg-surface p-5">
         <h2 className="font-semibold">Datos generales</h2>
-        <p className="mt-1 text-sm text-slate-400">
+        <p className="mt-1 text-sm text-muted">
           La orden quedará asociada al usuario de la sesión.
         </p>
         <label className="mt-5 grid max-w-2xl gap-2 text-sm font-medium">
@@ -257,14 +257,14 @@ function OrderForm({
                 : undefined
             }
             placeholder="Nombre comercial del proveedor"
-            className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5"
+            className="rounded-lg border border-line bg-canvas px-3 py-2.5"
             {...form.register('supplierName')}
           />
           {form.formState.errors.supplierName?.message && (
             <span
               id="supplierName-error"
               role="alert"
-              className="text-xs text-red-300"
+              className="text-xs text-red-800"
             >
               {form.formState.errors.supplierName.message}
             </span>
@@ -287,10 +287,7 @@ export function OrderFormPage() {
 
   if (orderId && orderQuery.isLoading) {
     return (
-      <div
-        role="status"
-        className="h-96 animate-pulse rounded-2xl bg-slate-900"
-      >
+      <div role="status" className="h-96 animate-pulse rounded-xl bg-surface">
         <span className="sr-only">Cargando orden</span>
       </div>
     );

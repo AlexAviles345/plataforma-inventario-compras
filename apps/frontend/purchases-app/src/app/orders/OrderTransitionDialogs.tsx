@@ -36,12 +36,12 @@ function DialogFrame({
       describedBy={descriptionId}
       onClose={onClose}
       closeDisabled={closeDisabled}
-      className="w-full max-w-lg rounded-2xl border border-slate-700 bg-slate-900 p-6 shadow-2xl"
+      className="w-full max-w-lg rounded-xl border border-line bg-surface p-6 shadow-2xl"
     >
       <h2 id={titleId} className="text-xl font-semibold">
         {title}
       </h2>
-      <p id={descriptionId} className="mt-2 text-sm leading-6 text-slate-300">
+      <p id={descriptionId} className="mt-2 text-sm leading-6 text-muted">
         {description}
       </p>
       <div className="mt-5">{children}</div>
@@ -60,15 +60,15 @@ function ConflictPanel({
     return error ? <ApiErrorPanel error={error} /> : null;
   }
   return (
-    <section role="alert" className="rounded-xl bg-amber-950/40 p-4">
-      <h3 className="font-semibold text-amber-200">La orden cambió</h3>
-      <p className="mt-1 text-sm text-amber-100/80">
+    <section role="alert" className="rounded-lg bg-amber-50 p-4">
+      <h3 className="font-semibold text-amber-800">La orden cambió</h3>
+      <p className="mt-1 text-sm text-amber-800">
         Recarga la versión actual antes de continuar.
       </p>
       <button
         type="button"
         onClick={onReload}
-        className="mt-3 rounded-lg border border-amber-300/30 px-3 py-2 text-sm"
+        className="mt-3 rounded-lg border border-amber-200 px-3 py-2 text-sm"
       >
         Recargar orden
       </button>
@@ -122,8 +122,8 @@ export function SubmitOrderDialog({
       onClose={onClose}
       closeDisabled={mutation.isPending}
     >
-      <div className="rounded-xl bg-slate-950 p-4">
-        <p className="text-sm text-slate-400">Importe que se confirmará</p>
+      <div className="rounded-lg bg-canvas p-4">
+        <p className="text-sm text-muted">Importe que se confirmará</p>
         <p className="mt-1 text-2xl font-semibold">
           {formatMxn(order.totalAmount)}
         </p>
@@ -145,7 +145,7 @@ export function SubmitOrderDialog({
           data-autofocus
           disabled={mutation.isPending}
           onClick={onClose}
-          className="rounded-xl border border-slate-700 px-4 py-2"
+          className="rounded-lg border border-line px-4 py-2"
         >
           Volver
         </button>
@@ -153,7 +153,7 @@ export function SubmitOrderDialog({
           type="button"
           disabled={mutation.isPending}
           onClick={submit}
-          className="flex items-center gap-2 rounded-xl bg-cyan-400 px-4 py-2 font-semibold text-slate-950 disabled:opacity-60"
+          className="flex items-center gap-2 rounded-lg bg-brand px-4 py-2 font-semibold text-on-brand disabled:opacity-60"
         >
           {mutation.isPending ? (
             <LoaderCircle className="size-4 animate-spin" />
@@ -234,12 +234,9 @@ export function CancelOrderDialog({
           value={reason}
           disabled={mutation.isPending}
           onChange={(event) => setReason(event.target.value)}
-          className="resize-none rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5"
+          className="resize-none rounded-lg border border-line bg-canvas px-3 py-2.5"
         />
-        <span
-          id="cancelReasonCount"
-          className="text-right text-xs text-slate-500"
-        >
+        <span id="cancelReasonCount" className="text-right text-xs text-muted">
           {reason.length}/500
         </span>
       </div>
@@ -260,7 +257,7 @@ export function CancelOrderDialog({
           data-autofocus
           disabled={mutation.isPending}
           onClick={onClose}
-          className="rounded-xl border border-slate-700 px-4 py-2"
+          className="rounded-lg border border-line px-4 py-2"
         >
           Volver
         </button>
@@ -268,7 +265,7 @@ export function CancelOrderDialog({
           type="button"
           disabled={mutation.isPending}
           onClick={cancel}
-          className="flex items-center gap-2 rounded-xl bg-red-400 px-4 py-2 font-semibold text-slate-950 disabled:opacity-60"
+          className="flex items-center gap-2 rounded-lg bg-red-700 px-4 py-2 font-semibold text-on-brand disabled:opacity-60"
         >
           {mutation.isPending ? (
             <LoaderCircle className="size-4 animate-spin" />

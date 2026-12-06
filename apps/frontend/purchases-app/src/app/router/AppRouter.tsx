@@ -43,8 +43,8 @@ export function AppRouter() {
       <>
         <Suspense
           fallback={
-            <main className="grid min-h-screen place-items-center bg-slate-950 text-slate-100">
-              <p role="status" className="text-sm text-slate-300">
+            <main className="grid min-h-screen place-items-center bg-canvas text-ink">
+              <p role="status" className="text-sm text-muted">
                 Cargando…
               </p>
             </main>
