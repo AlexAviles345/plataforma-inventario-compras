@@ -109,6 +109,23 @@ const DASHBOARD_LISTS = new Set([
 async function mockDashboardData(page: Page): Promise<string[]> {
   const unexpected: string[] = [];
   await page.route('**/api/**', async (route) => {
+    if (new URL(route.request().url()).pathname === '/api/auth/me') {
+      await route.fulfill({
+        json: {
+          error: false,
+          statusCode: 200,
+          message: 'Perfil',
+          data: {
+            id: 'fixture',
+            email: 'usuario@techdistribution.test',
+            displayName: 'Usuario de prueba',
+            assignments: [],
+          },
+        },
+      });
+      return;
+    }
+
     const url = new URL(route.request().url());
     const ok = (data: unknown, meta?: object) =>
       route.fulfill({

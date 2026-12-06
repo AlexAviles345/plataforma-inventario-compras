@@ -2,6 +2,7 @@ import { Menu, Moon, Sun } from 'lucide-react';
 import { useTheme } from 'next-themes';
 
 import { Button } from '@shared/components/ui/button';
+import { AccountMenu } from './AccountMenu';
 import { BreadcrumbNav } from './BreadcrumbNav';
 import { useAuthSessionStore } from '@shared/stores/auth-session.store';
 
@@ -29,6 +30,7 @@ export function Header({ onOpenMenu }: HeaderProps) {
       <div className="min-w-0 flex-1">
         <BreadcrumbNav />
       </div>
+      <AccountMenu />
       <nav
         aria-label="Aplicaciones"
         className="flex items-center gap-3 text-sm"

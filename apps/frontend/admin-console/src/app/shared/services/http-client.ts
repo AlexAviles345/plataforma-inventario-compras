@@ -49,6 +49,9 @@ function resolveSession(config: InternalGatewayRequestConfig) {
 
   if (requiredSystem) return getValidSystemSession(requiredSystem);
 
+  if (config.url === '/api/auth/me' || config.url === '/api/auth/me/password')
+    return getActiveSystemSession() ?? getValidSessions()[0];
+
   if (config.url?.startsWith('/api/auth/')) {
     return getValidSessions().find(
       (session) => session.claims.role === 'ADMIN',
