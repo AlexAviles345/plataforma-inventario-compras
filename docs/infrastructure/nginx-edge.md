@@ -1,7 +1,7 @@
 # Nginx como capa edge
 
 Estado: implementación base disponible en `infrastructure/nginx`,
-`apps/frontend/admin-console/nginx.frontend.conf` y `docker-compose.edge.yml`. El perfil local
+`apps/frontend/admin-console/nginx.frontend.conf` y `environments/development/compose.edge.yml`. El perfil local
 publica HTTP en loopback; TLS, dominio público y confianza restringida del proxy
 siguen siendo requisitos previos al despliegue accesible. Nginx permanece delante
 del frontend y del API Gateway, sin sustituir al Gateway ni comunicarse directamente
@@ -108,7 +108,7 @@ Se mantienen dos recorridos:
 2. `npm run dev:edge`: construye el frontend y Nginx, publica el edge en
    `http://localhost:8088` y reenvía el API al Gateway local en `localhost:3000`.
 
-El archivo `docker-compose.edge.yml` implementa los perfiles `frontend` y `edge`.
+El archivo `environments/development/compose.edge.yml` implementa los perfiles `frontend` y `edge`.
 Los perfiles de aplicaciones backend y herramientas continúan reservados para una
 ampliación posterior:
 
@@ -125,10 +125,10 @@ npm run dev:edge:down
 ```
 
 Los servicios de datos esenciales no deben quedar detrás de perfiles opcionales.
-`docker-compose.example.yml` conserva las bases y Kafka de desarrollo;
-`docker-compose.edge.yml` publica las tres interfaces y conecta al Gateway local.
+`environments/development/compose.yml` conserva las bases y Kafka de desarrollo;
+`environments/development/compose.edge.yml` publica las tres interfaces y conecta al Gateway local.
 Los dominios ya tienen persistencia. La [suite global](../integration/README.md)
-usa `docker-compose.integration.yml` para ejecutar también los backends en
+usa `environments/testing/compose.yml` para ejecutar también los backends en
 contenedores, con datos desechables y recuperación verificable.
 
 ## Jenkins administrativo

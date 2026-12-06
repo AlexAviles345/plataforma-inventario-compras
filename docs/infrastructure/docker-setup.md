@@ -1,6 +1,6 @@
 # Configuración de Infraestructura Local (Docker)
 
-El archivo versionado `docker-compose.example.yml` levanta las bases y Kafka para desarrollo local. Sus credenciales son de demostración, no secretos de despliegue. Los puertos se publican solo en `127.0.0.1`. Los servicios de dominio ya están implementados; `npm run dev` los inicia con sus migraciones y consumidores. `docker-compose.edge.yml` incorpora las tres interfaces y [Nginx edge](nginx-edge.md). La [suite global](../integration/README.md) utiliza un Compose separado con todos los servicios, bases y datos desechables.
+El archivo versionado `environments/development/compose.yml` levanta las bases y Kafka para desarrollo local. Sus credenciales son de demostración, no secretos de despliegue. Los puertos se publican solo en `127.0.0.1`. Los servicios de dominio ya están implementados; `npm run dev` los inicia con sus migraciones y consumidores. `environments/development/compose.edge.yml` incorpora las tres interfaces y [Nginx edge](nginx-edge.md). La [suite global](../integration/README.md) utiliza un Compose separado con todos los servicios, bases y datos desechables.
 
 ## Requisitos Previos
 
@@ -12,9 +12,9 @@ El archivo versionado `docker-compose.example.yml` levanta las bases y Kafka par
 Asegúrate de estar en la raíz del proyecto. Usa directamente el ejemplo versionado para que todos ejecuten la misma configuración:
 
 ```bash
-docker compose -f docker-compose.example.yml config --quiet
-docker compose -f docker-compose.example.yml up -d --wait postgres-auth postgres-purchases mysql-inventory kafka
-docker compose -f docker-compose.example.yml run --rm kafka-init
+docker compose -f environments/development/compose.yml config --quiet
+docker compose -f environments/development/compose.yml up -d --wait postgres-auth postgres-purchases mysql-inventory kafka
+docker compose -f environments/development/compose.yml run --rm kafka-init
 ```
 
 Las mismas instrucciones funcionan en PowerShell y Bash. El último comando crea tópicos idempotentemente, después del healthcheck Kafka. Una copia local `docker-compose.yml` sigue ignorada si se requieren adaptaciones; nunca subir secretos reales a ninguna variante.
@@ -34,10 +34,10 @@ npm run dev:down
 Luego, ejecuta el siguiente comando:
 
 ```bash
-docker compose -f docker-compose.example.yml ps
+docker compose -f environments/development/compose.yml ps
 ```
 
-Comprueba los estados saludables y revisa `docker compose -f docker-compose.example.yml logs` si alguno falla. Los healthchecks no sustituyen las pruebas de las aplicaciones.
+Comprueba los estados saludables y revisa `docker compose -f environments/development/compose.yml logs` si alguno falla. Los healthchecks no sustituyen las pruebas de las aplicaciones.
 
 ## Servicios Incluidos
 
@@ -84,10 +84,10 @@ Clientes en el host usan `127.0.0.1:9092`; dentro de Compose usan `kafka:29092`.
 En Bash, sobre un entorno de desarrollo:
 
 ```bash
-docker compose -f docker-compose.example.yml exec -T kafka kafka-topics --bootstrap-server kafka:29092 --create --if-not-exists --topic smoke.persistence --partitions 1 --replication-factor 1
-printf 'persisted\n' | docker compose -f docker-compose.example.yml exec -T kafka kafka-console-producer --bootstrap-server kafka:29092 --topic smoke.persistence
-docker compose -f docker-compose.example.yml up -d --wait --force-recreate kafka
-docker compose -f docker-compose.example.yml exec -T kafka kafka-console-consumer --bootstrap-server kafka:29092 --topic smoke.persistence --from-beginning --max-messages 1 --timeout-ms 15000
+docker compose -f environments/development/compose.yml exec -T kafka kafka-topics --bootstrap-server kafka:29092 --create --if-not-exists --topic smoke.persistence --partitions 1 --replication-factor 1
+printf 'persisted\n' | docker compose -f environments/development/compose.yml exec -T kafka kafka-console-producer --bootstrap-server kafka:29092 --topic smoke.persistence
+docker compose -f environments/development/compose.yml up -d --wait --force-recreate kafka
+docker compose -f environments/development/compose.yml exec -T kafka kafka-console-consumer --bootstrap-server kafka:29092 --topic smoke.persistence --from-beginning --max-messages 1 --timeout-ms 15000
 ```
 
 En PowerShell reemplaza `printf 'persisted\n'` por `'persisted'`. El consumidor debe imprimir `persisted` después de recrear el contenedor sin borrar volúmenes. CI ejecuta esta prueba. El tópico smoke no alimenta dominios.
@@ -97,13 +97,13 @@ En PowerShell reemplaza `printf 'persisted\n'` por `'persisted'`. El consumidor 
 Para detener los servicios, desde la raíz del proyecto ejecuta:
 
 ```bash
-docker compose -f docker-compose.example.yml stop
+docker compose -f environments/development/compose.yml stop
 ```
 
 Si deseas detener los contenedores y **eliminar** los volúmenes de datos (lo cual borrará la información de las bases de datos y Kafka), usa:
 
 ```bash
-docker compose -f docker-compose.example.yml down -v
+docker compose -f environments/development/compose.yml down -v
 ```
 
 ## Siguientes Pasos

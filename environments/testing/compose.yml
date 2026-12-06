@@ -1,4 +1,6 @@
 # Exclusivo de integración local; datos desechables y credenciales de prueba.
+name: inventory-integration
+
 services:
   postgres-auth:
     image: postgres:15-alpine
@@ -113,10 +115,10 @@ services:
       - /bin/bash
       - /scripts/init-topics.sh
     volumes:
-      - ./infrastructure/kafka/init-topics.sh:/scripts/init-topics.sh:ro
+      - ../../infrastructure/kafka/init-topics.sh:/scripts/init-topics.sh:ro
   auth:
     build:
-      context: ./apps/backend/auth-service
+      context: ../../apps/backend/auth-service
     environment:
       JWT_SECRET: integration-only-shared-secret-0123456789-abcdef
       KAFKA_BOOTSTRAP_SERVERS: kafka:29092
@@ -148,7 +150,7 @@ services:
       start_period: 60s
   inventory:
     build:
-      context: ./apps/backend/inventory-service
+      context: ../../apps/backend/inventory-service
     environment:
       JWT_SECRET: integration-only-shared-secret-0123456789-abcdef
       KAFKA_BOOTSTRAP_SERVERS: kafka:29092
@@ -201,7 +203,7 @@ services:
     image: techdistribution/purchases-integration:local
   purchases:
     build:
-      context: ./apps/backend/purchases-service
+      context: ../../apps/backend/purchases-service
     environment: *purchases_environment
     depends_on:
       purchases-migrate: &purchases_migrated
@@ -239,10 +241,10 @@ services:
     mem_limit: 256m
     image: techdistribution/purchases-integration:local
     volumes:
-      - ./tools/integration:/checks:ro
+      - ../../tools/integration:/checks:ro
   gateway:
     build:
-      context: ./apps/backend/api-gateway
+      context: ../../apps/backend/api-gateway
     environment:
       JWT_SECRET: integration-only-shared-secret-0123456789-abcdef
       KAFKA_BOOTSTRAP_SERVERS: kafka:29092
@@ -262,19 +264,19 @@ services:
       start_period: 60s
   frontend-admin:
     build:
-      context: ./apps/frontend/admin-console
+      context: ../../apps/frontend/admin-console
     init: true
   frontend-inventory:
     build:
-      context: ./apps/frontend/inventory-app
+      context: ../../apps/frontend/inventory-app
     init: true
   frontend-purchases:
     build:
-      context: ./apps/frontend/purchases-app
+      context: ../../apps/frontend/purchases-app
     init: true
   edge:
     build:
-      context: ./infrastructure/nginx
+      context: ../../infrastructure/nginx
     environment:
       FRONTEND_UPSTREAM: frontend-admin:8080
       FRONTEND_INVENTORY_UPSTREAM: frontend-inventory:8080

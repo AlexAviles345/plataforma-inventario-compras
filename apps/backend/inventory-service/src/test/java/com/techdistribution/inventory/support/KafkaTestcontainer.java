@@ -10,7 +10,7 @@ import org.springframework.boot.testcontainers.service.connection.ServiceConnect
 import org.springframework.context.annotation.Bean;
 import org.testcontainers.kafka.ConfluentKafkaContainer;
 
-/** Kafka real (misma imagen que docker-compose.example.yml) compartido por las pruebas. */
+/** Kafka real (misma imagen que environments/development/compose.yml) compartido por las pruebas. */
 @TestConfiguration(proxyBeanMethods = false)
 public class KafkaTestcontainer {
 

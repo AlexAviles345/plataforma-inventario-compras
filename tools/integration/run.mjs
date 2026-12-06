@@ -14,7 +14,7 @@ const prefix = [
   "-p",
   project,
   "-f",
-  "docker-compose.integration.yml",
+  "environments/testing/compose.yml",
 ];
 const base = `http://127.0.0.1:${process.env.INTEGRATION_PORT ?? 18088}`;
 const checks = [];

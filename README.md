@@ -91,8 +91,8 @@ en `localhost:3000`. Consulta el [perfil edge](docs/infrastructure/nginx-edge.md
 Para levantar solo la infraestructura a mano:
 
 ```bash
-docker compose -f docker-compose.example.yml up -d --wait postgres-auth postgres-purchases mysql-inventory kafka
-docker compose -f docker-compose.example.yml run --rm kafka-init
+docker compose -f environments/development/compose.yml up -d --wait postgres-auth postgres-purchases mysql-inventory kafka
+docker compose -f environments/development/compose.yml run --rm kafka-init
 ```
 
 El ejemplo versionado es un entorno local reproducible con credenciales de demostración y puertos publicados solo en loopback. No contiene secretos de producción. [Puertos, pruebas Kafka y persistencia](docs/infrastructure/docker-setup.md).

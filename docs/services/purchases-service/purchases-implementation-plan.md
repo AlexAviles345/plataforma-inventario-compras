@@ -79,7 +79,7 @@ apps/backend/purchases-service/
 
 ### 1.1 Dependencias y configuración de base de datos
 - Incorporar `psycopg[binary]` en `requirements.txt`.
-- Configurar `DATABASES` en `purchases_service/settings.py` apuntando a PostgreSQL mediante variables de entorno (`DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_CONN_MAX_AGE`), con valores por defecto locales compatibles con `docker-compose.example.yml` (`127.0.0.1:5433`, `purchases_db`, `purchases_user`, `purchases_password`).
+- Configurar `DATABASES` en `purchases_service/settings.py` apuntando a PostgreSQL mediante variables de entorno (`DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_CONN_MAX_AGE`), con valores por defecto locales compatibles con `environments/development/compose.yml` (`127.0.0.1:5433`, `purchases_db`, `purchases_user`, `purchases_password`).
 - Documentar las variables de entorno en `.env.example`.
 
 ### 1.2 Tablas propietarias del dominio (`orders/models/`)

@@ -2,7 +2,7 @@
 
 La suite `npm run test:integration` levanta los cuatro backends, los tres frontends,
 Nginx, dos PostgreSQL independientes, MySQL y Kafka mediante
-`docker-compose.integration.yml`. Las solicitudes de negocio y el navegador entran
+`environments/testing/compose.yml`. Las solicitudes de negocio y el navegador entran
 por Nginx y Gateway. No sustituye respuestas HTTP, bases ni mensajes de Kafka con
 mocks. Los comandos administrativos de prueba se ejecutan dentro de los
 contenedores del entorno aislado.

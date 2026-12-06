@@ -10,8 +10,8 @@ Las respuestas siguen el [estándar común](../../standards/api-responses.md): `
 2. **Infraestructura**, desde la raíz del repositorio:
 
    ```powershell
-   docker compose -f docker-compose.example.yml up -d --wait postgres-auth kafka
-   docker compose -f docker-compose.example.yml run --rm kafka-init
+   docker compose -f environments/development/compose.yml up -d --wait postgres-auth kafka
+   docker compose -f environments/development/compose.yml run --rm kafka-init
    ```
 
 3. **Dependencias y configuración**, en `apps/backend/auth-service`:
@@ -314,9 +314,9 @@ Verás los eventos ya creados: la key es el id del usuario y el valor es el JSON
 - Para empezar de cero, desde la raíz:
 
   ```powershell
-  docker compose -f docker-compose.example.yml rm -sf postgres-auth
+  docker compose -f environments/development/compose.yml rm -sf postgres-auth
   docker volume rm plataforma-inventario-compras_auth_pg_data
-  docker compose -f docker-compose.example.yml up -d --wait postgres-auth
+  docker compose -f environments/development/compose.yml up -d --wait postgres-auth
   ```
 
   Esto borra todos los datos de Auth. Después vuelve al paso 0.4 y al bootstrap.

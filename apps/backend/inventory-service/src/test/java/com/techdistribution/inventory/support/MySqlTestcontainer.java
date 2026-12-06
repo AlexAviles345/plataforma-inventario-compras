@@ -7,7 +7,7 @@ import org.springframework.context.annotation.Bean;
 import org.testcontainers.mysql.MySQLContainer;
 
 /**
- * MySQL real (misma imagen que docker-compose.example.yml) compartido por todos
+ * MySQL real (misma imagen que environments/development/compose.yml) compartido por todos
  * los contextos de prueba; Flyway aplica las migraciones al arrancar.
  */
 @TestConfiguration(proxyBeanMethods = false)

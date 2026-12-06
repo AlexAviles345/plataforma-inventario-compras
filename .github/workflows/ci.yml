@@ -73,7 +73,7 @@ jobs:
         working-directory: .
         run: |
           docker build -t techdistribution-nginx-edge infrastructure/nginx
-          docker compose -f docker-compose.edge.yml --profile frontend --profile edge config --quiet
+          docker compose -f environments/development/compose.edge.yml --profile frontend --profile edge config --quiet
   purchases-app:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -170,8 +170,8 @@ jobs:
       - name: Start Kafka and create topics
         working-directory: .
         run: |
-          docker compose -f docker-compose.example.yml up -d --wait kafka
-          docker compose -f docker-compose.example.yml run --rm kafka-init
+          docker compose -f environments/development/compose.yml up -d --wait kafka
+          docker compose -f environments/development/compose.yml run --rm kafka-init
       - run: npm run test:e2e -- --runInBand
         env:
           KAFKA_E2E: 'true'
@@ -182,7 +182,7 @@ jobs:
       - run: docker build -t techdistribution-auth .
       - if: always()
         working-directory: .
-        run: docker compose -f docker-compose.example.yml down -v
+        run: docker compose -f environments/development/compose.yml down -v
   gateway:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -208,18 +208,18 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - run: docker compose -f docker-compose.example.yml config --quiet
-      - run: docker compose -f docker-compose.example.yml up -d --wait postgres-auth postgres-purchases mysql-inventory kafka
-      - run: docker compose -f docker-compose.example.yml run --rm kafka-init
+      - run: docker compose -f environments/development/compose.yml config --quiet
+      - run: docker compose -f environments/development/compose.yml up -d --wait postgres-auth postgres-purchases mysql-inventory kafka
+      - run: docker compose -f environments/development/compose.yml run --rm kafka-init
       - name: Verify Kafka persistence across container recreation
         shell: bash
         run: |
-          broker() { docker compose -f docker-compose.example.yml exec -T kafka "$@"; }
+          broker() { docker compose -f environments/development/compose.yml exec -T kafka "$@"; }
           broker kafka-topics --bootstrap-server kafka:29092 --create --if-not-exists --topic ci.persistence --partitions 1 --replication-factor 1
           printf 'persisted\n' | broker kafka-console-producer --bootstrap-server kafka:29092 --topic ci.persistence
-          docker compose -f docker-compose.example.yml up -d --wait --force-recreate kafka
+          docker compose -f environments/development/compose.yml up -d --wait --force-recreate kafka
           broker kafka-console-consumer --bootstrap-server kafka:29092 --topic ci.persistence --from-beginning --max-messages 1 --timeout-ms 15000 | grep -Fx persisted
       - if: always()
-        run: docker compose -f docker-compose.example.yml logs --tail=100
+        run: docker compose -f environments/development/compose.yml logs --tail=100
       - if: always()
-        run: docker compose -f docker-compose.example.yml down -v
+        run: docker compose -f environments/development/compose.yml down -v

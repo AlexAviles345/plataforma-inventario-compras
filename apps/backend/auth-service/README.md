@@ -45,7 +45,7 @@ En producción `DB_HOST`, `DB_NAME`, `DB_USER` y `DB_PASSWORD` son obligatorios 
 Desde la raíz del repositorio, levantar PostgreSQL:
 
 ```bash
-docker compose -f docker-compose.example.yml up -d --wait postgres-auth
+docker compose -f environments/development/compose.yml up -d --wait postgres-auth
 ```
 
 Las migraciones están en `src/database/migrations` y se escriben a mano en SQL; `synchronize` está deshabilitado. `npm run dev` en la raíz las aplica automáticamente.
@@ -108,7 +108,7 @@ El servicio publica `outbox_events` en `auth.users.events` (`src/outbox/`). La k
   - Con Kafka caído, el HTTP funciona igual. El productor reintenta conectar en segundo plano y los eventos esperan sin gastar intentos.
 - **Retención:** las filas publicadas se borran a los 30 días.
 - **Binario nativo:** `npm ci --ignore-scripts` no descarga el binario de librdkafka. Tras instalar, ejecuta una vez `npm rebuild @confluentinc/kafka-javascript`, como hacen el Dockerfile y CI. Si tu Node no es 24.x, arranca con `OUTBOX_PUBLISHER_ENABLED=false`.
-- **Pruebas contra un broker real:** se activan con `KAFKA_E2E=true`. Requieren Kafka con los tópicos creados (`docker compose -f docker-compose.example.yml up -d --wait kafka` y luego `run --rm kafka-init`) y el binario nativo.
+- **Pruebas contra un broker real:** se activan con `KAFKA_E2E=true`. Requieren Kafka con los tópicos creados (`docker compose -f environments/development/compose.yml up -d --wait kafka` y luego `run --rm kafka-init`) y el binario nativo.
 
 ## Ejecución
 

@@ -4,7 +4,7 @@ import path from 'node:path';
 
 const toolsDirectory = path.dirname(fileURLToPath(import.meta.url));
 const repositoryRoot = path.resolve(toolsDirectory, '..');
-const composeFile = path.join(repositoryRoot, 'docker-compose.example.yml');
+const composeFile = path.join(repositoryRoot, 'environments/development/compose.yml');
 const composeArguments = ['compose', '-f', composeFile];
 
 function runDocker(arguments_) {

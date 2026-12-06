@@ -399,7 +399,7 @@ Las operaciones de catálogo, alta y actualización pueden validarse extremo a e
   - Tres pruebas Playwright en Chromium: navegación administrativa, denegación por rol y recorrido producto → orden → envío → cambio de catálogo → snapshot histórico → cancelación.
   - Build Vite de producción integrado en `npm run test:e2e` y refresco obligatorio del detalle de orden al reabrirlo para consultar el catálogo actual.
   - Imagen frontend multi-stage con runtime `nginx-unprivileged`, fallback SPA, caché inmutable de assets, headers de seguridad y health check.
-  - Imagen Nginx Edge parametrizable, Compose local en `docker-compose.edge.yml` y comandos raíz `dev:edge`/`dev:edge:down`.
+  - Imagen Nginx Edge parametrizable, Compose local en `environments/development/compose.edge.yml` y comandos raíz `dev:edge`/`dev:edge:down`.
   - Job `admin-console` en GitHub Actions con formato, lint, tipos, Vitest, Playwright y construcción de las imágenes de consola/edge.
 
 La configuración Compose fue validada localmente. La construcción Docker queda validada por CI; en la sesión de cierre local Docker Desktop no tenía el daemon iniciado.

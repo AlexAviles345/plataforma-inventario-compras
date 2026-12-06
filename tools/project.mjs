@@ -26,7 +26,7 @@ export const backendEndpoints = [
   { service: 'Purchases', port: 8000, health: 'http://localhost:8000/health/live', swagger: 'http://localhost:8000/docs' },
 ];
 
-/** Servicios de docker-compose.example.yml que levanta `npm run dev`. */
+/** Servicios de environments/development/compose.yml que levanta `npm run dev`. */
 export const infrastructureServices = [
   { service: 'postgres-auth', container: 'auth-db', port: 5432, label: 'PostgreSQL de Auth' },
   { service: 'postgres-purchases', container: 'purchases-db', port: 5433, label: 'PostgreSQL de Purchases' },

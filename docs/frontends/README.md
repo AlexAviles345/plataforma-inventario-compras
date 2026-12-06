@@ -228,7 +228,7 @@ Cambios que esto exige en las herramientas:
 | --- | --- |
 | [Nginx edge](../../infrastructure/nginx/default.conf.template) | Upstreams `FRONTEND_INVENTORY_UPSTREAM` y `FRONTEND_PURCHASES_UPSTREAM`; `location /inventario/` y `location /compras/` antes de `location /` |
 | Nginx de cada contenedor | Configuración propia en cada proyecto; `admin-console` conserva la [configuración actual](../../apps/frontend/admin-console/nginx.frontend.conf), e Inventario/Compras usan su subruta y `sw.js` sin caché |
-| [docker-compose.edge.yml](../../docker-compose.edge.yml) | Servicios `frontend-inventory` y `frontend-purchases` en el perfil `frontend` |
+| [environments/development/compose.edge.yml](../../environments/development/compose.edge.yml) | Servicios `frontend-inventory` y `frontend-purchases` en el perfil `frontend` |
 | Vite | Puertos fijos `5174` y `5175` con `strictPort`; proxy desde `5173` |
 | CI ([GitHub Actions y futuro Jenkins](../infrastructure/jenkins-github.md)) | Job, instalación, formato, lint, tipos, Vitest, Playwright e imagen independientes por proyecto |
 | `CORS_ORIGINS` del Gateway | Sin cambio: todo es mismo origen |

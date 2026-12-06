@@ -20,7 +20,7 @@ function integer(
   return value;
 }
 
-/** Valores del docker-compose.example.yml; nunca se aplican en producción. */
+/** Valores del environments/development/compose.yml; nunca se aplican en producción. */
 const LOCAL_DATABASE: Record<string, string> = {
   DB_HOST: '127.0.0.1',
   DB_NAME: 'auth_db',

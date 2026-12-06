@@ -1,7 +1,9 @@
+name: plataforma-inventario-compras
+
 services:
   frontend-inventory:
     build:
-      context: ./apps/frontend/inventory-app
+      context: ../../apps/frontend/inventory-app
     image: techdistribution/inventory-app:local
     profiles: [frontend]
     expose:
@@ -11,7 +13,7 @@ services:
 
   frontend-admin:
     build:
-      context: ./apps/frontend/admin-console
+      context: ../../apps/frontend/admin-console
     image: techdistribution/admin-console:local
     profiles: [frontend]
     expose:
@@ -21,7 +23,7 @@ services:
 
   frontend-purchases:
     build:
-      context: ./apps/frontend/purchases-app
+      context: ../../apps/frontend/purchases-app
     image: techdistribution/purchases-app:local
     profiles: [frontend]
     expose:
@@ -31,7 +33,7 @@ services:
 
   nginx-edge:
     build:
-      context: ./infrastructure/nginx
+      context: ../../infrastructure/nginx
     image: techdistribution/nginx-edge:local
     profiles: [edge]
     depends_on:
