@@ -50,6 +50,11 @@ final class ProductApiDocs {
             PaginationMeta meta) {
     }
 
+    @Schema(name = "StockAdjustmentPageResponse")
+    record AdjustmentPageEnvelope(boolean error, int statusCode, String message,
+            List<StockAdjustmentView> data, PaginationMeta meta) {
+    }
+
     @Schema(name = "ProductStatsResponse")
     record StatsEnvelope(
             @Schema(example = "false") boolean error,

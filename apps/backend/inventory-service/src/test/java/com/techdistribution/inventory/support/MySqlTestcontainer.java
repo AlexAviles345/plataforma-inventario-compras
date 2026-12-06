@@ -1,5 +1,6 @@
 package com.techdistribution.inventory.support;
 
+import java.util.Map;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Bean;
@@ -13,6 +14,8 @@ import org.testcontainers.mysql.MySQLContainer;
 public class MySqlTestcontainer {
 
     static final MySQLContainer MYSQL = new MySQLContainer("mysql:8.0")
+            // Disposable test data; avoid slow Docker Desktop disk initialization.
+            .withTmpFs(Map.of("/var/lib/mysql", "rw"))
             .withDatabaseName("inventory_db")
             .withUsername("inventory_user")
             .withPassword("inventory_password");

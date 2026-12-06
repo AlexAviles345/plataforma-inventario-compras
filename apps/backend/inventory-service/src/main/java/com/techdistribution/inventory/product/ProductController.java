@@ -18,6 +18,7 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
+import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -83,6 +84,29 @@ public class ProductController {
             content = @Content(schema = @Schema(implementation = ErrorEnvelope.class)))
     public ApiResponse<ProductView> get(@PathVariable String id, AuthenticatedActor actor) {
         return ApiResponse.of(200, "Producto obtenido exitosamente", service.get(ProductRequests.productId(id)));
+    }
+
+    @GetMapping("/{id}/stock-adjustments")
+    @Operation(summary = "Historial paginado de existencias", description = "Ordenado por fecha y versión descendentes.")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200",
+            content = @Content(schema = @Schema(implementation = ProductApiDocs.AdjustmentPageEnvelope.class)))
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "VALIDATION_ERROR",
+            content = @Content(schema = @Schema(implementation = ErrorEnvelope.class)))
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "RESOURCE_NOT_FOUND",
+            content = @Content(schema = @Schema(implementation = ErrorEnvelope.class)))
+    public ApiResponse<List<StockAdjustmentView>> history(@PathVariable String id,
+            @Parameter(description = "Página desde 1") @RequestParam(required = false) String page,
+            @Parameter(description = "Entre 1 y 100") @RequestParam(required = false) String limit,
+            @Parameter(hidden = true) @RequestParam Map<String, String> params, AuthenticatedActor actor) {
+        for (String key : params.keySet()) {
+            if (!key.equals("page") && !key.equals("limit")) {
+                throw com.techdistribution.inventory.common.api.ApiException.validation(
+                        key, "UNKNOWN_FIELD", "Parámetro no permitido");
+            }
+        }
+        var pagination = ProductRequests.parseList(page, limit, null, null);
+        var result = service.history(ProductRequests.productId(id), pagination.page(), pagination.limit());
+        return ApiResponse.paginated("Historial de existencias obtenido exitosamente", result.adjustments(), result.meta());
     }
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)

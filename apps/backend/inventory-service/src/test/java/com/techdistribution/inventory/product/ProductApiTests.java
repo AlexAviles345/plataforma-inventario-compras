@@ -342,6 +342,53 @@ class ProductApiTests extends IntegrationTest {
                 .isEqualTo(id.toString());
     }
 
+    @Test
+    void listsStockHistoryWithPaginationActorAndCorrelation() throws Exception {
+        UUID id = create("HISTORY", "Producto", 10);
+        String requestId = UUID.randomUUID().toString();
+        perform(put(PRODUCTS + "/" + id).header("X-Request-Id", requestId),
+                update(1, "HISTORY", "Producto", 7, true, "\"Conteo físico\""))
+                .andExpect(status().isOk());
+        mockMvc.perform(authorized(get(PRODUCTS + "/" + id + "/stock-adjustments?page=1&limit=1")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].adjustmentType").value("CORRECTION"))
+                .andExpect(jsonPath("$.data[0].previousStock").value(10))
+                .andExpect(jsonPath("$.data[0].newStock").value(7))
+                .andExpect(jsonPath("$.data[0].delta").value(-3))
+                .andExpect(jsonPath("$.data[0].actorName").value("Gestor"))
+                .andExpect(jsonPath("$.data[0].requestId").value(requestId))
+                .andExpect(jsonPath("$.meta.total").value(2))
+                .andExpect(jsonPath("$.meta.totalPages").value(2));
+        mockMvc.perform(authorized(get(PRODUCTS + "/" + id + "/stock-adjustments?page=2&limit=1")))
+                .andExpect(jsonPath("$.data[0].adjustmentType").value("INITIAL"));
+        jdbc.sql("UPDATE stock_adjustments SET actor_user_id = UUID_TO_BIN(:actor)")
+                .param("actor", UUID.randomUUID().toString()).update();
+        mockMvc.perform(authorized(get(PRODUCTS + "/" + id + "/stock-adjustments")))
+                .andExpect(jsonPath("$.data[0].actorName").value(nullValue()));
+    }
+
+    @Test
+    void stockHistoryValidatesResourcePaginationAndAuthorization() throws Exception {
+        UUID id = create("HISTORY", "Producto", 1);
+        String path = PRODUCTS + "/" + id + "/stock-adjustments";
+        mockMvc.perform(get(path)).andExpect(status().isUnauthorized());
+        mockMvc.perform(get(path).header("Authorization", Tokens.bearer(
+                Tokens.sign(Tokens.claims("PURCHASES_AGENT", "PURCHASES")))))
+                .andExpect(status().isForbidden());
+        for (String query : List.of("page=0", "limit=101", "page=2147483647&limit=100", "unknown=1")) {
+            mockMvc.perform(authorized(get(path + "?" + query)))
+                    .andExpect(status().isBadRequest());
+        }
+        mockMvc.perform(authorized(get(PRODUCTS + "/invalid/stock-adjustments")))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(authorized(get(PRODUCTS + "/" + UUID.randomUUID() + "/stock-adjustments")))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(authorized(get(path + "?page=10")))
+                .andExpect(jsonPath("$.data.length()").value(0));
+        mockMvc.perform(get("/api/inventory/openapi.json"))
+                .andExpect(jsonPath("$.paths['/api/inventory/products/{id}/stock-adjustments'].get").exists());
+    }
+
     // --- Utilidades -------------------------------------------------------
 
     private UUID create(String sku, String name, long stock) throws Exception {

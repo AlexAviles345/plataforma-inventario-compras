@@ -37,21 +37,37 @@ public class ProductService {
     private final EntityManager entityManager;
     private final UserDisplayNames displayNames;
     private final Clock clock;
+    private final StockAdjustmentRepository adjustments;
 
     public ProductService(
             ProductRepository products,
             ProductEventWriter events,
             EntityManager entityManager,
             UserDisplayNames displayNames,
-            Clock clock) {
+            Clock clock,
+            StockAdjustmentRepository adjustments) {
         this.products = products;
         this.events = events;
         this.entityManager = entityManager;
         this.displayNames = displayNames;
         this.clock = clock;
+        this.adjustments = adjustments;
     }
 
     public record ProductPage(List<ProductView> products, PaginationMeta meta) {
+    }
+
+    public record AdjustmentPage(List<StockAdjustmentView> adjustments, PaginationMeta meta) {
+    }
+
+    @Transactional(readOnly = true)
+    public AdjustmentPage history(UUID id, int page, int limit) {
+        if (!products.existsById(id)) throw notFound();
+        Page<StockAdjustment> result = adjustments.findByProductId(id, PageRequest.of(page - 1, limit,
+                Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("productVersion"))));
+        var names = displayNames.resolve(result.stream().map(StockAdjustment::getActorUserId).toList());
+        return new AdjustmentPage(result.stream().map(item -> StockAdjustmentView.from(item, names)).toList(),
+                PaginationMeta.of(page, limit, result.getTotalElements()));
     }
 
     @Transactional(readOnly = true)

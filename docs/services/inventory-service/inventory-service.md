@@ -18,6 +18,7 @@ outbox y la copia local de usuarios están en el
 | --- | --- | --- |
 | `GET /api/inventory/products` | INVENTORY_MANAGER/ADMIN, token INVENTORY | Catálogo paginado; `createdByName`/`updatedByName` desde la proyección local (`null` si el autor aún no llega) |
 | `GET /api/inventory/products/{id}` | Igual | Detalle con los mismos campos; 404 `RESOURCE_NOT_FOUND` |
+| `GET /api/inventory/products/{id}/stock-adjustments` | Igual | Historial paginado (`page`, `limit` hasta 100), fecha y versión descendentes; incluye motivo, actor y correlación |
 | `GET /api/inventory/products/stats` | INVENTORY_MANAGER/ADMIN, token INVENTORY | Estadísticas agregadas del catálogo (`totalProducts`, `activeProducts`, `inactiveProducts`, `outOfStockProducts`, `totalUnitsOnHand`, `lowStockProducts`, `topStockProducts`) |
 | `POST /api/inventory/products` | Igual | 201, SKU único, creador del JWT |
 | `PUT /api/inventory/products/{id}` | Igual | expectedVersion obligatorio; 409 ante conflicto; desactivación lógica |

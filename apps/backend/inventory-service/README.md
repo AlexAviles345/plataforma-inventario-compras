@@ -73,6 +73,7 @@ el proyectado sigue siendo válido hasta que venza.
 | GET | `/api/inventory/products?page&limit&search&active` | Catálogo paginado (limit máx. 100), orden por nombre; `400 OUT_OF_RANGE` en `page` si `(page-1)*limit` supera 2 147 483 647 |
 | GET | `/api/inventory/products/stats` | Totales, activos, inactivos, agotados (activos con 0) y unidades |
 | GET | `/api/inventory/products/{id}` | Detalle |
+| GET | `/api/inventory/products/{id}/stock-adjustments?page&limit` | Historial paginado de existencias, motivo, actor (`null` si no está proyectado) y requestId; fecha/versión descendentes |
 | POST | `/api/inventory/products` | 201; `{sku, name, unit?, stockOnHand}`; 409 `SKU_ALREADY_EXISTS` |
 | PUT | `/api/inventory/products/{id}` | `{expectedVersion, sku, name, stockOnHand, active, reason?}`; 409 `VERSION_CONFLICT` |
 

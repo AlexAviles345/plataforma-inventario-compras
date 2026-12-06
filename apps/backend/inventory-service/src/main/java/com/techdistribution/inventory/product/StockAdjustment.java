@@ -84,6 +84,14 @@ public class StockAdjustment {
         return adjustment;
     }
 
+    public UUID getId() { return id; }
+
+    public UUID getActorUserId() { return actorUserId; }
+
+    public UUID getRequestId() { return requestId; }
+
+    public Instant getCreatedAt() { return createdAt; }
+
     public UUID getProductId() {
         return productId;
     }
