@@ -130,8 +130,10 @@ por Kafka. Los seeds de desarrollo no forman parte del arranque de producción.
 
 ## Redes, persistencia y operación
 
-Solo Nginx publica puertos: 80 para redirección y 443 para HTTPS. La red `edge`
-conecta Nginx, frontends y Gateway. Las redes `api`, `messaging` y las tres redes
+Solo Nginx publica puertos: 80 para redirección y 443 para HTTPS. La red
+`frontend-gateway` conecta Nginx, los tres frontends y Gateway. Con el nombre de
+proyecto predeterminado, Docker la crea como
+`inventory-production_frontend-gateway`. Las redes `api`, `messaging` y las tres redes
 de datos tienen `internal: true`; ninguna base, broker o API publica puertos.
 Cada base tiene su propio volumen, y Kafka conserva sus datos en otro volumen.
 El administrador también persiste al recrear los contenedores.
