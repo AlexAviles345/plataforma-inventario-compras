@@ -56,4 +56,5 @@ docker-compose.override.yml
 .DS_Store
 *.swp
 /.integration-artifacts/
+/.integration-browser-tmp/
 /.integration-build.log

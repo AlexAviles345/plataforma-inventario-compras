@@ -1,5 +1,22 @@
 import { createRequire } from "node:module";
+import { mkdirSync } from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+// El perfil efímero de Chrome debe quedar dentro del área escribible de la
+// prueba. En Windows, limpiar perfiles en Temp puede entrar en reintentos de
+// permisos y dejar browser.close() esperando indefinidamente.
+if (process.platform === "win32") {
+  const browserTemp = fileURLToPath(
+    new URL("../../.integration-browser-tmp/", import.meta.url),
+  );
+  mkdirSync(browserTemp, { recursive: true });
+  Object.assign(process.env, {
+    TEMP: browserTemp,
+    TMP: browserTemp,
+    TMPDIR: browserTemp,
+  });
+}
 
 // Cada frontend conserva sus dependencias. La prueba externa usa Playwright
 // instalado en Inventario, sin introducir un workspace ni imports entre apps.

@@ -23,6 +23,10 @@ cambiar el puerto. Las imágenes se construyen secuencialmente y los contenedore
 tienen límites de memoria. En Windows puede usarse Chrome instalado definiendo
 `PLAYWRIGHT_CHANNEL=chrome` en el proceso de prueba.
 
+En Windows, los perfiles temporales de Playwright se crean en
+`.integration-browser-tmp/`, dentro del área escribible del repositorio y
+excluida de Git. Playwright retira sus perfiles al cerrar el navegador.
+
 El proyecto Docker se llama `inventory-integration`. Si ya existe, la suite se
 detiene antes de modificarlo. `--reuse` autoriza reutilizar exclusivamente ese
 entorno de pruebas; `--skip-build` usa imágenes ya construidas y `--keep` conserva
