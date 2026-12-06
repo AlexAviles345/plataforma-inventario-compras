@@ -1,3 +1,4 @@
+import os
 from typing import Any
 
 from django.conf import settings
@@ -10,6 +11,7 @@ from projections.consumers.consumer_worker import (
     ProjectionConsumerWorker,
 )
 from projections.consumers.dlq_publisher import ConfluentDlqPublisher
+from projections.consumers.membership import MembershipWatch
 
 
 class Command(BaseCommand):
@@ -91,9 +93,18 @@ class Command(BaseCommand):
         )
 
         processed = 0
+        membership = MembershipWatch()
+        recover = False
         consumer.subscribe([spec.topic])
         try:
             while max_messages <= 0 or processed < max_messages:
+                if max_messages <= 0 and membership.needs_recovery(consumer.memberid()):
+                    recover = True
+                    self.stderr.write(
+                        f"El grupo '{spec.consumer_group}' lleva 60 s sin membresía; "
+                        "se renovará el proceso conservando sus offsets."
+                    )
+                    break
                 msg = consumer.poll(poll_timeout)
                 if msg is None:
                     continue
@@ -118,3 +129,7 @@ class Command(BaseCommand):
             self.stdout.write(self.style.WARNING("Consumidor detenido por señal de interrupción."))
         finally:
             consumer.close()
+        if recover:
+            # No hay una ingesta en curso: inbox/proyección ya fueron confirmados.
+            # Salir evita conservar el estado nativo defectuoso del cliente Kafka.
+            os._exit(75)

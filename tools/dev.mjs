@@ -53,13 +53,13 @@ function commands(frontends) {
       prefixColor: 'green',
     },
     {
-      command: `${python} manage.py consume_projections --domain user`,
+      command: `${python} run_consumer.py --domain user`,
       name: 'purchases:users',
       cwd: servicePaths.purchases,
       prefixColor: 'greenBright',
     },
     {
-      command: `${python} manage.py consume_projections --domain product`,
+      command: `${python} run_consumer.py --domain product`,
       name: 'purchases:products',
       cwd: servicePaths.purchases,
       prefixColor: 'greenBright',

@@ -68,11 +68,19 @@ presentes en el sistema); `.env.example` documenta las variables disponibles.
 Para ejecutar los consumidores de proyecciones con commit manual de offsets y DLQ:
 
 ```powershell
-python manage.py consume_projections --domain user
-python manage.py consume_projections --domain product
+python run_consumer.py --domain user
+python run_consumer.py --domain product
 ```
 
 El supervisor raíz (`npm run dev` o `npm run dev:apps`) inicia ambos consumidores junto con el servidor Django. Los comandos manuales son útiles cuando se ejecuta Purchases de forma aislada.
+
+El supervisor renueva el proceso si el cliente Kafka permanece 60 segundos sin
+membresía de grupo. El consumidor termina con código 75 entre ingestas, cierra su
+cliente y el supervisor crea un proceso nuevo; conserva los offsets del broker y
+la deduplicación del inbox. Los demás códigos de error se propagan. Un miembro
+válido sin mensajes o sin particiones asignadas no provoca reinicios. El comando
+`manage.py consume_projections` sigue disponible para ejecuciones finitas y
+diagnóstico; los procesos continuos deben iniciarse con `run_consumer.py`.
 
 Cada mensaje se ingesta en una transacción (inbox + proyección) con hasta cinco reintentos ante fallos transitorios; después, o ante un error de schema, va a la DLQ. Con el acknowledgement de la DLQ se registra un incidente en `dlq_incidents` y se emite un log `ERROR` que empieza por `ALERTA DLQ`; `/health/ready` queda en `degraded` hasta resolverlo. Si la misma posición vuelve a la DLQ, el incidente se reabre en vez de duplicarse. El commit del offset ocurre fuera de esos reintentos: si Kafka no lo acepta, el consumidor se detiene sin enviar a la DLQ un evento que ya se aplicó, y al reiniciarse relee el mensaje, que el inbox reconoce como duplicado.
 

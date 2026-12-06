@@ -27,6 +27,12 @@ El broker dispone de un máximo de 512 MiB de heap dentro de un contenedor de
 1 GiB. Las herramientas de tópicos y la sonda usan 64 MiB de heap, para reducir
 la presión de memoria durante el arranque y la recuperación.
 
+Los consumidores continuos de Compras se ejecutan con `run_consumer.py`. Si el
+cliente pasa 60 segundos sin membresía de grupo, termina entre ingestas con código
+75 y el supervisor crea un proceso nuevo. Los offsets y el inbox conservan la
+deduplicación. Un miembro válido sin mensajes o sin particiones no se reinicia.
+La suite comprueba la recuperación sin reinicios manuales de los consumidores.
+
 En Windows, los perfiles temporales de Playwright se crean en
 `.integration-browser-tmp/`, dentro del área escribible del repositorio y
 excluida de Git. La suite retira sus perfiles al cerrar el navegador.

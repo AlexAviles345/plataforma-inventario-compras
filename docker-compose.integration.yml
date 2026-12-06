@@ -220,8 +220,7 @@ services:
     init: true
     command:
       - python
-      - manage.py
-      - consume_projections
+      - run_consumer.py
       - --domain
       - user
     mem_limit: 256m
@@ -234,8 +233,7 @@ services:
     init: true
     command:
       - python
-      - manage.py
-      - consume_projections
+      - run_consumer.py
       - --domain
       - product
     mem_limit: 256m
