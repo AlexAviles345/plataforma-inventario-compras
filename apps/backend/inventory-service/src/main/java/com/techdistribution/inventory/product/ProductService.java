@@ -72,7 +72,10 @@ public class ProductService {
 
     @Transactional(readOnly = true)
     public ProductPage list(ListQuery query) {
-        Sort sort = Sort.by(Sort.Order.asc("name"), Sort.Order.asc("id"));
+        String field = query.sort().startsWith("-") ? query.sort().substring(1) : query.sort();
+        Sort sort = Sort.by(new Sort.Order(query.sort().startsWith("-") ? Sort.Direction.DESC : Sort.Direction.ASC, field));
+        if (!field.equals("name")) sort = sort.and(Sort.by("name"));
+        sort = sort.and(Sort.by("id"));
         Page<Product> page = products.findAll(filter(query), PageRequest.of(query.page() - 1, query.limit(), sort));
         List<ProductView> views = views(page.getContent());
         return new ProductPage(views, PaginationMeta.of(query.page(), query.limit(), page.getTotalElements()));
@@ -168,6 +171,8 @@ public class ProductService {
             if (query.active() != null) {
                 predicates.add(builder.equal(root.get("active"), query.active()));
             }
+            if (query.stockAtMost() != null) predicates.add(builder.lessThanOrEqualTo(root.get("stockOnHand"), query.stockAtMost()));
+            if (query.sku() != null) predicates.add(builder.equal(root.get("sku"), query.sku()));
             if (query.search() != null) {
                 String pattern = "%" + escapeLike(query.search()) + "%";
                 predicates.add(builder.or(

@@ -19,6 +19,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 import java.util.Map;
+import org.springframework.util.MultiValueMap;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -53,7 +54,7 @@ public class ProductController {
     }
 
     @GetMapping
-    @Operation(summary = "Catálogo paginado", description = "Ordenado por nombre. search busca en SKU y nombre.")
+    @Operation(summary = "Catálogo paginado", description = "search busca en SKU y nombre; sku es exacto; stockAtMost limita existencias. sort: name, stockOnHand, -stockOnHand, updatedAt, -updatedAt.")
     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200",
             content = @Content(schema = @Schema(implementation = ProductPageEnvelope.class)))
     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "VALIDATION_ERROR",
@@ -63,8 +64,16 @@ public class ProductController {
             @Parameter(description = "Entre 1 y 100", example = "20") @RequestParam(required = false) String limit,
             @Parameter(description = "Texto contenido en SKU o nombre") @RequestParam(required = false) String search,
             @Parameter(description = "true o false") @RequestParam(required = false) String active,
+            @Parameter(description = "Existencias máximas, desde 0") @RequestParam(required = false) String stockAtMost,
+            @Parameter(description = "SKU exacto") @RequestParam(required = false) String sku,
+            @Parameter(description = "name, stockOnHand, -stockOnHand, updatedAt o -updatedAt") @RequestParam(required = false) String sort,
+            @Parameter(hidden = true) @RequestParam MultiValueMap<String, String> params,
             AuthenticatedActor actor) {
-        ProductService.ProductPage result = service.list(ProductRequests.parseList(page, limit, search, active));
+        for (var entry : params.entrySet()) {
+            if (entry.getValue().size() != 1) throw com.techdistribution.inventory.common.api.ApiException.validation(
+                    entry.getKey(), "DUPLICATE_QUERY_PARAMETER", "El parámetro no puede repetirse");
+        }
+        ProductService.ProductPage result = service.list(ProductRequests.parseList(params.toSingleValueMap()));
         return ApiResponse.paginated("Productos obtenidos exitosamente", result.products(), result.meta());
     }
 

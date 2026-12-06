@@ -39,7 +39,7 @@ public final class ProductRequests {
             long expectedVersion, String sku, String name, long stockOnHand, boolean active, String reason) {
     }
 
-    public record ListQuery(int page, int limit, String search, Boolean active) {
+    public record ListQuery(int page, int limit, String search, Boolean active, Long stockAtMost, String sku, String sort) {
     }
 
     public static CreateProduct parseCreate(JsonNode body) {
@@ -102,7 +102,36 @@ public final class ProductRequests {
             }
         }
         throwIfAny(errors);
-        return new ListQuery(pageValue, limitValue, searchValue, activeValue);
+        return new ListQuery(pageValue, limitValue, searchValue, activeValue, null, null, "name");
+    }
+
+    public static ListQuery parseList(Map<String, String> params) {
+        Set<String> allowed = Set.of("page", "limit", "search", "active", "stockAtMost", "sku", "sort");
+        for (String key : params.keySet()) {
+            if (!allowed.contains(key)) throw ApiException.validation(key, "UNKNOWN_FIELD", "Parámetro no permitido");
+        }
+        var base = parseList(params.get("page"), params.get("limit"), params.get("search"), params.get("active"));
+        Long stock = null;
+        if (params.containsKey("stockAtMost")) {
+            try {
+                String raw = params.get("stockAtMost");
+                if (!raw.matches("[0-9]+")) throw new NumberFormatException();
+                stock = Long.parseLong(raw);
+                if (stock > MAX_STOCK) throw new NumberFormatException();
+            } catch (NumberFormatException exception) {
+                throw ApiException.validation("stockAtMost", "OUT_OF_RANGE", "Debe ser un entero entre 0 y " + MAX_STOCK);
+            }
+        }
+        String sku = params.get("sku");
+        if (sku != null) {
+            sku = sku.strip().toUpperCase(Locale.ROOT);
+            if (sku.length() > 64 || !SKU.matcher(sku).matches())
+                throw ApiException.validation("sku", "INVALID_FORMAT", "SKU inválido");
+        }
+        String sort = params.getOrDefault("sort", "name");
+        if (!Set.of("name", "stockOnHand", "-stockOnHand", "updatedAt", "-updatedAt").contains(sort))
+            throw ApiException.validation("sort", "INVALID_SORT", "Orden no permitido");
+        return new ListQuery(base.page(), base.limit(), base.search(), base.active(), stock, sku, sort);
     }
 
     public static UUID productId(String raw) {

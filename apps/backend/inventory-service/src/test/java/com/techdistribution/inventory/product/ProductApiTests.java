@@ -37,6 +37,24 @@ class ProductApiTests extends IntegrationTest {
     // --- Alta -------------------------------------------------------------
 
     @Test
+    void filtersReplenishmentExactSkuAndStableStockOrder() throws Exception {
+        create("LOW-A", "Alfa", 2);
+        create("LOW-B", "Beta", 2);
+        create("HIGH", "Grande", 20);
+        perform(get(PRODUCTS).param("stockAtMost", "2").param("active", "true").param("sort", "stockOnHand"), "")
+                .andExpect(status().isOk()).andExpect(jsonPath("$.meta.total").value(2))
+                .andExpect(jsonPath("$.data[0].sku").value("LOW-A"));
+        perform(get(PRODUCTS).param("sku", "low-b").param("stockAtMost", "2"), "")
+                .andExpect(status().isOk()).andExpect(jsonPath("$.meta.total").value(1))
+                .andExpect(jsonPath("$.data[0].sku").value("LOW-B"));
+        perform(get(PRODUCTS).param("sort", "-stockOnHand"), "")
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data[0].sku").value("HIGH"));
+        for (var invalid : Map.of("stockAtMost", "-1", "sku", "bad sku", "sort", "id", "unknown", "x").entrySet()) {
+            perform(get(PRODUCTS).param(invalid.getKey(), invalid.getValue()), "").andExpect(status().isBadRequest());
+        }
+    }
+
+    @Test
     void createsProductWithInitialStockAdjustmentAndOutboxEvent() throws Exception {
         String requestId = UUID.randomUUID().toString();
         JsonNode created = body(perform(post(PRODUCTS).header("X-Request-Id", requestId),

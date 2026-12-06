@@ -16,7 +16,7 @@ outbox y la copia local de usuarios están en el
 
 | Endpoint | Acceso | Resultado |
 | --- | --- | --- |
-| `GET /api/inventory/products` | INVENTORY_MANAGER/ADMIN, token INVENTORY | Catálogo paginado; `createdByName`/`updatedByName` desde la proyección local (`null` si el autor aún no llega) |
+| `GET /api/inventory/products` | INVENTORY_MANAGER/ADMIN, token INVENTORY | Catálogo paginado; filtros combinables `search`, `active`, `stockAtMost` (0–9007199254740991), `sku` exacto y `sort` (`name`, `stockOnHand`, `-stockOnHand`, `updatedAt`, `-updatedAt`); empates por nombre/id; autores desde la proyección local |
 | `GET /api/inventory/products/{id}` | Igual | Detalle con los mismos campos; 404 `RESOURCE_NOT_FOUND` |
 | `GET /api/inventory/products/{id}/stock-adjustments` | Igual | Historial paginado (`page`, `limit` hasta 100), fecha y versión descendentes; incluye motivo, actor y correlación |
 | `GET /api/inventory/products/stats` | INVENTORY_MANAGER/ADMIN, token INVENTORY | Estadísticas agregadas del catálogo (`totalProducts`, `activeProducts`, `inactiveProducts`, `outOfStockProducts`, `totalUnitsOnHand`, `lowStockProducts`, `topStockProducts`) |
