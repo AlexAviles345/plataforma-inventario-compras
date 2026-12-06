@@ -17,7 +17,12 @@ export function requestContext(
   response: Response,
   next: NextFunction,
 ): void {
+  // Express resuelve la IP usando únicamente los proxies autorizados. Conservar
+  // el resultado antes de retirar los headers evita agrupar a todos los clientes
+  // detrás de Nginx en una sola cuota de autenticación.
+  const clientIp = request.ip;
   stripUntrustedHeaders(request);
+  Object.defineProperty(request, 'ip', { value: clientIp, configurable: true });
   const requestId = randomUUID();
   const path = request.path;
   request.headers['x-request-id'] = requestId;

@@ -15,6 +15,7 @@ describe('environment validation', () => {
       DOCS_ENABLED: false,
       PORT: 3000,
       CORS_ORIGINS: ['http://localhost:5173'],
+      TRUSTED_PROXY_IPS: [],
     });
   });
 
@@ -35,7 +36,16 @@ describe('environment validation', () => {
     { DOCS_ENABLED: 'yes' },
     { NODE_ENV: 'production', DOCS_ENABLED: 'true' },
     { CORS_ORIGINS: '*' },
+    { TRUSTED_PROXY_IPS: 'true' },
+    { TRUSTED_PROXY_IPS: '0.0.0.0/0' },
+    { TRUSTED_PROXY_IPS: 'nginx-edge' },
   ])('rejects invalid configuration: %j', (override) => {
     expect(() => validateEnvironment({ ...valid, ...override })).toThrow();
+  });
+
+  it('accepts only explicitly listed proxy addresses', () => {
+    expect(
+      validateEnvironment({ ...valid, TRUSTED_PROXY_IPS: '127.0.0.1, ::1' }),
+    ).toMatchObject({ TRUSTED_PROXY_IPS: ['127.0.0.1', '::1'] });
   });
 });

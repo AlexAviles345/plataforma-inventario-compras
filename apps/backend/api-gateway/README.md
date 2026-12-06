@@ -34,7 +34,13 @@ En producción define NODE_ENV=production y DOCS_ENABLED=false; un ingress termi
 
 El Gateway conserva `Cookie`, `X-CSRF-Token` y `Set-Cookie` sin interpretar el refresh token. CORS admite credenciales exclusivamente para `CORS_ORIGINS`; nunca combina cookies con un origen comodín. Se conserva el cuerpo en streaming y se limita a MAX_BODY_BYTES (1 MiB por defecto), incluido chunked. PROXY_TIMEOUT_MS limita la operación completa (10 s). Errores propios en JSON: 401 token, 403 sistema, 413 tamaño, 429 rate limit, 502 upstream inaccesible y 504 plazo agotado.
 
-No se confía en cabeceras de identidad ni IP enviadas por clientes. El limitador usa memoria; antes de múltiples instancias hace falta store compartido y una política revisada de proxies confiables.
+No se confía en cabeceras de identidad ni IP enviadas por clientes. Por defecto
+`TRUSTED_PROXY_IPS` está vacío. Detrás de Nginx puede contener exclusivamente sus
+IPs literales, separadas por comas; no acepta `true`, nombres ni subredes amplias.
+Nginx debe reemplazar los headers reenviados. El Gateway calcula la IP para el
+limitador y retira los headers antes de reenviar al dominio. El Compose de
+producción configura la IP fija de Nginx. El limitador usa memoria; antes de
+múltiples instancias hace falta un store compartido.
 
 ## Validación
 

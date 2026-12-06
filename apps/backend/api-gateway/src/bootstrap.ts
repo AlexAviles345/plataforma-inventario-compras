@@ -56,7 +56,8 @@ export async function createGateway(): Promise<NestExpressApplication> {
   const config = app.get(ConfigService);
   app.set('case sensitive routing', true);
   app.set('strict routing', true);
-  app.set('trust proxy', false);
+  const trustedProxyIps = config.getOrThrow<string[]>('TRUSTED_PROXY_IPS');
+  app.set('trust proxy', trustedProxyIps.length ? trustedProxyIps : false);
   app.disable('x-powered-by');
   app.use(requestContext);
   app.enableCors({

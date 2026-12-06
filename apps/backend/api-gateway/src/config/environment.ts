@@ -1,3 +1,5 @@
+import { isIP } from 'node:net';
+
 function integer(
   env: Record<string, unknown>,
   key: string,
@@ -82,5 +84,17 @@ export function validateEnvironment(
       );
   }
   result.CORS_ORIGINS = origins;
+  const proxyIps = env.TRUSTED_PROXY_IPS ?? '';
+  if (typeof proxyIps !== 'string')
+    throw new Error('TRUSTED_PROXY_IPS debe ser una lista de IPs literales');
+  const trusted = proxyIps
+    .split(',')
+    .map((value) => value.trim())
+    .filter(Boolean);
+  if (trusted.some((address) => isIP(address) === 0))
+    throw new Error(
+      'TRUSTED_PROXY_IPS solo acepta IPs literales separadas por comas',
+    );
+  result.TRUSTED_PROXY_IPS = trusted;
   return result;
 }
