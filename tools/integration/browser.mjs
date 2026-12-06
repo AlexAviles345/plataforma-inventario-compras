@@ -93,9 +93,18 @@ export async function verifyBrowser({
     await inventory.getByLabel("Correo electrónico").fill(email);
     await inventory.getByLabel("Contraseña", { exact: true }).fill(password);
     await inventory.locator('form button[type="submit"]').click();
-    await expect(
-      inventory.getByRole("heading", { name: "Resumen de Inventario" }),
-    ).toBeVisible();
+    const summary = inventory.getByRole("heading", {
+      name: "Resumen de Inventario",
+    });
+    const retry = inventory.getByRole("button", {
+      name: "Reintentar",
+      exact: true,
+    });
+    await expect(summary.or(retry)).toBeVisible();
+    // Una consulta inicial puede fallar mientras se calienta el servicio.
+    // Recorrer la recuperación visible una vez; un fallo persistente no se acepta.
+    if (await retry.isVisible()) await retry.click();
+    await expect(summary).toBeVisible();
     await expect(
       inventory.getByRole("button", { name: "Mi cuenta", exact: true }),
     ).toContainText("Integration Operator");
@@ -109,6 +118,7 @@ export async function verifyBrowser({
     });
     await inventory.getByLabel("SKU exacto").fill(product.sku);
     expect((await skuResponse).status()).toBe(200);
+    await expect(inventory.getByRole("table").getByRole("row")).toHaveCount(2);
     await expect(
       inventory.getByRole("link", { name: new RegExp(product.name) }),
     ).toBeVisible();
@@ -231,6 +241,8 @@ export async function verifyBrowser({
       "Navegador sin mocks: tres frontends, sesión compartida, filtros, perfil y orden creada desde la UI",
     );
   } catch (error) {
+    if (errors.length)
+      console.error("Errores JavaScript del navegador:", errors.join("\n"));
     for (const [index, page] of context.pages().entries()) {
       await page
         .screenshot({

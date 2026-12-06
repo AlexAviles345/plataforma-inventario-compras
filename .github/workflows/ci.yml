@@ -208,6 +208,11 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: apps/frontend/inventory-app/.nvmrc
+      - run: npm run test:tools
+      - run: docker compose --env-file environments/production/.env.example -f environments/production/compose.yml config --quiet
       - run: docker compose -f environments/development/compose.yml config --quiet
       - run: docker compose -f environments/development/compose.yml up -d --wait postgres-auth postgres-purchases mysql-inventory kafka
       - run: docker compose -f environments/development/compose.yml run --rm kafka-init

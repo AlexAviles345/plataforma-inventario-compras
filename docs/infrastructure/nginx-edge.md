@@ -58,10 +58,12 @@ Nginx reemplaza, no concatena ciegamente, los headers recibidos del cliente y
 envía al Gateway al menos `Host`, `X-Real-IP`, `X-Forwarded-For` y
 `X-Forwarded-Proto` con valores derivados de la conexión real.
 
-El Gateway actual usa `trust proxy: false` y elimina todos los headers Forwarded.
-Antes de colocar Nginx delante se debe cambiar esa política para confiar únicamente
-en la red o salto conocido de Nginx. Nunca se usa `trust proxy: true` sin una lista
-de proxies confiables, porque permitiría falsificar IP, protocolo y rate limiting.
+El Gateway usa `trust proxy: false` por defecto. `TRUSTED_PROXY_IPS` permite
+autorizar únicamente IPs literales concretas. El Compose de producción fija la
+IP de Nginx y configura esa dirección en el Gateway. Este resuelve la IP del
+cliente antes de retirar los headers Forwarded, por lo que conserva cuotas por
+cliente sin reenviar esos headers a los dominios. Nunca se usa `trust proxy: true`
+ni una subred amplia. El proxy debe reemplazar los valores aportados por el cliente.
 
 `X-Request-Id` sigue siendo generado por el Gateway. Nginx lo devuelve sin
 reemplazarlo cuando recibe la respuesta. Los logs de Nginx incluyen ese valor para

@@ -58,3 +58,6 @@ docker-compose.override.yml
 /.integration-artifacts/
 /.integration-browser-tmp/
 /.integration-build.log
+/environments/production/secrets/
+/environments/production/tls/
+/.production-artifacts/

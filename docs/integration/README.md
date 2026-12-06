@@ -67,6 +67,7 @@ loopback. No debe usarse para datos de desarrollo ni para producción.
 | Desactivaciones | Usuario y producto inactivos impiden nuevas operaciones tras propagarse a la proyección local |
 | Interfaz y mejoras opcionales | Navegador sobre las tres aplicaciones reales, perfil, filtros, catálogo local y creación de una orden desde Compras |
 | Contraseña central | Se revocan todas las familias de sesión, queda auditoría sin credenciales y solo la nueva contraseña permite login |
+| Seeds de desarrollo/pruebas | Se crean cuatro usuarios, ocho productos y seis órdenes mediante las APIs; se comprueban las proyecciones en ambas bases y una segunda ejecución conserva cantidades, estados e historial sin restablecer un ajuste de stock |
 
 El fallo entre commit y offset se inyecta únicamente con
 `tools/integration/crash-before-offset.py`, montado en el contenedor de pruebas.

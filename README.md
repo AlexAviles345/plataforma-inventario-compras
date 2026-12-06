@@ -62,6 +62,12 @@ Comandos disponibles:
 | `npm run dev:edge`      | Construye frontend y Nginx Edge sobre el Gateway local                                          |
 | `npm run dev:edge:down` | Detiene el frontend y Nginx Edge locales                                                        |
 | `npm run test:integration` | Construye y verifica la plataforma completa en un entorno Docker desechable; [requisitos y evidencias](docs/integration/README.md) |
+| `npm run seed:dev` | Carga usuarios, productos y órdenes de demostración mediante las APIs; [credenciales y repetición](environments/development/README.md) |
+| `npm run seed:test` | Carga los mismos ejemplos en el entorno de integración conservado con `--keep` |
+| `npm run prod:setup -- --domain inventario.example.com` | Prepara configuración y secretos de producción sin sobrescribir archivos existentes |
+| `npm run prod:up` | Construye y levanta toda la plataforma con HTTPS y el administrador inicial |
+| `npm run prod:down` | Detiene producción conservando los volúmenes |
+| `npm run test:production` | Verifica el Compose de producción en un proyecto desechable con HTTPS local |
 
 `Ctrl+C` detiene conjuntamente Gateway, Auth, Inventory, Purchases, consumidores y frontends. La
 infraestructura iniciada en segundo plano permanece activa hasta ejecutar
@@ -70,6 +76,11 @@ infraestructura iniciada en segundo plano permanece activa hasta ejecutar
 Las dependencias de npm exigen Node 24 (`engine-strict`). En la primera ejecución,
 Auth no tiene usuarios: crea el primer administrador con el
 [bootstrap](apps/backend/auth-service/README.md#primer-administrador-bootstrap).
+Para un entorno con datos de ejemplo, `npm run seed:dev` realiza ese bootstrap
+si aún no existe un ADMIN. Los Compose están organizados en
+[`environments/`](environments/README.md). El [entorno de producción](environments/production/README.md)
+levanta todos los componentes en Docker e inicializa únicamente el administrador,
+con una contraseña aleatoria privada suministrada como secreto.
 
 Cuando los healthchecks responden, el supervisor muestra una tabla con el estado,
 puerto y enlaces de cada backend. Swagger está disponible en desarrollo en:
@@ -115,4 +126,11 @@ npm run test:e2e -- --runInBand
 npm run audit:production
 ```
 
-GitHub Actions valida actualmente cada backend, el frontend, sus imágenes y la infraestructura, incluida publicación/consumo tras recrear Kafka. Playwright recorre login, RBAC y producto→orden→snapshot→cancelación con contratos HTTP simulados; Auth e Inventory ya están implementados, pero esos recorridos aún no constituyen una prueba integral contra servicios reales. En el futuro, [Jenkins conectado con GitHub](docs/infrastructure/jenkins-github.md) realizará integración completa, publicación de imágenes y despliegues sin sustituir los checks rápidos de pull requests. No se considera validada la plataforma completa hasta que los dominios pendientes funcionen con sus bases y Kafka reales.
+Los workflows de GitHub Actions validan cada backend, los tres frontends, sus
+imágenes y la infraestructura. Las pruebas aisladas con contratos simulados se
+complementan con la suite global contra servicios reales y con la sonda del
+Compose de producción. Los resultados locales quedan en `.integration-artifacts/`
+y `.production-artifacts/`; una ejecución remota se acepta por sus propios
+artefactos. [Jenkins conectado con GitHub](docs/infrastructure/jenkins-github.md),
+publicación inmutable, staging y operación de producción mantienen sus requisitos
+independientes de estas verificaciones locales.

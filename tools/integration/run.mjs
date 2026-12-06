@@ -247,6 +247,8 @@ try {
       "BOOTSTRAP_ADMIN_EMAIL=integration-admin@example.com",
       "-e",
       "BOOTSTRAP_ADMIN_DISPLAY_NAME=Integration Admin",
+      "-e",
+      "OUTBOX_PUBLISHER_ENABLED=false",
       "auth",
       "node",
       "dist/cli/bootstrap-admin.js",
@@ -583,6 +585,17 @@ try {
   passed(
     "Contraseña central revoca todas las familias y exige las nuevas credenciales",
   );
+  const { verifyDevelopmentSeeds } = await import("./seeds.mjs");
+  await verifyDevelopmentSeeds({
+    base,
+    http,
+    authSql,
+    inventorySql,
+    purchasesSql,
+    eventually,
+    admin,
+    passed,
+  });
   console.log(
     `Integración completada: ${checks.length} verificaciones reales.`,
   );

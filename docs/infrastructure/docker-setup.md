@@ -4,6 +4,12 @@ El archivo versionado `environments/development/compose.yml` levanta las bases y
 
 ## Requisitos Previos
 
+La organización completa está en [`environments/`](../../environments/README.md).
+El [Compose de producción](../../environments/production/README.md) levanta todos
+los servicios con persistencia, secretos, HTTPS y bootstrap del administrador;
+no carga datos demo. Los [seeds locales](../../environments/development/README.md)
+se ejecutan explícitamente mediante `npm run seed:dev` o `npm run seed:test`.
+
 - [Docker](https://docs.docker.com/get-docker/) instalado.
 - [Docker Compose](https://docs.docker.com/compose/install/) instalado.
 

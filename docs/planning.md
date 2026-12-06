@@ -4,7 +4,7 @@
 
 Integración de tres stacks con bases propias, autenticación centralizada, autorización local, Gateway HTTP y proyecciones Kafka. Compras registra órdenes de proveedor con líneas y datos históricos; el MVP no incluye recepción, reservas, pagos ni movimientos automáticos de stock derivados de órdenes. Inventario administra catálogo y correcciones explícitas de existencias. Una ampliación a recepción exige un nuevo contrato de eventos e idempotencia antes de implementarla.
 
-Actualmente están implementados Gateway, entorno local, Nginx edge, los tres frontends y los dominios de Auth, Inventory y Purchases con su persistencia, eventos, proyecciones y pruebas. Las mejoras E1–E7 están integradas. La parte funcional del hito 6 cuenta con una suite global de doce verificaciones reales; entrega con Jenkins y operación de producción conservan los pendientes indicados abajo. No asignar porcentajes de avance ni fechas sin estimaciones del equipo. Esta secuencia ordena dependencias; cada etapa se acepta por evidencia, no solo por existir sus carpetas.
+Actualmente están implementados Gateway, entorno local, Nginx edge, los tres frontends y los dominios de Auth, Inventory y Purchases con su persistencia, eventos, proyecciones y pruebas. Las mejoras E1–E7 están integradas. La parte funcional del hito 6 cuenta con una suite global de trece verificaciones reales, incluida la repetición de seeds; entrega con Jenkins y operación de producción conservan los pendientes indicados abajo. No asignar porcentajes de avance ni fechas sin estimaciones del equipo. Esta secuencia ordena dependencias; cada etapa se acepta por evidencia, no solo por existir sus carpetas.
 
 | Hito | Entregables | Depende de | Aceptación |
 | --- | --- | --- | --- |
@@ -39,9 +39,9 @@ reconstrucción tras eliminar el historial anterior al watermark. El resultado
 auditable queda en `.integration-artifacts/result.json`, junto con logs y
 capturas; el workflow `Real platform integration` conserva estas evidencias.
 
-La aceptación funcional local pasó las doce verificaciones de la suite,
-incluidos los nueve casos obligatorios, la navegación real de las tres apps y
-el cambio de contraseña con cierre propagado. El archivo de resultado registra
+La suite exige trece verificaciones: los nueve casos obligatorios, la navegación
+real de las tres apps, el cambio de contraseña con cierre propagado y la creación
+y repetición de seeds sin duplicados ni restablecer existencias. El archivo de resultado registra
 la fecha y los casos de cada ejecución; la ejecución remota de CI se evalúa por
 sus propios artefactos.
 
@@ -56,6 +56,15 @@ El hito 6 conserva pendientes de entrega y operación: Jenkins conectado a GitHu
 publicación inmutable, despliegue a staging y los requisitos de producción de la
 sección siguiente. Una ejecución funcional local o un workflow versionado no
 certifican estos puntos ni prueban que el CI remoto haya pasado.
+
+El [Compose de producción](../environments/production/README.md) ya reúne toda
+la plataforma en un servidor, con redes internas, secretos montados como
+archivos, HTTPS en Nginx, cuotas por cliente, volúmenes persistentes y bootstrap
+idempotente del primer ADMIN. `npm run test:production` lo verifica en un
+proyecto desechable. Los [seeds](../environments/development/README.md) son
+exclusivos de desarrollo/pruebas y no se ejecutan al desplegar producción.
+La operación real sigue requiriendo dominio y certificados válidos, renovación,
+backups restaurables, alertas y los demás criterios de la sección siguiente.
 
 ## Operación antes de exponer el sistema
 

@@ -14,7 +14,7 @@ NestJS 11 sobre Node 24, proxy HTTP con `http-proxy-middleware`. Reenvía stream
 | `/docs` | UI del Gateway | Habilitada exclusivamente en desarrollo |
 | `GET /health/live`, `GET /health/ready` | Gateway | Públicos; readiness del Gateway, sin sondeo de dominios |
 
-Los tokens cumplen el [contrato de access tokens y sesiones](../../standards/jwt-and-sessions.md), incluido `role` singular. Las identidades entrantes se eliminan, se derivan de claims validados y se reenvían como contexto; el destino vuelve a verificar JWT. No se confía en headers Forwarded ni se habilita `trust proxy`. No hay `/register` anónimo ni alias sin `/api`.
+Los tokens cumplen el [contrato de access tokens y sesiones](../../standards/jwt-and-sessions.md), incluido `role` singular. Las identidades entrantes se eliminan, se derivan de claims validados y se reenvían como contexto; el destino vuelve a verificar JWT. `trust proxy` está deshabilitado por defecto. `TRUSTED_PROXY_IPS` permite autorizar únicamente las IPs literales de Nginx para resolver la IP del cliente y sus cuotas; los headers Forwarded se retiran antes de reenviar al dominio. No hay `/register` anónimo ni alias sin `/api`.
 
 El Gateway permite explícitamente los `POST` exactos de login, refresh y logout sin exigir un access token. Sólo login es verdaderamente anónimo: refresh y logout se autentican mediante la cookie opaca y double-submit CSRF que valida Auth. El Gateway no interpreta el refresh token, conserva cookies en ambos sentidos y habilita credenciales CORS sólo para orígenes explícitos. Inventory y Purchases nunca reciben esa credencial.
 
