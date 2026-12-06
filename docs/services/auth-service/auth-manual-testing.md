@@ -189,7 +189,7 @@ $tAgente = Login 'agente@techdistribution.com' 'Agente-Seguro-2026' 'PURCHASES'
 | Sin token | `Api GET '/users'` | 401 `AUTHENTICATION_REQUIRED` |
 | Token alterado | `Api GET '/users' $null ($admin + 'x')` | 401 `INVALID_TOKEN` |
 | Rol no ADMIN | `Api GET '/users' $null $tGestor` | 403 `FORBIDDEN` |
-| Otro rol no ADMIN | `Api GET '/systems' $null $tAgente` | 403 `FORBIDDEN` |
+| Otro rol no ADMIN | `Api GET '/users' $null $tAgente` | 403 `FORBIDDEN` |
 | ADMIN de PURCHASES | `Api GET '/users' $null (Login 'admin@techdistribution.com' 'Admin-Seguro-2026' 'PURCHASES')` | 200 |
 
 ## 8. Desactivación y último administrador
@@ -224,26 +224,36 @@ Api PUT "/users/$me" @{ expectedVersion = $v; active = $false } $admin   # 409 L
 
 Quitarle todas las asignaciones ADMIN (`assignments = @()`) también responde 409.
 
-## 9. Expiración del token
+## 9. Perfil, contraseña y expiración
 
-Baja el TTL de INVENTORY a 60 segundos:
-
-```powershell
-$inv = (Api GET '/systems' $null $admin).data | Where-Object code -eq 'INVENTORY'
-Api PUT '/systems/INVENTORY' @{ expectedVersion = $inv.version; accessTokenTtlSeconds = 60 } $admin
-$corto = Login 'admin@techdistribution.com' 'Admin-Seguro-2026' 'INVENTORY'
-$c = Claims $corto; $c.exp - $c.iat         # 60
-Start-Sleep 65
-Api GET '/users' $null $corto                # 401 INVALID_TOKEN
-```
-
-Si lo intentas con `accessTokenTtlSeconds = 901` o `0`, responde 400. Al terminar, restaura el valor (usa un token nuevo, porque `$admin` puede haber vencido):
+Un usuario operativo puede consultar su propio perfil sin ser ADMIN:
 
 ```powershell
-$admin = Login 'admin@techdistribution.com' 'Admin-Seguro-2026' 'INVENTORY'
-$inv = (Api GET '/systems' $null $admin).data | Where-Object code -eq 'INVENTORY'
-Api PUT '/systems/INVENTORY' @{ expectedVersion = $inv.version; accessTokenTtlSeconds = 900 } $admin
+Api GET '/me' $null $tAgente
 ```
+
+La respuesta incluye únicamente id, email, nombre y asignaciones. El cambio de
+contraseña se hace en `PUT /me/password`, con `currentPassword` y `newPassword`.
+Una contraseña actual incorrecta responde 400 con detalle
+`currentPassword / INVALID_CURRENT_PASSWORD`. Al guardar, todas las familias de
+sesión del usuario quedan revocadas y se limpian las cookies. La prueba de la
+interfaz está en la [suite global](../../integration/README.md).
+
+El TTL se obtiene de la configuración de sistemas de Auth y queda limitado por
+`JWT_MAX_TTL_SECONDS`; no existen endpoints públicos `GET/PUT /systems`.
+Los claims `exp - iat` deben coincidir con `expiresIn` de la respuesta de login.
+Para comprobar el rechazo tras vencer el token:
+
+```powershell
+$c = Claims $tAgente
+$restante = $c.exp - [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
+Start-Sleep ([Math]::Max(0, $restante) + 2)
+Api GET '/me' $null $tAgente  # 401 INVALID_TOKEN
+```
+
+Los tests automatizados también verifican expiración sin exigir una espera
+manual de hasta quince minutos. Un cambio de contraseña revoca la renovación;
+los access tokens existentes conservan su vigencia corta hasta `exp`.
 
 ## 10. Outbox, auditoría y secretos
 

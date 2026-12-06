@@ -70,14 +70,14 @@ Las rutas de UI son relativas a `/compras/`.
 | Enviar y cancelar | Acciones del detalle | `POST .../submit`, `POST .../cancel` con `Idempotency-Key` y `expectedVersion` | Implementado |
 | Perfil y salida | Menú del encabezado | `GET /api/auth/me` (P2, [E2](../new-endpoints.md#e2-get-apiauthme)), `POST /api/auth/logout` | Implementado; incluye cambio de contraseña central (E7) |
 
-## Por qué E1 bloquea esta app
+## Catálogo propio para el agente
 
-El formulario actual de órdenes busca productos con el selector del módulo de
-Inventario, que consulta `GET /api/inventory/products` con el token `INVENTORY`.
-Un `PURCHASES_AGENT` no tiene ese token y hoy ve un campo donde debe escribir el
-UUID del producto. La app de Compras nunca usa el token `INVENTORY`: busca en el
-catálogo que Purchases ya mantiene en su proyección, mediante E1. Sin E1, la app
-no puede armar órdenes de forma usable.
+E1 resolvió el bloqueo del selector anterior de la consola, que necesitaba un
+token de Inventario. La app independiente consulta exclusivamente
+`GET /api/purchases/products` con el token PURCHASES y usa el catálogo proyectado
+en Compras. El proveedor ofrece sugerencias de nombres usados (E6), sin crear una
+entidad de proveedores nueva. Los filtros de fecha convierten días locales a
+instantes con zona y un límite final exclusivo (E5).
 
 ## Reglas de negocio que la app respeta
 

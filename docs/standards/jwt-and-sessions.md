@@ -222,7 +222,13 @@ se entrega solo mediante `Set-Cookie`.
 
 ### Rotación, concurrencia y reutilización
 
-Cada refresh es de un solo uso. En una transacción con bloqueo de la sesión, Auth:
+Cada refresh es de un solo uso. En una transacción, Auth bloquea primero el
+usuario para lectura y después la sesión para escritura. El cambio de contraseña
+bloquea el usuario para escritura antes de revocar sus familias; así también
+revoca cualquier sucesor insertado por una renovación concurrente. El login
+compara de nuevo el hash verificado bajo el bloqueo del usuario antes de crear
+la familia, para rechazar credenciales anteriores cuyo cálculo terminó durante
+un cambio de contraseña. En la rotación, Auth:
 
 1. verifica cookie, CSRF, hash, expiración y ausencia de revocación;
 2. comprueba que el usuario siga activo y conserve asignación al sistema;
@@ -253,6 +259,17 @@ revela cuál comprobación falló. Un fallo CSRF devuelve 403
   de auditoría; nunca elimina antes la evidencia mínima necesaria para detectar
   reutilización dentro de la vigencia de la familia. Auth la ejecuta cada hora y
   borra las familias cuya expiración absoluta venció hace más de 24 horas.
+
+### Cuenta central
+
+`GET /api/auth/me` y `PUT /api/auth/me/password` aceptan un access token de
+cualquier sistema y rol, con usuario activo y asignación vigente comprobados en
+Auth. El perfil excluye datos internos. Cambiar la contraseña exige la actual,
+revoca todas las familias bajo el bloqueo del usuario y registra auditoría sin
+credenciales. El Gateway limita esta escritura a 10 intentos por minuto por IP.
+Las tres interfaces borran sus tokens en memoria y propagan el cierre por
+`BroadcastChannel`; otro dispositivo pierde la capacidad de renovar, y sus
+access tokens conservan la ventana máxima de 900 segundos.
 
 ## Respuestas de autenticación
 

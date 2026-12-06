@@ -1,11 +1,12 @@
 # Endpoints nuevos para las apps de Inventario y Compras
 
-Estado: **en implementación**. E1 y E3 están implementados. E2 y E4 a E7
-continúan planificados como mejoras opcionales del MVP.
+Estado: **E1 a E7 implementados**. Las mejoras opcionales están conectadas a las
+aplicaciones operativas. Perfil y contraseña también están disponibles en la
+consola. La integración real se verifica con la [suite global](../integration/README.md).
 
 Este documento acompaña al [plan de tres frontends](README.md). Lista solo lo que
-las apps nuevas necesitan y el backend todavía no ofrece; todo lo demás ya existe
-y está en los contratos de [Auth](../services/auth-service/auth-service.md),
+las apps independientes añadieron al backend; los contratos base están documentados
+en [Auth](../services/auth-service/auth-service.md),
 [Inventory](../services/inventory-service/inventory-service.md) y
 [Purchases](../services/purchases-service/purchases-service.md).
 
@@ -14,12 +15,12 @@ y está en los contratos de [Auth](../services/auth-service/auth-service.md),
 | Id | Prioridad | Servicio | Endpoint | Para qué | Cambios fuera del servicio |
 | --- | --- | --- | --- | --- | --- |
 | E1 — IMPLEMENTADO | P1 | Purchases | `GET /api/purchases/products` | Buscar productos al armar una orden sin token de Inventario | Ninguno |
-| E2 | P2 | Auth | `GET /api/auth/me` | Nombre visible y asignaciones del usuario en sesión | Ninguno |
+| E2 — IMPLEMENTADO | P2 | Auth | `GET /api/auth/me` | Nombre visible y asignaciones del usuario en sesión | Ninguno |
 | E3 — IMPLEMENTADO | P1 | Inventory | `GET /api/inventory/products/{id}/stock-adjustments` | Historial paginado con motivo, actor y trazabilidad | Ninguno |
-| E4 | P2 | Inventory | Filtros `stockAtMost`, `sku` y `sort` en `GET /api/inventory/products` | Lista completa por reabastecer y búsqueda exacta por SKU | Ninguno |
-| E5 | P2 | Purchases | Filtros `search`, `createdFrom` y `createdTo` en `GET /api/purchases/orders` | Encontrar órdenes por proveedor y fecha | Ninguno |
-| E6 | P3 | Purchases | `GET /api/purchases/suppliers` | Autocompletar el proveedor con nombres ya usados | Ninguno |
-| E7 | P3 | Auth | `PUT /api/auth/me/password` | Que cada usuario cambie su contraseña | Límite de intentos en el Gateway |
+| E4 — IMPLEMENTADO | P2 | Inventory | Filtros `stockAtMost`, `sku` y `sort` en `GET /api/inventory/products` | Lista completa por reabastecer y búsqueda exacta por SKU | Ninguno |
+| E5 — IMPLEMENTADO | P2 | Purchases | Filtros `search`, `createdFrom` y `createdTo` en `GET /api/purchases/orders` | Encontrar órdenes por proveedor y fecha | Ninguno |
+| E6 — IMPLEMENTADO | P3 | Purchases | `GET /api/purchases/suppliers` | Autocompletar el proveedor con nombres ya usados | Ninguno |
+| E7 — IMPLEMENTADO | P3 | Auth | `PUT /api/auth/me/password` | Que cada usuario cambie su contraseña | Límite de intentos en el Gateway |
 
 - **P1:** sin él la app no cumple su función principal.
 - **P2:** mejora clara de uso; la app puede salir sin él.
@@ -50,12 +51,13 @@ E5 pueden pedir índices nuevos si los volúmenes crecen.
 Estado: **implementado** en `purchases-service`, incluido en OpenAPI y cubierto
 por pruebas de autorización, consulta, paginación y validación.
 
-**Problema.** El formulario de órdenes usa el selector de productos de Inventario
+**Problema resuelto.** El formulario original de la consola usa el selector de productos de Inventario
 ([ProductSearchableSelect.tsx](../../apps/frontend/admin-console/src/app/modules/inventory/products/components/ProductSearchableSelect.tsx)),
 que consulta `GET /api/inventory/products` con el token `INVENTORY`. Un
 `PURCHASES_AGENT` no tiene ese token, así que el selector se reemplaza por un
-campo donde se escribe el UUID del producto. Purchases ya guarda el catálogo en
-`product_projections`; solo falta exponerlo.
+campo donde se escribe el UUID del producto. La app independiente consulta el
+catálogo de `product_projections` mediante este endpoint y solo necesita su token
+de Compras.
 
 **Acceso.** `PURCHASES_AGENT` y `ADMIN`, token `PURCHASES`.
 
@@ -112,12 +114,12 @@ consulta usa `ProductProjection`. Para catálogos grandes conviene un índice
 403; `search` encuentra por SKU y por nombre; `active=false` lista inactivos;
 parámetros inválidos dan 400; paginación con las fórmulas del estándar.
 
-**Beneficio inmediato.** La consola puede usar E1 en el formulario de órdenes en
-cuanto exista, aunque las apps nuevas aún no estén listas.
+**Uso actual.** La app independiente de Compras utiliza E1 en el selector de
+productos de las órdenes.
 
 ### E5. Filtros en `GET /api/purchases/orders`
 
-Hoy el listado filtra por `status` y `requesterId`. Se agregan:
+El listado conserva `status` y `requesterId` y agrega:
 
 | Parámetro | Regla |
 | --- | --- |
@@ -219,7 +221,7 @@ inexistente da 404; un token `PURCHASES` recibe 403; paginación correcta.
 
 ### E4. Filtros en `GET /api/inventory/products`
 
-Hoy el listado acepta `page`, `limit`, `search` y `active`, ordenado por nombre.
+El listado conserva `page`, `limit`, `search` y `active`, con orden por nombre por defecto.
 Las estadísticas solo devuelven los 5 productos activos con menos stock. Se
 agregan:
 
@@ -270,14 +272,13 @@ en "`/api/auth/*` restante" del Gateway, que ya exige un JWT válido.
 - La ruta es `/api/auth/me` y no `/api/auth/users/me`, para no chocar con
   `GET /api/auth/users/{id}` ni con sus permisos `ADMIN`.
 
-**Implementación.** Controlador nuevo en `auth-service/src` que reutiliza el
+**Implementación.** `AccountController` y `AccountGuard` en `auth-service/src/auth` reutilizan el
 servicio de usuarios para leer el perfil del `sub` del token.
 
 ### E7. `PUT /api/auth/me/password`
 
-**Para qué.** Hoy solo un `ADMIN` puede cambiar contraseñas, con
-`PUT /api/auth/users/{id}`. Con apps separadas para usuarios operativos conviene
-que cada uno cambie la suya.
+**Para qué.** La administración permite restablecer contraseñas de otros usuarios mediante
+`PUT /api/auth/users/{id}`. El endpoint de cuenta permite que cada usuario cambie la suya, incluido el administrador.
 
 **Acceso.** Cualquier access token válido. Usa el token, no la cookie, así que no
 requiere CSRF.
@@ -295,9 +296,14 @@ política de contraseña que al crear usuarios.
 - La respuesta es 200 con `data: null`. El cliente cierra la sesión en las tres
   apps (con el `BroadcastChannel` del plan) y pide iniciar sesión de nuevo.
 
-**Cambio en el Gateway.** Límite de intentos por IP igual al de login (10 por
+**Cambio en el Gateway.** Límite independiente de intentos por IP igual al de login (10 por
 minuto) para esta ruta exacta, para que `currentPassword` no se pueda adivinar
 por fuerza bruta.
+
+Los access tokens ya emitidos conservan su vigencia hasta `exp` (máximo
+`JWT_MAX_TTL_SECONDS`); la revocación inmediata afecta a las familias renovables.
+Las tres interfaces borran sus tokens en memoria y notifican el cierre mediante
+`BroadcastChannel` al guardar el cambio de contraseña.
 
 ## Fuera de esta propuesta
 

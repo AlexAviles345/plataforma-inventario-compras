@@ -4,7 +4,7 @@
 
 Integración de tres stacks con bases propias, autenticación centralizada, autorización local, Gateway HTTP y proyecciones Kafka. Compras registra órdenes de proveedor con líneas y datos históricos; el MVP no incluye recepción, reservas, pagos ni movimientos automáticos de stock derivados de órdenes. Inventario administra catálogo y correcciones explícitas de existencias. Una ampliación a recepción exige un nuevo contrato de eventos e idempotencia antes de implementarla.
 
-Actualmente están implementados Gateway, entorno local, Nginx edge, frontend web y los dominios de Auth, Inventory y Purchases con su persistencia, eventos, proyecciones y pruebas. Siguen pendientes los puntos de producción de la última sección. No asignar porcentajes de avance ni fechas sin estimaciones del equipo. Esta secuencia ordena dependencias; cada etapa se acepta por evidencia, no solo por existir sus carpetas.
+Actualmente están implementados Gateway, entorno local, Nginx edge, los tres frontends y los dominios de Auth, Inventory y Purchases con su persistencia, eventos, proyecciones y pruebas. Las mejoras E1–E7 están integradas. La parte funcional del hito 6 cuenta con una suite global de doce verificaciones reales; entrega con Jenkins y operación de producción conservan los pendientes indicados abajo. No asignar porcentajes de avance ni fechas sin estimaciones del equipo. Esta secuencia ordena dependencias; cada etapa se acepta por evidencia, no solo por existir sus carpetas.
 
 | Hito | Entregables | Depende de | Aceptación |
 | --- | --- | --- | --- |
@@ -28,6 +28,34 @@ Cada servicio incluye README ejecutable, archivo de configuración de ejemplo, m
 7. Eventos inválidos terminan en DLQ sin pérdida; proyección pendiente tiene respuesta recuperable, no un falso 404.
 8. Restaurar una proyección tras vencer retención mediante snapshot consistente y watermark; comparar versiones y datos.
 9. Desactivar usuario/producto: nuevas emisiones/operaciones se rechazan según proyección; documentar ventana máxima del JWT vigente.
+
+### Ejecución y alcance de la aceptación
+
+Los nueve casos se ejecutan mediante `npm run test:integration`, con servicios,
+bases, Kafka, Nginx y los tres frontends reales en un proyecto Docker desechable.
+La [guía de integración global](integration/README.md) describe los requisitos,
+las pruebas de navegador, la inyección del fallo antes del offset y la
+reconstrucción tras eliminar el historial anterior al watermark. El resultado
+auditable queda en `.integration-artifacts/result.json`, junto con logs y
+capturas; el workflow `Real platform integration` conserva estas evidencias.
+
+La aceptación funcional local pasó las doce verificaciones de la suite,
+incluidos los nueve casos obligatorios, la navegación real de las tres apps y
+el cambio de contraseña con cierre propagado. El archivo de resultado registra
+la fecha y los casos de cada ejecución; la ejecución remota de CI se evalúa por
+sus propios artefactos.
+
+Las mejoras [E1–E7](frontends/new-endpoints.md) están implementadas: catálogo e
+historial, filtros de existencias/SKU/orden, proveedor y fechas, sugerencias,
+perfil y contraseña central en las tres interfaces. El cambio de contraseña
+revoca todas las familias de sesión incluso con login o refresh concurrentes;
+los JWT existentes conservan su vigencia máxima de 900 segundos en los servicios
+que los validan localmente.
+
+El hito 6 conserva pendientes de entrega y operación: Jenkins conectado a GitHub,
+publicación inmutable, despliegue a staging y los requisitos de producción de la
+sección siguiente. Una ejecución funcional local o un workflow versionado no
+certifican estos puntos ni prueban que el CI remoto haya pasado.
 
 ## Operación antes de exponer el sistema
 

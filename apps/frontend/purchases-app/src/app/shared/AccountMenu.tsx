@@ -108,7 +108,12 @@ export function AccountMenu() {
             <ul>
               {profile.data.assignments.map((a) => (
                 <li key={a.system}>
-                  {a.system} · {a.role}
+                  {a.system === 'INVENTORY' ? 'Inventario' : 'Compras'} ·{' '}
+                  {a.role === 'ADMIN'
+                    ? 'Administrador'
+                    : a.role === 'INVENTORY_MANAGER'
+                      ? 'Gestor de inventario'
+                      : 'Agente de compras'}
                 </li>
               ))}
             </ul>

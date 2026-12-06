@@ -2,7 +2,8 @@
 
 Estado: **MVP de los tres proyectos implementado**. Consola, Inventario y Compras
 tienen dependencias, lockfile, build, PWA e imagen propios. La sesión compartida
-se comprueba bajo un mismo origen. Los endpoints opcionales siguen planificados.
+se comprueba bajo un mismo origen. Los endpoints E1 a E7 están implementados y
+las mejoras opcionales ya se usan en las interfaces.
 
 La SPA modular existente ya vive en `apps/frontend/admin-console` como proyecto
 independiente y todavía reúne Panel, Administración, Inventario y Compras. Este
@@ -289,4 +290,4 @@ alternativa de captura manual cuando falta ese sistema.
 2. **Consola:** conserva sus módulos y agrega enlaces a las aplicaciones operativas.
 3. **Login:** propio por aplicación, con la sesión compartida y retorno seguro.
 4. **Orden:** se implementó Compras primero e Inventario después.
-5. **Endpoints:** E1 y E3 forman parte del MVP. E2 y E4 a E7 siguen opcionales.
+5. **Endpoints:** E1 a E7 están implementados; las mejoras opcionales ya se usan en las interfaces. La validación con servicios reales se describe en [Integración global](../integration/README.md).

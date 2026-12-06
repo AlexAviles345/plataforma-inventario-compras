@@ -70,7 +70,7 @@ el proyectado sigue siendo válido hasta que venza.
 
 | Método | Ruta | Resultado |
 | --- | --- | --- |
-| GET | `/api/inventory/products?page&limit&search&active` | Catálogo paginado (limit máx. 100), orden por nombre; `400 OUT_OF_RANGE` en `page` si `(page-1)*limit` supera 2 147 483 647 |
+| GET | `/api/inventory/products?page&limit&search&active&stockAtMost&sku&sort` | Catálogo paginado (limit máx. 100), orden por nombre por defecto; `400 OUT_OF_RANGE` en `page` si `(page-1)*limit` supera 2 147 483 647 |
 | GET | `/api/inventory/products/stats` | Totales, activos, inactivos, agotados (activos con 0) y unidades |
 | GET | `/api/inventory/products/{id}` | Detalle |
 | GET | `/api/inventory/products/{id}/stock-adjustments?page&limit` | Historial paginado de existencias, motivo, actor (`null` si no está proyectado) y requestId; fecha/versión descendentes |
@@ -83,6 +83,11 @@ desactiva sin borrar; un PUT sin cambios no incrementa la versión ni emite even
 Las ediciones del mismo producto se serializan con `SELECT ... FOR UPDATE`.
 Cada producto incluye `createdByName` y `updatedByName`, resueltos en una sola
 consulta desde `user_projections`; son `null` si el autor aún no está proyectado.
+
+`stockAtMost` filtra existencias menores o iguales al umbral; `sku` busca una
+coincidencia exacta normalizada. `sort` admite `name`, `stockOnHand`,
+`-stockOnHand`, `updatedAt` y `-updatedAt`, con desempate estable por nombre e id.
+Los parámetros desconocidos o repetidos se rechazan con 400.
 
 Swagger en desarrollo: <http://localhost:8081/docs> y
 `GET /api/inventory/openapi.json` (con su `/swagger-config`; son las únicas rutas de

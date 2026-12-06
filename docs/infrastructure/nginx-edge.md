@@ -125,8 +125,11 @@ npm run dev:edge:down
 ```
 
 Los servicios de datos esenciales no deben quedar detrás de perfiles opcionales.
-El archivo actual `docker-compose.example.yml` sigue dedicado a infraestructura
-local hasta que los dominios tengan persistencia implementada.
+`docker-compose.example.yml` conserva las bases y Kafka de desarrollo;
+`docker-compose.edge.yml` publica las tres interfaces y conecta al Gateway local.
+Los dominios ya tienen persistencia. La [suite global](../integration/README.md)
+usa `docker-compose.integration.yml` para ejecutar también los backends en
+contenedores, con datos desechables y recuperación verificable.
 
 ## Jenkins administrativo
 

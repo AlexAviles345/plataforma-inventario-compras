@@ -158,8 +158,14 @@ Este documento detalla el plan técnico secuencial para implementar el microserv
   - `test/kafka.e2e-spec.ts` contra un broker real, con `KAFKA_E2E=true`: orden, key y partición únicas por usuario; Kafka inalcanzable deja el evento `PENDING` sin intentos y se entrega al volver.
   - CI levanta Kafka del Compose para ejecutarlas. Se verificó además con la imagen Docker: publica el evento del bootstrap y, con Kafka caído, `/health/ready` responde 200.
 
-## Fase 7: Pruebas de aceptación, CI y documentación final
+## Fase 7: Pruebas de aceptación, CI y documentación final — [COMPLETADA]
 
 - Login por sistema/rol, rechazo cruzado de tokens, expiración, desactivación, bootstrap idempotente, concurrencia, ausencia de secretos en eventos y recuperación del outbox con Kafka caído.
 - Contenedor PostgreSQL en el job `auth` de GitHub Actions.
 - README con instalación, migraciones, bootstrap, variables, ejecución y pruebas.
+
+La ampliación de cuenta central agrega `GET /api/auth/me` y
+`PUT /api/auth/me/password`, con pruebas HTTP de permisos, concurrencia,
+revocación de todas las familias y auditoría sin credenciales. La
+[integración global](../../integration/README.md) comprueba su uso con los demás
+servicios y las tres interfaces reales.

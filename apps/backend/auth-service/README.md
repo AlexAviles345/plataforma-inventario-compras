@@ -130,6 +130,8 @@ Rutas de negocio bajo `/api/auth`:
 | `POST /login`             | Público | 200 token; 401 `INVALID_CREDENTIALS`                                        |
 | `POST /refresh`           | Cookie + CSRF | Rota la sesión; 401 `INVALID_REFRESH_TOKEN` o 403 `CSRF_VALIDATION_FAILED` |
 | `POST /logout`            | Cookie + CSRF | Revoca y limpia cookies; idempotente                                        |
+| `GET /me` | JWT y asignación vigente | Perfil propio con nombre y asignaciones; sin datos internos |
+| `PUT /me/password` | JWT y contraseña actual | Cambia la contraseña central y revoca todas las familias; 200 con `data: null` |
 | `POST /users`             | ADMIN   | 201 + `Location`; 409 `EMAIL_ALREADY_EXISTS`                                |
 | `GET /users?page=&limit=` | ADMIN   | Lista paginada ordenada por email (`limit` ≤ 100)                           |
 | `GET /users/stats`        | ADMIN   | Estadísticas agregadas de usuarios activos, inactivos y asignaciones        |

@@ -379,7 +379,7 @@ Las operaciones de catálogo, alta y actualización pueden validarse extremo a e
 
 ### Fase 6: Pruebas Automatizadas (Vitest + MSW + Playwright), Dockerización e Integración con Nginx Edge — COMPLETADA
 
-**Estado:** completada el 17 de noviembre de 2026. Las pruebas de contratos usan MSW y rutas Playwright simuladas para aislar el frontend. Auth ya está implementado e Inventory permanece pendiente; estos dobles no sustituyen la integración con servicios reales.
+**Estado:** completada el 17 de noviembre de 2026. Las pruebas de contratos usan MSW y rutas Playwright simuladas para aislar el frontend. Auth e Inventory están implementados. Los dobles se conservan para aislar las pruebas del frontend; la [suite global](../../integration/README.md) valida los servicios reales.
 
 **Objetivo:** Asegurar la calidad del frontend en CI/CD, empaquetarlo en Docker y validar el recorrido completo a través de Nginx y el API Gateway.
 
