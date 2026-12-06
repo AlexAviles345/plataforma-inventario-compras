@@ -431,6 +431,26 @@ describe('Gateway HTTP integration', () => {
     });
   });
 
+  it('limits password changes independently to ten PUT requests per minute', async () => {
+    for (let attempt = 0; attempt < 10; attempt++) {
+      await request(server)
+        .put('/api/auth/me/password')
+        .auth(token(), { type: 'bearer' })
+        .send('{}')
+        .expect(200);
+    }
+    const response = await request(server)
+      .put('/api/auth/me/password')
+      .auth(token(), { type: 'bearer' })
+      .send('{}')
+      .expect(429);
+    expect(response.headers['retry-after']).toBeDefined();
+    await request(server)
+      .get('/api/auth/me')
+      .auth(token(), { type: 'bearer' })
+      .expect(200);
+  });
+
   it('allows only configured browser origins', async () => {
     const allowed = await request(server)
       .get('/health/live')

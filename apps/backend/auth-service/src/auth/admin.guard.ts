@@ -97,14 +97,16 @@ export class AdminGuard implements CanActivate {
   }
 }
 
-/** Inyecta el `Principal` establecido por `AdminGuard`. */
+/** Inyecta el `Principal` establecido por AdminGuard o AccountGuard. */
 export const CurrentPrincipal = createParamDecorator(
   (_data: unknown, context: ExecutionContext): Principal => {
     const { principal } = context
       .switchToHttp()
       .getRequest<AuthenticatedRequest>();
     if (!principal)
-      throw new Error('CurrentPrincipal requiere AdminGuard en la ruta');
+      throw new Error(
+        'CurrentPrincipal requiere un guard de autenticación en la ruta',
+      );
     return principal;
   },
 );

@@ -30,14 +30,19 @@ export function normalizeSessionPath(url: string): string {
     .replace(/\/+$/, '');
 }
 
-function sessionRateLimit(path: string, limit: number, message: string) {
+function sessionRateLimit(
+  path: string,
+  limit: number,
+  message: string,
+  method = 'POST',
+) {
   return rateLimit({
     windowMs: 60000,
     limit,
     standardHeaders: 'draft-8',
     legacyHeaders: false,
     skip: (request) =>
-      request.method !== 'POST' ||
+      request.method !== method ||
       normalizeSessionPath(request.originalUrl) !== path,
     handler: (_request, response) =>
       sendGatewayError(response, 429, 'RATE_LIMITED', message),
@@ -77,6 +82,14 @@ export async function createGateway(): Promise<NestExpressApplication> {
       '/api/auth/refresh',
       30,
       'Demasiados intentos de renovación',
+    ),
+  );
+  app.use(
+    sessionRateLimit(
+      '/api/auth/me/password',
+      10,
+      'Demasiados intentos de cambio de contraseña',
+      'PUT',
     ),
   );
   if (config.getOrThrow<boolean>('DOCS_ENABLED')) {

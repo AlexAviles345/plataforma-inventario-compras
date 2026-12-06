@@ -23,6 +23,8 @@ Login recibe `{email,password}` (y `system` opcional para clientes que requieran
 | `POST /api/auth/login` | Público | `{email, password}` (y `system` opcional) → `accessToken`, `tokenType`, `expiresIn` y `tokens[]` |
 | `POST /api/auth/refresh` | Cookie + CSRF | Rotación de un solo uso → nuevo `accessToken`, `tokens[]` vigentes y cookies |
 | `POST /api/auth/logout` | Cookie + CSRF | Revoca la familia y limpia cookies; idempotente |
+| `GET /api/auth/me` | Usuario autenticado, cualquier sistema/rol | Perfil actual (`id`, `email`, `displayName`, `assignments`), sin campos internos; usuario inactivo o asignación revocada: 401; `Cache-Control: no-store` |
+| `PUT /api/auth/me/password` | Usuario autenticado, cualquier sistema/rol | `{currentPassword,newPassword}`; política de 8–128 caracteres y rechazo de contraseñas comunes; revoca todas las familias, limpia cookies, audita sin credenciales y devuelve `data: null` |
 | `POST /api/auth/users` | ADMIN | Crear usuario/asignaciones; 201; email duplicado 409 |
 | `GET /api/auth/users` | ADMIN | Listado paginado de usuarios con sus asignaciones, sin hash de contraseña |
 | `GET /api/auth/users/stats` | ADMIN | Estadísticas agregadas de usuarios (`totalUsers`, `activeUsers`, `inactiveUsers`, `inventoryUsers`, `purchasesUsers`, `adminUsers`) |

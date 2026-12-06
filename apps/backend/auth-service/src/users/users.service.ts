@@ -214,6 +214,58 @@ export class UsersService {
     return view;
   }
 
+  async changeOwnPassword(
+    id: string,
+    currentPassword: string,
+    newPassword: string,
+  ): Promise<void> {
+    throwIfInvalid(passwordViolations(newPassword, 'newPassword'));
+    const passwordHash = await this.hasher.hash(newPassword);
+    await this.dataSource.transaction(async (manager) => {
+      // El hash se lee bajo el mismo bloqueo que la escritura: dos cambios
+      // concurrentes no pueden aceptar ambos la contraseña anterior.
+      const user = await manager
+        .createQueryBuilder(UserEntity, 'user')
+        .addSelect('user.passwordHash')
+        .where('user.id = :id', { id })
+        .setLock('pessimistic_write')
+        .getOne();
+      if (!user?.active)
+        throw new AuthDomainError(
+          401,
+          ErrorCode.INVALID_TOKEN,
+          'Token inválido o expirado',
+        );
+      if (!(await this.hasher.verify(user.passwordHash, currentPassword)))
+        throwIfInvalid([
+          {
+            field: 'currentPassword',
+            code: 'INVALID_CURRENT_PASSWORD',
+            message: 'La contraseña actual es incorrecta',
+          },
+        ]);
+      await manager.update(
+        UserEntity,
+        { id },
+        {
+          passwordHash,
+          version: () => 'version + 1',
+          updatedAt: () => 'now()',
+        },
+      );
+      await this.revokeRefreshSessions(manager, id);
+      await recordAudit(manager, {
+        actorUserId: id,
+        action: AuditAction.USER_UPDATED,
+        targetType: 'USER',
+        targetKey: id,
+        targetVersion: user.version + 1,
+        requestId: currentRequestId() ?? randomUUID(),
+        details: { changes: ['password'], selfService: true },
+      });
+    });
+  }
+
   async getStats(): Promise<UserStatsView> {
     const [row] = await this.dataSource.query<
       {

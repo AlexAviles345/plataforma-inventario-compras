@@ -4,6 +4,8 @@ import { UsersModule } from '../users/users.module';
 import { AdminGuard } from './admin.guard';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
+import { AccountController } from './account.controller';
+import { AccountGuard } from './account.guard';
 import { RefreshSessionPurger } from './refresh-session-purger';
 import { RefreshSessionService } from './refresh-session.service';
 import { TokenService } from './token.service';
@@ -14,13 +16,14 @@ import { TokenService } from './token.service';
  */
 @Module({
   imports: [JwtModule.register({}), UsersModule],
-  controllers: [AuthController],
+  controllers: [AuthController, AccountController],
   providers: [
     AuthService,
     TokenService,
     RefreshSessionService,
     RefreshSessionPurger,
     AdminGuard,
+    AccountGuard,
   ],
   exports: [TokenService, AdminGuard],
 })
