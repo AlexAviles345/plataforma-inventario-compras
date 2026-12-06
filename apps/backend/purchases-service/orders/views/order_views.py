@@ -84,6 +84,21 @@ class PurchaseOrderViewSet(viewsets.ViewSet):
         summary="Listar órdenes de compra paginadas",
         parameters=[
             OpenApiParameter(
+                "search",
+                OpenApiTypes.STR,
+                description="Texto contenido en el proveedor; máximo 200 caracteres.",
+            ),
+            OpenApiParameter(
+                "createdFrom",
+                OpenApiTypes.DATETIME,
+                description="Desde este instante con zona, inclusivo.",
+            ),
+            OpenApiParameter(
+                "createdTo",
+                OpenApiTypes.DATETIME,
+                description="Hasta este instante con zona, exclusivo.",
+            ),
+            OpenApiParameter(
                 name="page",
                 type=OpenApiTypes.INT,
                 location=OpenApiParameter.QUERY,

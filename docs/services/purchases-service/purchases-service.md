@@ -31,7 +31,8 @@ Verificar JWT completo de PURCHASES y RBAC. Usuario conocido inactivo: 403. Toke
 | Endpoint | Comportamiento |
 | --- | --- |
 | `GET /api/purchases/products` | Catálogo local proyectado desde Inventory, paginado y ordenado por nombre/SKU/id; busca por `search`, filtra por `active` (por defecto `true`) y está disponible para `PURCHASES_AGENT` y `ADMIN` con token `PURCHASES` |
-| `GET /api/purchases/orders` | Listado paginado; agente solo sus órdenes |
+| `GET /api/purchases/orders` | Listado paginado; agente solo sus órdenes; filtros `status`, `requesterId`, `search` por proveedor y rango `createdFrom` inclusivo / `createdTo` exclusivo, instantes ISO 8601 con zona |
+| `GET /api/purchases/suppliers` | Nombres usados en las órdenes visibles del usuario, con `orderCount` y `lastUsedAt`; busca por `search` (máximo 200), `limit` 1–20 (por defecto 10); orden de uso descendente; no agrega un catálogo ni tabla de proveedores |
 | `GET /api/purchases/orders/stats` | Estadísticas agregadas (`totalOrders`, `draftOrders`, `submittedOrders`, `cancelledOrders`, `submittedAmount`, `draftAmount`, `currency`, `topSuppliers`); agente acotado a sus propias órdenes y ADMIN global |
 | `POST /api/purchases/orders` | Crear DRAFT con Idempotency-Key; 201 |
 | `GET /api/purchases/orders/{id}` | Detalle con líneas (snapshots históricos y datos actuales de la proyección aparte); agente solo sus órdenes |

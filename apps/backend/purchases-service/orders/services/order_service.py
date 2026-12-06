@@ -49,6 +49,7 @@ from orders.services.idempotency_service import (
     parse_idempotency_key_header,
     save_idempotency_record,
 )
+from orders.services.query_filters import instant, invalid_query, search_text, validate_query
 from projections.models import ProductProjection
 
 
@@ -173,6 +174,10 @@ def list_purchase_orders(
     actor: AuthenticatedActor,
     query_params: Mapping[str, Any],
 ) -> PaginatedOrdersResult:
+    validate_query(
+        query_params,
+        {"page", "limit", "status", "requesterId", "search", "createdFrom", "createdTo"},
+    )
     page, limit = parse_pagination_params(query_params)
     queryset = PurchaseOrder.objects.all()
 
@@ -210,6 +215,17 @@ def list_purchase_orders(
     elif actor.role != "ADMIN":
         queryset = queryset.filter(requester_id=actor.user_id)
 
+    search = search_text(query_params)
+    start = instant(query_params, "createdFrom")
+    end = instant(query_params, "createdTo")
+    if start is not None and end is not None and start >= end:
+        invalid_query("createdTo", "INVALID_RANGE", "Debe ser posterior a createdFrom")
+    if search:
+        queryset = queryset.filter(supplier_name__icontains=search)
+    if start is not None:
+        queryset = queryset.filter(created_at__gte=start)
+    if end is not None:
+        queryset = queryset.filter(created_at__lt=end)
     total = queryset.count()
     offset = (page - 1) * limit
     orders = list(
