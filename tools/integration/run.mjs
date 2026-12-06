@@ -84,6 +84,9 @@ async function http(
     signal: AbortSignal.timeout(20000),
     headers: {
       Accept: "application/json",
+      // Docker se ejecuta sincrónicamente; durante esa espera no se procesan
+      // cierres de sockets keep-alive. Cada petición usa una conexión nueva.
+      Connection: "close",
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(data ? { "Content-Type": "application/json" } : {}),
       ...(key ? { "Idempotency-Key": key } : {}),
@@ -218,14 +221,21 @@ try {
   await eventually(
     "OpenAPI de Compras a través de Nginx y Gateway",
     async () => {
-      const response = await fetch(base + "/api/purchases/openapi.json");
+      const response = await fetch(base + "/api/purchases/openapi.json", {
+        headers: { Connection: "close" },
+        signal: AbortSignal.timeout(20000),
+      });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      await response.arrayBuffer();
       return true;
     },
     120000,
   );
   for (const route of ["/", "/inventario/", "/compras/"]) {
-    const response = await fetch(base + route);
+    const response = await fetch(base + route, {
+      headers: { Connection: "close" },
+      signal: AbortSignal.timeout(20000),
+    });
     assert.equal(response.status, 200);
     assert.match(await response.text(), /<html/);
   }
@@ -577,8 +587,8 @@ try {
     `Integración completada: ${checks.length} verificaciones reales.`,
   );
 } catch (error) {
-  failure = error.message;
-  console.error(error.message);
+  failure = [error.message, error.cause?.message].filter(Boolean).join(": ");
+  console.error(failure);
   process.exitCode = 1;
 } finally {
   if (started) {

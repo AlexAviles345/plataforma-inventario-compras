@@ -142,6 +142,10 @@ services:
       - -c
       - node dist/database/migrate.js run && exec node dist/main.js
     mem_limit: 768m
+    healthcheck:
+      interval: 30s
+      timeout: 30s
+      start_period: 60s
   inventory:
     build:
       context: ./apps/backend/inventory-service
@@ -254,6 +258,10 @@ services:
       NODE_OPTIONS: --max-old-space-size=192
     init: true
     mem_limit: 384m
+    healthcheck:
+      interval: 30s
+      timeout: 30s
+      start_period: 60s
   frontend-admin:
     build:
       context: ./apps/frontend/admin-console
