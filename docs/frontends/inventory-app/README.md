@@ -1,6 +1,8 @@
 # App de Inventario
 
-Estado: **planificada, implementación pendiente**. Forma parte del
+Estado: **MVP operativo implementado** en `apps/frontend/inventory-app`, con
+resumen, catálogo, detalle, alta, edición, ajustes e historial. Incluye sesión
+compartida, PWA, Docker, Nginx y CI independiente. Forma parte del
 [plan de tres frontends](../README.md); la sesión compartida, el mismo origen,
 la independencia de proyectos y la infraestructura se describen ahí.
 
@@ -32,7 +34,8 @@ consume como workspace ni mediante rutas relativas.
 
 - React 19, TypeScript 5 estricto y Vite 6.
 - React Router, TanStack Query, TanStack Table y Zustand.
-- Tailwind CSS v4 con componentes shadcn/ui/Radix UI.
+- Tailwind CSS v4 y componentes accesibles locales, siguiendo la base operativa
+  de Compras; la consola conserva su sistema shadcn/ui/Radix UI.
 - React Hook Form y Zod para altas, ediciones y ajustes.
 - Workbox para su PWA independiente con alcance `/inventario/`.
 - Vitest, Testing Library, MSW y Playwright.
@@ -55,7 +58,7 @@ Las rutas de UI son relativas a `/inventario/`.
 | Alta | `productos/nuevo` | `POST /api/inventory/products` | Existe |
 | Edición y desactivación | `productos/:id/editar` | `PUT /api/inventory/products/{id}` | Existe |
 | Ajuste de existencias | `productos/:id/ajuste` | `PUT /api/inventory/products/{id}` con `stockOnHand`, `reason` y `expectedVersion` | Existe |
-| Historial de existencias | `productos/:id/historial` | `GET /api/inventory/products/{id}/stock-adjustments` | Nuevo, [E3](../new-endpoints.md#e3-get-apiinventoryproductsidstock-adjustments) (P1) |
+| Historial de existencias | `productos/:id/historial` | `GET /api/inventory/products/{id}/stock-adjustments` | Implementado, [E3](../new-endpoints.md#e3-get-apiinventoryproductsidstock-adjustments) |
 | Por reabastecer | `reabastecer` | `GET /api/inventory/products?active=true&stockAtMost=n&sort=stockOnHand` | Filtros nuevos, [E4](../new-endpoints.md#e4-filtros-en-get-apiinventoryproducts) (P2) |
 | Buscar por SKU | Campo en el encabezado | `GET /api/inventory/products?sku=...` | Filtro nuevo, E4 (P2) |
 | Perfil y salida | Menú del encabezado | `GET /api/auth/me` (P2, [E2](../new-endpoints.md#e2-get-apiauthme)), `POST /api/auth/logout` | Logout existe |
@@ -123,3 +126,23 @@ Mientras E2 no exista, el encabezado muestra el email del token.
 - Gestión de usuarios y panel global: siguen en la consola.
 - Recepción de compras que mueva stock y reservas: fuera del MVP.
 - Escrituras offline.
+
+## Entregas del MVP
+
+| Entrega | Estado | Evidencia en el repositorio |
+| --- | --- | --- |
+| Historial E3 | Implementada | Endpoint, OpenAPI y pruebas HTTP sobre MySQL real en `ProductApiTests` |
+| Base independiente y sesión | Implementada | Lockfile propio, tokens en memoria, Web Lock y canal de logout contractuales |
+| Catálogo y resumen | Implementada | TanStack Query/Table, filtros en URL, búsquedas y estadísticas |
+| Operaciones de producto | Implementada | Zod/RHF, errores por campo, control optimista y confirmación de desactivación |
+| Ajustes e historial | Implementada | Existencia absoluta, motivo obligatorio, protección de rangos y auditoría paginada |
+| Resiliencia y accesibilidad | Implementada | Reintentos acotados, offline sin cola, foco, etiquetas y objetivos táctiles |
+| Integración y entrega | Implementada | Proxy de desarrollo, Nginx Edge, imagen propia y jobs de CI |
+
+Playwright simula los contratos HTTP. La suite `e2e-shared` abre los tres builds
+reales bajo un mismo origen, simula el API y verifica refresh serializado y
+logout propagado. No sustituye la integración de todos los backends con Kafka.
+
+E2 y E4 siguen siendo mejoras opcionales: el MVP muestra el email del token y los
+cinco productos de menor stock, sin presentar esa lista como un catálogo completo
+por umbral.

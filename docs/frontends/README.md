@@ -1,8 +1,8 @@
 # Plan: tres proyectos frontend independientes
 
-Estado: **arquitectura aprobada, en implementación**. La Fase 0 trasladó la
-consola a su proyecto independiente; las aplicaciones de Inventario y Compras y
-las decisiones enumeradas al final siguen pendientes.
+Estado: **MVP de los tres proyectos implementado**. Consola, Inventario y Compras
+tienen dependencias, lockfile, build, PWA e imagen propios. La sesión compartida
+se comprueba bajo un mismo origen. Los endpoints opcionales siguen planificados.
 
 La SPA modular existente ya vive en `apps/frontend/admin-console` como proyecto
 independiente y todavía reúne Panel, Administración, Inventario y Compras. Este
@@ -116,7 +116,7 @@ Descartados:
   las otras apps lo sepan de inmediato, cada proyecto publica `logout` en un
   `BroadcastChannel` con el nombre contractual `techdistribution-session` y
   limpia su estado al recibirlo. Ya está implementado en `admin-console` y
-  `purchases-app`; `inventory-app` deberá conservar exactamente el contrato.
+  `purchases-app` e `inventory-app`, con los mismos nombres contractuales.
 - **Selector de apps.** El encabezado enlaza a las apps según los sistemas de
   `tokens[]`, y a la consola si el rol es `ADMIN`.
 
@@ -126,10 +126,9 @@ Descartados:
   igual a la base, y su propio `manifest.webmanifest` (`id`, `scope`,
   `start_url`, nombre e íconos). Así se instalan por separado.
 - **Exclusión en la consola.** El worker de la consola
-  ([worker.js](../../apps/frontend/admin-console/scripts/worker.js)) controla todo `/`. Hay que
-  agregar `inventario` y `compras` a la expresión que ya excluye `api`, `docs` y
-  `health`. Si no, intercepta las navegaciones hacia las otras apps y, sin red,
-  muestra la página offline de la consola.
+  ([worker.js](../../apps/frontend/admin-console/scripts/worker.js)) controla todo `/`
+  y excluye `inventario`, `compras`, `api`, `docs` y `health`. Cada app operativa
+  conserva su recuperación offline, scope y prefijo de caché independientes.
 - **Sin escrituras offline.** Ninguna app encola escrituras sin red: todas
   dependen de `expectedVersion` o `Idempotency-Key` contra el estado actual del
   servidor.
@@ -212,13 +211,10 @@ Cambios que esto exige en las herramientas:
 
 ## Qué conserva la consola
 
-La consola mantiene Panel y Administración. Mientras las apps nuevas no tengan
-paridad, también conserva Inventario y Compras usando los mismos paquetes de
-dominio. Después hay dos opciones (decisión abierta 2):
-
-- **Enlazar.** La barra lateral de la consola abre las apps nuevas y la consola
-  deja de incluir esos módulos.
-- **Duplicar a propósito.** La consola conserva vistas completas para `ADMIN`.
+La consola mantiene Panel, Administración y sus vistas actuales de Inventario y
+Compras. El encabezado enlaza a las aplicaciones independientes según las
+asignaciones de la sesión; las aplicaciones operativas también enlazan entre sí.
+Las rutas existentes se conservan para mantener la transición compatible.
 
 ## Fases
 
@@ -226,20 +222,20 @@ dominio. Después hay dos opciones (decisión abierta 2):
 | --- | --- | --- |
 | 0 — COMPLETADA | Mover la SPA actual a `admin-console` y ajustar supervisor, CI, Compose y enlaces | La consola conserva comportamiento y pasa sus suites usando únicamente su `package.json` y lockfile |
 | 1A — COMPLETADA | Endpoint de catálogo para Compras ([E1](new-endpoints.md#e1-get-apipurchasesproducts)) | `GET /api/purchases/products` publicado en OpenAPI, documentado y cubierto por pruebas |
-| 1B | Historial de existencias de Inventory ([E3](new-endpoints.md#e3-get-apiinventoryproductsidstock-adjustments)) | Pruebas de servicio y contrato documentado |
+| 1B — COMPLETADA | Historial de existencias de Inventory ([E3](new-endpoints.md#e3-get-apiinventoryproductsidstock-adjustments)) | Pruebas de servicio y contrato documentado |
 | 2A — COMPLETADA PARA COMPRAS | Base independiente de Compras, mismo origen, Nginx, proxy de Vite y exclusión en el worker de la consola | `purchases-app` instala y compila aislada, se publica bajo `/compras/` y prueba manifest, scope y recuperación offline |
 | 2B — COMPLETADA PARA COMPRAS | Login, sesión en memoria, refresh con Web Lock, guards y coordinación de logout con `BroadcastChannel` | Pruebas de contrato en consola y Compras; E2E con dos ventanas, refresh serializado y logout propagado |
-| 2C | Base independiente equivalente para Inventario | `inventory-app` instala, compila y se publica aisladamente bajo `/inventario/` |
+| 2C — COMPLETADA | Base independiente equivalente para Inventario | `inventory-app` instala, compila y se publica aisladamente bajo `/inventario/` |
 | 3A — COMPLETADA | Layout operativo, resumen de estadísticas y listado paginado/filtrado de órdenes | Consultas reales con TanStack Query/Table; filtro de solicitante exclusivo de ADMIN y pruebas unitarias/E2E |
 | 3B — COMPLETADA | Captura y edición de órdenes | Selector E1, dinero exacto, validación, idempotencia y `expectedVersion`; pruebas unitarias/E2E |
 | 3C — COMPLETADA | Detalle, historial, envío y cancelación | Ciclo de vida completo, confirmaciones y conflictos controlados |
 | 3D — COMPLETADA | Resiliencia y cierre de la App de Compras | Reintentos de proyecciones, accesibilidad, E2E integral y documentación final |
-| 4 | App de Inventario | [Criterios de Inventario](inventory-app/README.md#criterios-de-aceptación) |
-| 5 | La consola enlaza a las apps; documentación final | `frontend-web.md` y este plan actualizados |
+| 4 — COMPLETADA | App de Inventario | [Criterios de Inventario](inventory-app/README.md#criterios-de-aceptación) |
+| 5 — COMPLETADA | La consola enlaza a las apps; documentación final | `frontend-web.md` y este plan actualizados |
 
-Compras va primero porque hoy tiene la carencia más visible: un agente sin
-asignación de Inventario no puede buscar productos y escribe el UUID a mano.
-E1 también corrige eso en la consola desde la fase 1.
+Compras se implementó primero y usa E1 para buscar productos sin asignación de
+Inventario. La consola conserva por compatibilidad su selector anterior y su
+alternativa de captura manual cuando falta ese sistema.
 
 ## Riesgos y cómo probarlos
 
@@ -264,12 +260,10 @@ E1 también corrige eso en la consola desde la fase 1.
 - **Proveedores, recepción y movimientos automáticos de stock.** Siguen fuera
   del modelo MVP ([modelo de datos](../architecture/data-model.md#fuera-del-modelo-mvp)).
 
-## Decisiones abiertas
+## Decisiones materializadas y mejoras posteriores
 
-1. **Rutas públicas.** Este plan propone `/inventario/` y `/compras/`.
-2. **Módulos de dominio en la consola** al terminar la fase 4: enlazar o
-   duplicar.
-3. **Login.** Propio por app (propuesto) o uno central en la consola con
-   `?next=`.
-4. **Orden.** Compras primero (propuesto) o Inventario primero.
-5. **Endpoints P2 y P3.** Cuáles entran en la primera versión de cada app.
+1. **Rutas públicas:** `/inventario/` y `/compras/`, bajo el mismo origen.
+2. **Consola:** conserva sus módulos y agrega enlaces a las aplicaciones operativas.
+3. **Login:** propio por aplicación, con la sesión compartida y retorno seguro.
+4. **Orden:** se implementó Compras primero e Inventario después.
+5. **Endpoints:** E1 y E3 forman parte del MVP. E2 y E4 a E7 siguen opcionales.

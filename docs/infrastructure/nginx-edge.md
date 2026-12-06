@@ -13,6 +13,8 @@ Cliente
   v
 Nginx :80/:443
   |-- /                     --> frontend
+  |-- /inventario/          --> inventory-app
+  |-- /compras/             --> purchases-app
   |-- /api/**               --> API Gateway :3000 --> microservicios
   |-- /health/**            --> API Gateway :3000
   `-- /docs                 --> API Gateway :3000 (solo desarrollo)
@@ -91,6 +93,13 @@ Los límites del borde se coordinan con el Gateway:
   refresh del Gateway/Auth.
 
 ## Desarrollo y Compose
+
+Los tres frontends comparten origen. En desarrollo, `admin-console` escucha en
+5173 y reenvía `/inventario/` a 5174 y `/compras/` a 5175, incluido HMR. En Edge,
+`FRONTEND_INVENTORY_UPSTREAM` y `FRONTEND_PURCHASES_UPSTREAM` apuntan a sus
+contenedores independientes. Se conserva la subruta completa en ambos proxies.
+El worker de la consola excluye ambas aplicaciones; cada worker operativo usa
+un scope y un prefijo de caché propios.
 
 Se mantienen dos recorridos:
 

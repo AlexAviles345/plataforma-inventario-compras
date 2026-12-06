@@ -13,3 +13,43 @@ Web Lock `techdistribution-auth-refresh` y BroadcastChannel
 Validación: `npm run format:check`, `npm run lint`, `npm run typecheck`,
 `npm test`, `npm run test:e2e`. Cada proyecto instala sus propias dependencias
 y genera su propia imagen; no importa fuentes de otros frontends.
+
+## Funcionalidad
+
+- Resumen, catálogo paginado con búsqueda por SKU/nombre y filtros en URL.
+- Alta, detalle, edición, desactivación y reactivación con confirmación.
+- Ajustes por conteo, entrada o salida, con existencia final, motivo y versión.
+- Historial paginado con actor, stock anterior/nuevo, diferencia y requestId.
+- Reabastecimiento: los cinco productos activos con menos existencias.
+- Errores de SKU y versión accionables; sin escrituras ni tokens persistidos offline.
+
+La PWA usa manifest y worker bajo `/inventario/`, con caché `td-inventory`.
+Para instalarla, abrir la app y usar la opción de instalación del navegador. Sin
+conexión se muestra recuperación offline; los ajustes requieren conexión.
+
+## Pruebas entre aplicaciones
+
+Construir por separado consola, Compras e Inventario con sus respectivos
+`npm run build`. Desde Inventario:
+
+```powershell
+npx playwright test --config playwright.shared.config.ts
+```
+
+El servidor de pruebas sirve los tres builds bajo `http://127.0.0.1:4176`.
+Playwright simula el API y verifica que los refresh concurrentes lean el CSRF
+vigente dentro del mismo Web Lock y que logout alcance todas las ventanas.
+La CI ejecuta esta suite además de las pruebas independientes de cada app.
+
+## Evidencia de cierre — 5 de diciembre de 2026
+
+- Backend de Inventario: 100 pruebas aprobadas, con MySQL y Kafka reales.
+- Frontend: 23 pruebas Vitest, 6 recorridos Playwright y 2 pruebas entre apps.
+- Formato, ESLint, TypeScript y builds de los tres frontends aprobados.
+- Imágenes de Inventario y Nginx Edge construidas; HTTP, rutas internas,
+  manifest y worker comprobados a través de ambos contenedores.
+- Runtime con UID 101, manifest y caché propios y contenedores de prueba retirados.
+
+Los recorridos de navegador simulan el API; las pruebas del backend usan sus
+dependencias reales. El recorrido integral de todos los microservicios continúa
+siendo responsabilidad del pipeline de integración de la plataforma.

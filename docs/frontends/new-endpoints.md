@@ -1,7 +1,7 @@
 # Endpoints nuevos para las apps de Inventario y Compras
 
-Estado: **en implementación**. E1 ya está implementado y probado; E2 a E7
-continúan planificados.
+Estado: **en implementación**. E1 y E3 están implementados. E2 y E4 a E7
+continúan planificados como mejoras opcionales del MVP.
 
 Este documento acompaña al [plan de tres frontends](README.md). Lista solo lo que
 las apps nuevas necesitan y el backend todavía no ofrece; todo lo demás ya existe
@@ -15,7 +15,7 @@ y está en los contratos de [Auth](../services/auth-service/auth-service.md),
 | --- | --- | --- | --- | --- | --- |
 | E1 — IMPLEMENTADO | P1 | Purchases | `GET /api/purchases/products` | Buscar productos al armar una orden sin token de Inventario | Ninguno |
 | E2 | P2 | Auth | `GET /api/auth/me` | Nombre visible y asignaciones del usuario en sesión | Ninguno |
-| E3 | P1 | Inventory | `GET /api/inventory/products/{id}/stock-adjustments` | Ver el historial de existencias que ya se guarda | Ninguno |
+| E3 — IMPLEMENTADO | P1 | Inventory | `GET /api/inventory/products/{id}/stock-adjustments` | Historial paginado con motivo, actor y trazabilidad | Ninguno |
 | E4 | P2 | Inventory | Filtros `stockAtMost`, `sku` y `sort` en `GET /api/inventory/products` | Lista completa por reabastecer y búsqueda exacta por SKU | Ninguno |
 | E5 | P2 | Purchases | Filtros `search`, `createdFrom` y `createdTo` en `GET /api/purchases/orders` | Encontrar órdenes por proveedor y fecha | Ninguno |
 | E6 | P3 | Purchases | `GET /api/purchases/suppliers` | Autocompletar el proveedor con nombres ya usados | Ninguno |
@@ -157,6 +157,9 @@ proveedores.
 ## Inventory
 
 ### E3. `GET /api/inventory/products/{id}/stock-adjustments`
+
+Estado: **implementado**, documentado en OpenAPI y cubierto por pruebas HTTP
+sobre MySQL real: orden, paginación, autor ausente, permisos y validación.
 
 **Problema.** Inventory guarda cada alta y corrección de existencias en
 `stock_adjustments` (motivo, actor, existencia anterior y nueva), pero no hay

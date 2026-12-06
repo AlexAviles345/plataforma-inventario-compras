@@ -2,14 +2,14 @@
 
 Plataforma interna con Auth (NestJS/PostgreSQL), Inventory (Spring Boot/MySQL), Purchases (Django/PostgreSQL), Gateway NestJS, capa edge Nginx para desarrollo integrado, CI en GitHub Actions, futura entrega con Jenkins y sincronización de proyecciones por Kafka.
 
-**Estado actual:** Gateway, infraestructura local, contratos y planificación implementados. Purchases cuenta con su dominio, persistencia PostgreSQL, consumidores Kafka, endpoints de órdenes y pruebas completas. Auth implementa usuarios, sistemas, login/JWT, PostgreSQL, auditoría y publicación de outbox hacia Kafka. Inventory implementa productos, existencias auditadas, estadísticas, MySQL con Flyway, validación JWT y publicación de eventos de producto hacia Kafka mediante outbox; también consume los usuarios de Auth en su proyección local; incluye comandos de snapshot para reconstruir proyecciones después de la retención de Kafka. La consola administrativa conserva la SPA original con módulos de Compras, Inventario y Administración, pruebas Vitest/Playwright, Docker, Nginx Edge y CI, pero ya vive como proyecto independiente en `apps/frontend/admin-console`. La evolución aprobada continúa con [dos proyectos frontend independientes](docs/frontends/README.md) para Inventario y Compras, cada uno con dependencias, lockfile, PWA, pruebas e imagen propias. Consulta también el [contrato de la consola actual](docs/services/frontend-web/frontend-web.md) y su [plan histórico de implementación](docs/services/frontend-web/frontend-implementation-plan.md). [Plan y criterios de aceptación](docs/planning.md), [arquitectura](docs/architecture/architecture.md), [modelo de datos](docs/architecture/data-model.md), [Nginx edge](docs/infrastructure/nginx-edge.md), [Jenkins y GitHub](docs/infrastructure/jenkins-github.md), [reglas comunes](docs/standards/guidelines.md), [respuestas HTTP](docs/standards/api-responses.md), [tokens y sesiones](docs/standards/jwt-and-sessions.md).
+**Estado actual:** Gateway, infraestructura local, contratos y planificación implementados. Purchases cuenta con su dominio, persistencia PostgreSQL, consumidores Kafka, endpoints de órdenes y pruebas completas. Auth implementa usuarios, sistemas, login/JWT, PostgreSQL, auditoría y publicación de outbox hacia Kafka. Inventory implementa productos, existencias auditadas, estadísticas, MySQL con Flyway, validación JWT y publicación de eventos de producto hacia Kafka mediante outbox; también consume los usuarios de Auth en su proyección local; incluye comandos de snapshot para reconstruir proyecciones después de la retención de Kafka. La consola administrativa conserva la SPA original con módulos de Compras, Inventario y Administración, pruebas Vitest/Playwright, Docker, Nginx Edge y CI, pero ya vive como proyecto independiente en `apps/frontend/admin-console`. Inventario y Compras ya cuentan con [aplicaciones independientes](docs/frontends/README.md), cada una con dependencias, lockfile, PWA, pruebas e imagen propias, publicadas bajo `/inventario/` y `/compras/`. Consulta también el [contrato de la consola actual](docs/services/frontend-web/frontend-web.md) y su [plan histórico de implementación](docs/services/frontend-web/frontend-implementation-plan.md). [Plan y criterios de aceptación](docs/planning.md), [arquitectura](docs/architecture/architecture.md), [modelo de datos](docs/architecture/data-model.md), [Nginx edge](docs/infrastructure/nginx-edge.md), [Jenkins y GitHub](docs/infrastructure/jenkins-github.md), [reglas comunes](docs/standards/guidelines.md), [respuestas HTTP](docs/standards/api-responses.md), [tokens y sesiones](docs/standards/jwt-and-sessions.md).
 
 ## Estructura del repositorio
 
 ```text
 apps/
   backend/       Gateway y microservicios desplegables
-  frontend/      Proyectos web independientes; actualmente contiene admin-console
+  frontend/      admin-console, inventory-app y purchases-app independientes
 contracts/       Contratos neutrales compartidos entre tecnologías
 docs/            Arquitectura, estándares, planificación y documentación de servicios
 infrastructure/  Recursos de infraestructura y aprovisionamiento local
@@ -18,7 +18,7 @@ infrastructure/  Recursos de infraestructura y aprovisionamiento local
 Cada servicio o frontend nuevo vive dentro de `apps/` con su configuración, dependencias, pruebas y README propios. Los contratos compartidos no dependen de un lenguaje o framework concreto.
 
 `apps/frontend` ya no tiene un `package.json` raíz. `admin-console` conserva la
-SPA vigente; `inventory-app` y `purchases-app` se añadirán con sus propios
+SPA vigente; `inventory-app` y `purchases-app` ya tienen sus propios
 `package.json` y `package-lock.json`.
 
 ## Entorno local

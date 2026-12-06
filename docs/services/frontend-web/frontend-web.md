@@ -2,8 +2,12 @@
 
 > **Alcance actual:** este documento describe la SPA original, ya movida a
 > `apps/frontend/admin-console` como consola independiente. La evolución aprobada
-> añadirá otros dos [proyectos frontend independientes](../../frontends/README.md).
+> incluye también otros dos [proyectos frontend independientes](../../frontends/README.md),
+> ya implementados bajo `/inventario/` y `/compras/`.
 > Este sigue siendo el contrato ejecutable de la consola.
+
+La consola conserva sus módulos actuales y su encabezado enlaza a Inventario y
+Compras según los sistemas de la sesión. Cada app mantiene su build y PWA propios.
 
 Aplicación web empresarial unificada (SPA monolítica modular) en **React 19 + TypeScript 5 + Vite 6**, estilizada con **Tailwind CSS v4 + shadcn/ui (Radix UI)**, que consume exclusivamente el [API Gateway](../api-gateway/api-gateway.md) bajo `/api/**` y cumple el [estándar de respuestas HTTP](../../standards/api-responses.md), el [contrato de access tokens y sesiones](../../standards/jwt-and-sessions.md) y las [reglas comunes](../../standards/guidelines.md).
 
@@ -64,4 +68,4 @@ El contrato de autenticación emite un `accessToken` JWT por cada sistema asigna
 4. **Precisión monetaria e inmutabilidad histórica:** cálculos exactos con `decimal.js` y preservación visual de snapshots históricos frente a cambios posteriores del catálogo.
 5. **Contenedor y Nginx Edge:** `Dockerfile` multi-stage reproducible sin privilegios root y entrega de `/` tras Nginx en el recorrido `npm run dev:edge`.
 
-Las pruebas Playwright interceptan los contratos HTTP en el navegador para aislar el frontend. Esto valida sus recorridos sin presentar los dobles como evidencia de integración con Auth o Inventory reales. La validación con servicios y bases reales corresponde al pipeline de integración; Inventory continúa pendiente de implementación.
+Las pruebas Playwright interceptan los contratos HTTP en el navegador para aislar el frontend. Esto valida sus recorridos sin presentar los dobles como evidencia de integración con Auth o Inventory reales. La suite compartida verifica además los tres builds bajo el mismo origen. Los backends ya están implementados; la validación integral de toda la plataforma con sus bases y Kafka corresponde al pipeline de integración.

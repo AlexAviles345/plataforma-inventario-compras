@@ -9,9 +9,8 @@ La entrega futura combinará GitHub Actions para checks rápidos y [Jenkins cone
 
 ## Componentes Principales
 1. **Nginx edge**: Punto de entrada HTTP, sirve el frontend y hace de proxy hacia el Gateway; la terminación TLS de producción está pendiente. No aplica reglas de negocio.
-2. **Frontends web**: actualmente existe una SPA React unificada servida por
-   Nginx y que consume exclusivamente el Gateway. La evolución planificada la
-   separa en [tres proyectos independientes](../frontends/README.md): consola
+2. **Frontends web**: existen [tres proyectos independientes](../frontends/README.md)
+   servidos por Nginx y que consumen exclusivamente el Gateway: consola
    administrativa, Inventario y Compras, cada uno con build, dependencias, PWA,
    pruebas e imagen propios bajo el mismo origen.
 3. **API Gateway**: Único punto de entrada lógico de la API. Centraliza seguridad transversal y enruta hacia los microservicios; no se expone directamente cuando Nginx está habilitado.
