@@ -28,7 +28,7 @@ services:
       - inventory-private
   inventory:
     build:
-      context: ../../apps/backend/inventory-service
+      context: ../../server
     stop_grace_period: 30s
     image: ${IMAGE_PREFIX:-techdistribution}/inventory:${IMAGE_TAG:?Configura IMAGE_TAG}
     environment:
@@ -71,7 +71,7 @@ services:
       - platform-events
   frontend-inventory:
     build:
-      context: ../../apps/frontend/inventory-app
+      context: ../../client
     image: ${IMAGE_PREFIX:-techdistribution}/inventory-app:${IMAGE_TAG:?Configura IMAGE_TAG}
     restart: unless-stopped
     networks:

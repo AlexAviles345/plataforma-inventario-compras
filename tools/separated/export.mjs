@@ -44,9 +44,11 @@ try {
     cpSync(path.join(root, source), output);
   };
   // Git selects source files only: no node_modules, .env, build output or .git.
+  const serverSource = `apps/backend/${settings.backend}`;
+  const clientSource = `apps/frontend/${settings.frontend}`;
   const selected = [
-    `apps/backend/${settings.backend}`,
-    `apps/frontend/${settings.frontend}`,
+    serverSource,
+    clientSource,
     "contracts",
   ];
   if (app === "administration")
@@ -66,16 +68,23 @@ try {
     .toString()
     .split("\0")
     .filter(Boolean);
-  for (const file of files) copy(file);
+  for (const file of files) {
+    const target = file.startsWith(`${serverSource}/`)
+      ? path.join("server", path.relative(serverSource, file))
+      : file.startsWith(`${clientSource}/`)
+        ? path.join("client", path.relative(clientSource, file))
+        : file;
+    copy(file, target);
+  }
   for (const file of [
     ".gitignore",
     ".gitattributes",
-    "tools/project.mjs",
     "tools/seeds/run.mjs",
     "tools/seeds/data.mjs",
     "tools/seeds/deploy.mjs",
   ])
     copy(file);
+  copy("tools/separated/project.mjs", "tools/project.mjs");
   copy("tools/separated/deploy.mjs", "tools/deploy.mjs");
   const template = `environments/separated/${app}`;
   for (const file of [
@@ -107,7 +116,23 @@ try {
   copy("tools/separated/ci.yml", ".github/workflows/ci.yml");
   writeFileSync(
     path.join(destination, "deployment.json"),
-    JSON.stringify({ application: app, ...settings }, null, 2) + "\n",
+    JSON.stringify(
+      {
+        application: app,
+        client: "client",
+        server: "server",
+        source: {
+          client: clientSource,
+          server: serverSource,
+        },
+        components: {
+          client: settings.frontend,
+          server: settings.backend,
+        },
+      },
+      null,
+      2,
+    ) + "\n",
   );
   writeFileSync(
     path.join(destination, "package.json"),

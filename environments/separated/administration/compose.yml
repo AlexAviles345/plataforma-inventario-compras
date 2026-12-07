@@ -136,7 +136,7 @@ services:
       - platform-postgres
   auth:
     build:
-      context: ../../apps/backend/auth-service
+      context: ../../server
     image: ${IMAGE_PREFIX:-techdistribution}/auth:${IMAGE_TAG:?Configura IMAGE_TAG}
     environment:
       NODE_ENV: ${AUTH_NODE_ENV:?Configura AUTH_NODE_ENV}
@@ -177,7 +177,7 @@ services:
       - platform-postgres
   frontend-admin:
     build:
-      context: ../../apps/frontend/admin-console
+      context: ../../client
     image: ${IMAGE_PREFIX:-techdistribution}/admin-console:${IMAGE_TAG:?Configura IMAGE_TAG}
     restart: unless-stopped
     networks:
