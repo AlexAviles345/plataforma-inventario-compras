@@ -4,15 +4,15 @@
 
 | Dato | Valor que debe escribir el integrante |
 | --- | --- |
-| Responsable y aplicación | `[NOMBRE] — [administration / inventory / purchases]` |
-| Ruta absoluta del repositorio original en SU computadora | `[POR EJEMPLO: D:\Git\plataforma-inventario-compras]` |
-| Rama original que debe consultar | `experiment/split-apps-without-gateway` |
-| Commit original utilizado | `[RESULTADO DE git rev-parse HEAD EN EL ORIGINAL]` |
-| Ruta absoluta de SU repositorio nuevo | `[POR EJEMPLO: D:\Git\inventario-equipo]` |
-| URL de SU repositorio GitHub | `[https://github.com/USUARIO/REPOSITORIO]` |
-| Carpeta temporal de revisión/exportación | `[CARPETA VACÍA, DISTINTA DEL REPOSITORIO NUEVO]` |
-| Dominio de producción / dominio de test | `[DOMINIO.duckdns.org] / [TEST-DOMINIO.duckdns.org]` |
-| Job Jenkins test / job Jenkins prod | `[APLICACION-test] / [APLICACION-prod]` |
+| Responsable y aplicación | `[NOMBRE Y USUARIO] — [administration / inventory / purchases]` |
+| Ruta absoluta del repositorio original en SU computadora | `[RUTA ABSOLUTA DEL MONOREPO]` |
+| Rama original que debe consultar | `[RAMA ORIGEN]` |
+| Commit original utilizado | `[SHA DEL COMMIT ORIGEN]` |
+| Ruta absoluta de SU repositorio nuevo | `[RUTA ABSOLUTA DEL REPOSITORIO NUEVO]` |
+| URL de SU repositorio GitHub | `[URL DEL REPOSITORIO NUEVO]` |
+| Carpeta temporal de revisión/exportación | `[RUTA DE UNA CARPETA VACÍA]` |
+| Dominio de producción / dominio de test | `[DOMINIO PROD] / [DOMINIO TEST]` |
+| Job Jenkins test / job Jenkins prod | `[JOB TEST] / [JOB PROD]` |
 
 La rama original es un experimento desechable: **no se fusionará con `develop`**.
 Se elimina únicamente después de que los tres repositorios estén completos y
@@ -25,11 +25,30 @@ Al registrar los commits utilizas como ejemplo "GIT_COMMITTER_DATE="2026-12-06 0
 
 ## 1. Resultado y responsabilidad de cada repositorio
 
-| Repositorio | Frontend original | Backend original | Base propia | Infraestructura adicional |
-| --- | --- | --- | --- | --- |
-| Administración, responsable del equipo | `apps/frontend/admin-console` | `apps/backend/auth-service` | `auth_db` en PostgreSQL | En test/prod crea el PostgreSQL compartido y también `purchases_db`; Kafka, tópicos, Nginx y Certbot |
-| Inventario | `apps/frontend/inventory-app` | `apps/backend/inventory-service` | MySQL Inventario | Consumidor de usuarios y publicador de productos dentro de su backend |
-| Compras | `apps/frontend/purchases-app` | `apps/backend/purchases-service` | `purchases_db` en PostgreSQL | En test/prod consume el PostgreSQL de Administración; en desarrollo crea su contenedor local. Conserva sus dos consumidores |
+| Repositorio | Cliente original en el monorepo | Servidor original en el monorepo | Ubicación final | Base propia | Infraestructura adicional |
+| --- | --- | --- | --- | --- | --- |
+| Administración, responsable del equipo | `apps/frontend/admin-console` | `apps/backend/auth-service` | `client/` y `server/` | `auth_db` en PostgreSQL | En test/prod crea el PostgreSQL compartido y también `purchases_db`; Kafka, tópicos, Nginx y Certbot |
+| Inventario | `apps/frontend/inventory-app` | `apps/backend/inventory-service` | `client/` y `server/` | MySQL Inventario | Consumidor de usuarios y publicador de productos dentro de su servidor |
+| Compras | `apps/frontend/purchases-app` | `apps/backend/purchases-service` | `client/` y `server/` | `purchases_db` en PostgreSQL | En test/prod consume el PostgreSQL de Administración; en desarrollo crea su contenedor local. Conserva sus dos consumidores |
+
+### Regla de estructura de los repositorios separados
+
+Las rutas `apps/frontend/...` y `apps/backend/...` sirven solo para identificar
+la procedencia dentro del monorepo. **No se conservan en los repositorios
+separados.** Cada repositorio representa un sistema independiente y deja su
+aplicación web en `client/` y su API, consumidores y migraciones en `server/`,
+ambas carpetas directamente en la raíz.
+
+No crear `apps/`, `apps/frontend/`, `apps/backend/`, `frontend/<nombre>` ni
+`backend/<nombre>` en el resultado final. La separación cambia las raíces de
+los archivos, no inventa una implementación nueva: el historial y el README
+deben indicar qué carpetas originales se importaron y qué adaptaciones de
+rutas se realizaron.
+
+Todos los contextos Docker, rutas de `COPY`, imports relativos que crucen la
+raíz, Compose, CI, Jenkins, herramientas y documentación deben usar `client/`
+y `server/`. Una exportación no está terminada mientras una referencia operativa
+siga esperando `apps/frontend` o `apps/backend`.
 
 ### Propiedad de PostgreSQL según el ambiente
 
@@ -45,7 +64,7 @@ base. Administración inicia PostgreSQL para Auth, Compras inicia otro PostgreSQ
 para su desarrollo e Inventario inicia MySQL. Pueden coexistir los tres en la
 misma computadora usando puertos loopback distintos: Auth `127.0.0.1:5432`,
 Compras `127.0.0.1:5433` e Inventario `127.0.0.1:3306`. Los `.env` locales de
-los backends usan esos puertos; esta excepción no publica bases en EC2.
+los servidores usan esos puertos; esta excepción no publica bases en EC2.
 
 Compartir servidor PostgreSQL no significa compartir tablas, permisos ni
 migraciones. Auth usa `auth_user` solo sobre `auth_db`; Compras usa
@@ -56,22 +75,23 @@ El usuario administrador del servidor solo lo recibe el trabajo de
 aprovisionamiento de Administración, nunca los procesos de las aplicaciones.
 
 Los consumidores de Compras son contenedores adicionales de la **misma imagen
-backend**, no otras aplicaciones ni otras bases. Cada frontend usa un Nginx
+de `server/`**, no otras aplicaciones ni otras bases. Cada `client/` usa un Nginx
 pequeño dentro de su imagen para servir archivos estáticos; el proxy HTTPS
 compartido pertenece exclusivamente al repositorio de Administración.
 
-No copiar `apps/backend/api-gateway`. Los tres backends ya validan JWT, roles,
+No exportar `apps/backend/api-gateway` ni crear `server/api-gateway`. Los tres
+servidores ya validan JWT, roles,
 datos de entrada y permisos locales. El navegador conserva estas rutas:
 
 ```mermaid
 flowchart LR
     Browser[Navegador HTTPS] --> Proxy[Nginx de Administración]
-    Proxy --> AdminUI[Frontend Administración]
-    Proxy --> InventoryUI[Frontend Inventario]
-    Proxy --> PurchasesUI[Frontend Compras]
-    Proxy --> Auth[Backend Auth]
-    Proxy --> Inventory[Backend Inventario]
-    Proxy --> Purchases[Backend Compras]
+    Proxy --> AdminUI[Cliente Administración]
+    Proxy --> InventoryUI[Cliente Inventario]
+    Proxy --> PurchasesUI[Cliente Compras]
+    Proxy --> Auth[Servidor Auth]
+    Proxy --> Inventory[Servidor Inventario]
+    Proxy --> Purchases[Servidor Compras]
     subgraph SharedPostgres[PostgreSQL compartido - creado por Administración en test/prod]
         AuthDB[(auth_db)]
         PurchasesDB[(purchases_db)]
@@ -96,7 +116,7 @@ flowchart LR
 
 No recortar el prefijo `/api/...`: los controladores ya lo incluyen. El
 `Authorization`, las cookies de refresh/CSRF y `Idempotency-Key` deben llegar al
-backend. Nginx sustituye las cabeceras de proxy y limita las rutas de sesión.
+servidor. Nginx sustituye las cabeceras de proxy y limita las rutas de sesión.
 Todos los accesos públicos usan el mismo origen HTTPS, por lo que no hay que
 añadir CORS abierto ni direcciones privadas Docker en el JavaScript del navegador.
 
@@ -108,13 +128,13 @@ bases de dominio; las proyecciones no contienen contraseñas.
 
 Roles existentes: `ADMIN`, `INVENTORY_MANAGER` y `PURCHASES_AGENT`. El rol `ADMIN`
 cumple el papel del administrador principal; no inventar un rol `SUPERADMIN`
-que el backend no reconoce. Cada frontend ofrece login, cuenta/cambio de
+que el servidor no reconoce. Cada cliente ofrece login, cuenta/cambio de
 contraseña y las operaciones autorizadas para su sistema.
 
 La consola administrativa conserva módulos históricos de consulta de los otros
 dominios. Si se exige una interfaz exclusivamente administrativa, retirar esos
 accesos/paneles en un cambio propio del repositorio de Administración, conservando
-usuarios, asignaciones y cuenta. No copiar los backends de los otros integrantes.
+usuarios, asignaciones y cuenta. No copiar los servidores de los otros integrantes.
 
 ## 2. Obtener una copia de revisión sin dependencias ni secretos
 
@@ -142,14 +162,17 @@ fuentes seleccionadas por Git, lockfiles, Dockerfiles, contratos y herramientas
 necesarias. No copia `.git`, `node_modules`, `.venv`, `.env` reales ni artefactos
 de compilación. No usar `Copy-Item` sobre todo el monorepo.
 
-La salida mantiene las rutas originales para no romper Docker, imports y
-contratos. Los archivos exportados se deben **revisar e incorporar por hitos**
-al repositorio nuevo. No copiar todo en cada commit ni crear commits vacíos para
+La salida cambia de forma deliberada las raíces del monorepo: copia el cliente
+seleccionado como `client/` y el servidor seleccionado como `server/`. El
+exportador también debe adaptar las rutas que dependan de la ubicación anterior;
+no basta con mover carpetas y dejar Compose, Docker o CI apuntando a `apps/`.
+Los archivos exportados se deben **revisar e incorporar por hitos** al
+repositorio nuevo. No copiar todo en cada commit ni crear commits vacíos para
 aparentar progreso. Cada integrante debe entender y poder explicar lo que incorpora.
 
 ```text
-apps/backend/<solo-su-backend>/
-apps/frontend/<solo-su-frontend>/
+server/                           # solo el servidor de este dominio
+client/                           # solo el cliente web de este dominio
 contracts/                         # contratos comunes, misma versión en los tres
 environments/deployment/
   compose.yml                      # un Compose; ambiente definido por su env-file
@@ -161,7 +184,7 @@ tools/
   deploy.mjs
   project.mjs
   seeds/{data,run,deploy}.mjs
-deployment.json                    # identifica aplicación y sus carpetas
+deployment.json                    # identifica aplicación; client y server son rutas raíz
 package.json                       # comandos de despliegue, sin deps de otro sistema
 Jenkinsfile.test
 Jenkinsfile.prod
@@ -170,8 +193,9 @@ README.md
 ```
 
 No hay `package-lock.json` raíz porque esas herramientas solo utilizan Node
-estándar. Sí conservar el lockfile de cada frontend y de Auth, el Maven Wrapper,
-las migraciones y los requirements de Python de sus respectivos backends.
+estándar. Sí conservar el lockfile del `client/` y, cuando corresponda, de
+`server/`; también el Maven Wrapper, las migraciones y los requirements de
+Python de cada servidor.
 
 La exportación ya incluye `environments/development/compose.yml` en cada repo
 para su base local, a partir de `compose.development.yml` de su plantilla.
@@ -197,10 +221,16 @@ es la carpeta generada con `--app administration`, `inventory` o `purchases`,
 utilizando el commit original registrado al principio de esta guía. No es una
 copia completa del monorepo ni una estructura inventada durante la separación.
 
+La carpeta de revisión y el repositorio final deben mostrar desde el inicio la
+estructura independiente `client/` + `server/`. Si una exportación anterior
+todavía genera `apps/backend` y `apps/frontend`, se considera obsoleta: se
+actualiza el exportador y se regenera una carpeta vacía; no se incorpora esa
+estructura para renombrarla mediante commits que aparenten desarrollo funcional.
+
 | Archivo o conjunto original | Ubicación final en el repo del integrante |
 | --- | --- |
-| `apps/backend/<su-backend>/` | Misma ruta y estructura interna |
-| `apps/frontend/<su-frontend>/` | Misma ruta y estructura interna |
+| `apps/backend/<su-backend>/` | `server/`, conservando la estructura interna del servicio |
+| `apps/frontend/<su-frontend>/` | `client/`, conservando la estructura interna de la aplicación web |
 | `contracts/` | Misma ruta; contratos compatibles entre los tres |
 | `environments/separated/<aplicación>/compose.yml` | `environments/deployment/compose.yml` |
 | `.env.test.example` y `.env.prod.example` de esa plantilla | `environments/deployment/`, conservando sus nombres |
@@ -208,7 +238,7 @@ copia completa del monorepo ni una estructura inventada durante la separación.
 | `environments/production/runtime/` | `environments/deployment/runtime/` para los scripts exportados |
 | `tools/separated/deploy.mjs` | `tools/deploy.mjs` |
 | `tools/separated/ci.yml` | `.github/workflows/ci.yml` |
-| Herramientas de seeds y `tools/project.mjs` | Las mismas rutas exportadas bajo `tools/` |
+| Herramientas de seeds y `tools/project.mjs` | Las mismas rutas exportadas bajo `tools/`, configuradas para `client/` y `server/` |
 | Infraestructura de Kafka/Nginx | Solo Administración, en las rutas de su exportación |
 | `environments/separated/<aplicación>/compose.development.yml` | `environments/development/compose.yml`, con contenedor y volumen locales propios |
 
@@ -218,9 +248,10 @@ de desarrollo, y usa `postgres-shared` en el de despliegue test/prod.
 
 El exportador genera además `deployment.json`, los comandos del `package.json`
 raíz y la adaptación de Nginx para Administración (DNS dinámico y certificados
-de Certbot). **Esas adaptaciones generadas también forman parte del resultado
-esperado**; no reemplazarlas por las versiones del monorepo que esperan otra
-estructura o un Gateway.
+de Certbot). `deployment.json` identifica `client` y `server` con esas rutas
+raíz, y los Dockerfiles/Compose usan los mismos nombres. **Esas adaptaciones
+generadas también forman parte del resultado esperado**; no reemplazarlas por
+las versiones del monorepo que esperan otra estructura o un Gateway.
 
 Cada integrante completa su README, URLs, dominios, responsables e IDs de sus
 credenciales. Los secretos reales y datos de ejecución no tienen que coincidir
@@ -233,6 +264,9 @@ referencia y confirmar que no falten migraciones, lockfiles, consumidores,
 assets/PWA, Dockerfiles, Jenkinsfiles o archivos de configuración. Los hitos
 describen cómo llegar progresivamente a ese resultado; no son permiso para
 entregar versiones incompletas ni para copiar carpetas de otra aplicación.
+Confirmar también que no exista `apps/` y que una búsqueda de
+`apps/frontend|apps/backend` solo encuentre explicaciones de procedencia, nunca
+rutas ejecutables.
 
 ## 3. Crear ramas y proteger el flujo
 
@@ -316,10 +350,10 @@ lo necesario es que el contenido corresponda al título.
 | Hito | Administración | Inventario | Compras | Comprobación breve |
 | --- | --- | --- | --- | --- |
 | A. Alcance y procedencia | Documentar usuarios, roles y dueño de Kafka/proxy | Documentar productos, stock y auditoría | Documentar órdenes, estados, proveedores e históricos | README identifica origen, responsable y alcance |
-| B. Backend y persistencia | Incorporar Auth y sus migraciones; aprovisionar `auth_db` y `purchases_db` con roles separados en test/prod | Incorporar Spring, Maven Wrapper y Flyway/MySQL | Incorporar Django y sus migraciones sobre `purchases_db`; contenedor PostgreSQL propio solo en desarrollo | Revisar aislamiento de usuarios, bases y ambientes |
+| B. Servidor y persistencia | Incorporar Auth en `server/` con sus migraciones; aprovisionar `auth_db` y `purchases_db` con roles separados en test/prod | Incorporar Spring, Maven Wrapper y Flyway/MySQL en `server/` | Incorporar Django y sus migraciones en `server/` sobre `purchases_db`; contenedor PostgreSQL propio solo en desarrollo | Revisar aislamiento de usuarios, bases y ambientes |
 | C. Seguridad y contratos | Login, refresh, CSRF, usuarios/asignaciones, bootstrap idempotente | JWT/rol, validaciones SKU/stock, errores de proyección | JWT/rol, propiedad de órdenes, idempotencia/versiones | Revisar un caso permitido y un rechazo por permisos |
 | D. Comunicación | Publicador outbox de usuarios y tópicos Kafka | Proyección de usuarios y outbox de productos | Proyecciones de usuarios/productos y consumidores | Mismos contratos, issuer/audience y tópicos |
-| E. Interfaz | Login, cuentas, usuarios y asignaciones | Productos, correcciones de stock e indicadores | Órdenes, líneas, transiciones y consulta histórica | Flujo principal usando su frontend |
+| E. Cliente | Incorporar en `client/` login, cuentas, usuarios y asignaciones | Incorporar en `client/` productos, correcciones de stock e indicadores | Incorporar en `client/` órdenes, líneas, transiciones y consulta histórica | Flujo principal usando su cliente web |
 | F. PWA y estilo | Conservar su estilo y estado de conexión | Conservar diseño propio y PWA | Conservar diseño propio y PWA | Instalar; desconectar/reconectar sin fingir escrituras offline |
 | G. Docker y ambientes | Compose test/prod dueño de `postgres-shared`, red PostgreSQL, volumen y aprovisionamiento; Compose local de Auth; Kafka/Nginx/TLS | Compose de MySQL propio por ambiente | Compose test/prod sin PostgreSQL, unido a la red compartida; Compose local con PostgreSQL propio; ambos consumidores | Validar los Compose de desarrollo, test y prod sin arrancar servicios |
 | H. Seeds de test | Incorporar datos de usuarios y alcance administration | Incorporar catálogo y alcance inventory | Incorporar órdenes y alcance purchases | El seed solo muta su propio dominio |
@@ -327,7 +361,7 @@ lo necesario es que el contenido corresponda al título.
 | J. Entrega y evidencia | PR a test, validar equipo, PR a prod | Lo mismo con sus dependencias disponibles | Lo mismo después de semillas de Inventario | Conservar URLs/SHAs de PR, builds y capturas reales |
 
 Los hitos no obligan a inventar una cronología del código importado. Si se
-incorpora un backend ya terminado, describirlo como importación/adaptación y
+incorpora un servidor ya terminado, describirlo como importación/adaptación y
 continuar con cambios reales de separación, configuración o validación.
 
 Antes de confirmar un hito no ejecutar toda la plataforma por costumbre. Primero
@@ -373,7 +407,7 @@ Entregables de Compras:
    `depends_on` no puede referenciar un servicio perteneciente a otro Compose.
    No sustituir la conexión fallida por otra base o ambiente.
 
-Validación de esta funcionalidad en EC2: ambos backends acceden a sus respectivas
+Validación de esta funcionalidad en EC2: ambos servidores acceden a sus respectivas
 bases, cada rol no puede conectarse a la otra base y Compras no crea contenedores
 PostgreSQL en test/prod. En local, su contenedor sí debe crearse y funcionar sin
 reutilizar el PostgreSQL de test/prod. La carga de seeds sigue haciéndose por API.
@@ -404,9 +438,9 @@ el alias `postgres-shared` identifica al servidor dentro de ella.
 Cada repo conserva su red privada con `internal: true`. MySQL permanece solo en
 la de Inventario. El PostgreSQL compartido pertenece a la red de datos común;
 Auth y los procesos de Compras se conectan a ella además de sus otras redes.
-Ni los frontends ni Nginx ni los seed jobs acceden a la red PostgreSQL.
-Los frontends y backends que reciben HTTP usan la red web y los
-productores/consumidores usan Kafka. No publicar puertos de APIs, frontends,
+Ni los clientes ni Nginx ni los seed jobs acceden a la red PostgreSQL.
+Los clientes y servidores que reciben HTTP usan la red web y los
+productores/consumidores usan Kafka. No publicar puertos de APIs, clientes,
 PostgreSQL, MySQL o Kafka en el host de EC2. Los puertos loopback para desarrollo
 son una configuración local independiente.
 
@@ -434,7 +468,7 @@ Los Jenkinsfiles ya declaran `ENV_FILE = credentials('ID-correspondiente')` y
 `TARGET_ENV = 'test'` o `'prod'`. Jenkins entrega una ruta temporal; Node la pasa
 a `docker compose --env-file`, sin copiar ni imprimir el archivo. Cada bloque
 `environment` determina qué recibe el contenedor; las contraseñas no se envían
-al frontend, a los argumentos de build ni a las imágenes.
+al cliente, a los argumentos de build ni a las imágenes.
 
 Variables que debe coordinar el equipo:
 
@@ -447,7 +481,7 @@ Variables que debe coordinar el equipo:
 | `AUTH_NODE_ENV`, `DOCS_ENABLED`, `DJANGO_DEBUG` | Test: `development`, `true`, `true`; prod: `production`, `false`, `false` |
 | Contraseñas de las bases | Distintas para Auth, Compras e Inventario y para cada ambiente; no regenerarlas después de crear volúmenes |
 | `POSTGRES_ADMIN_PASSWORD` | Nueva variable del env-file de Administración para servidor/aprovisionamiento; no se entrega a Auth ni a Compras |
-| `AUTH_DB_PASSWORD` | Administración la usa al aprovisionar `auth_user` y su backend la usa con `auth_db` |
+| `AUTH_DB_PASSWORD` | Administración la usa al aprovisionar `auth_user` y su servidor la usa con `auth_db` |
 | `PURCHASES_DB_PASSWORD` | Misma clave en el aprovisionamiento de Administración y en el env-file de Compras, dentro del mismo ambiente; distinta de la de Auth |
 | `DB_HOST/DB_PORT` en test/prod | Los procesos de Auth y Compras reciben `postgres-shared:5432`; cada uno conserva su `DB_NAME` y `DB_USER` |
 | `DB_HOST/DB_PORT` en desarrollo nativo | Auth usa `127.0.0.1:5432`; Compras usa `127.0.0.1:5433`, apuntando a su contenedor local |
@@ -471,7 +505,7 @@ el `.env` real ni compartirlo como archivo público o captura.
 Las credenciales GitHub del checkout se configuran también en **Jenkins
 Credentials** y se seleccionan en el SCM del job. Usar GitHub App o una credencial
 de alcance limitado al repo; no insertar tokens en URLs del Jenkinsfile, `.env`
-del frontend, comandos de `git remote` o capturas.
+del cliente, comandos de `git remote` o capturas.
 
 ## 7. Seeds: orden, propiedad e idempotencia
 
@@ -482,7 +516,7 @@ versiones, hashes y referencias entre bases.
 
 El perfil `seed` es un contenedor Node temporal que llama a las APIs **por la
 red privada de ese ambiente**, usando nombres DNS Docker. No necesita publicar
-APIs en EC2. Sus escrituras siguen el mismo contrato que las del frontend.
+APIs en EC2. Sus escrituras siguen el mismo contrato que las del cliente.
 
 Orden obligatorio de la primera carga:
 
@@ -493,7 +527,7 @@ Orden obligatorio de la primera carga:
    incluyendo un inactivo, sus roles y asignaciones. Las cuentas nuevas generan
    eventos `auth.users.events` a través del outbox. Total inicial esperado:
    un ADMIN más cuatro usuarios de demostración.
-2. **Inventario test:** arrancar MySQL/backend y su consumidor. El seed
+2. **Inventario test:** arrancar MySQL, `server/` y su consumidor. El seed
    `inventory` inicia sesión en Auth y espera la proyección del usuario antes de
    crear ocho productos `DEMO-*`, incluido uno inactivo. Los IDs los genera su
    propia API; el outbox emite `inventory.products.events`.
@@ -525,7 +559,7 @@ producción después de la entrega se usan los CRUD reales, con cuentas autoriza
 
 Si una nueva base se conecta después de vencer la retención de Kafka, no basta
 con reiniciar el seed. Utilizar los comandos de snapshot/replay documentados en
-los backends originales para reconstruir proyecciones, conservando los datos de
+los servidores originales para reconstruir proyecciones, conservando los datos de
 negocio y el orden de eventos. Evitar SQL directo como atajo.
 
 ## 8. HTTPS, DuckDNS y certificados compartidos
@@ -651,12 +685,12 @@ desde cada repo (sintaxis Bash). Nunca añadir `--volumes` sobre datos a conserv
 | Criterio de la entrega | Qué debe mostrar el integrante |
 | --- | --- |
 | Objetivo, módulos y datos | README propio y demostración del flujo principal de su app |
-| Frontend/backend/base propios | Código propio por dominio y base lógica propia; PostgreSQL compartido solo en test/prod, contenedor local propio por aplicación |
+| Cliente/servidor/base propios | `client/` y `server/` en la raíz, sin `apps/`; código propio por dominio y base lógica propia; PostgreSQL compartido solo en test/prod, contenedor local propio por aplicación |
 | Propiedad de PostgreSQL | Administración crea servidor y dos bases; Compras consume solo `purchases_db`; usuarios separados y dos contenedores de bases por ambiente |
 | Login, roles, validación y seguridad | Acceso autorizado, rechazo de permiso y entrada inválida; sin contraseñas en capturas |
 | Administrador y catálogos | Cuenta ADMIN inicial y CRUD del dominio; roles operativos diferenciados |
 | Tres apps en EC2 con Docker | Contenedores de los tres proyectos; procesos internos sin puertos publicados |
-| Un acceso HTTPS compartido | Dominio DuckDNS, certificado válido y las tres rutas de frontend |
+| Un acceso HTTPS compartido | Dominio DuckDNS, certificado válido y las tres rutas de cliente |
 | Renovación SSL | Certbot/webroot configurados y recarga del proxy documentada |
 | Dos pipelines por repo | Jobs test/prod, credenciales seleccionadas y resultado real de cada build |
 | CI y flujo DevOps | Check `application-ci`, PR feature/fix→develop, PR develop→test y PR test→prod con SHAs verificables |
