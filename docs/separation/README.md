@@ -2,6 +2,12 @@
 
 **Completar antes de copiar código. Cada integrante conserva una copia de esta guía en su repositorio.**
 
+La preparación de AWS, EC2, Docker, Jenkins, DuckDNS, Certbot, Nginx y los seis
+pipelines de despliegue se describe en el [runbook de despliegue](deployment/README.md).
+Este documento conserva el diseño y las responsabilidades de la separación; el
+runbook indica el orden concreto para llevar los tres repositorios a test y
+producción.
+
 | Dato | Valor que debe escribir el integrante |
 | --- | --- |
 | Responsable y aplicación | `[NOMBRE Y USUARIO] — [administration / inventory / purchases]` |
