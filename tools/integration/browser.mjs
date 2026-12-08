@@ -138,6 +138,12 @@ export async function verifyBrowser({
     });
 
     const purchases = await context.newPage();
+    await purchases.goto(base + "/compras/login");
+    await purchases.getByLabel("Correo electrónico").fill(email);
+    await purchases
+      .getByLabel("Contraseña", { exact: true })
+      .fill(password);
+    await purchases.locator('form button[type="submit"]').click();
     await purchases.goto(base + "/compras/ordenes/nueva");
     await expect(
       purchases.getByLabel("Proveedor", { exact: true }),
@@ -238,7 +244,7 @@ export async function verifyBrowser({
     await adminContext.close();
     expect(errors).toEqual([]);
     passed(
-      "Navegador sin mocks: tres frontends, sesión compartida, filtros, perfil y orden creada desde la UI",
+      "Navegador sin mocks: tres frontends, sesiones independientes, filtros, perfil y orden creada desde la UI",
     );
   } catch (error) {
     if (errors.length)
@@ -279,7 +285,12 @@ export async function verifyPasswordInBrowser({
       inventory.getByRole("heading", { name: "Resumen de Inventario" }),
     ).toBeVisible();
     const purchases = await context.newPage();
-    await purchases.goto(base + "/compras/");
+    await purchases.goto(base + "/compras/login");
+    await purchases.getByLabel("Correo electrónico").fill(email);
+    await purchases
+      .getByLabel("Contraseña", { exact: true })
+      .fill(password);
+    await purchases.locator('form button[type="submit"]').click();
     await purchases
       .getByRole("button", { name: "Mi cuenta", exact: true })
       .click();
@@ -296,9 +307,10 @@ export async function verifyPasswordInBrowser({
       .getByRole("button", { name: "Cambiar contraseña", exact: true })
       .click();
     await expect(purchases).toHaveURL(/\/compras\/login/);
+    await inventory.reload();
     await expect(inventory).toHaveURL(/\/inventario\/login/);
     passed(
-      "Contraseña desde la UI móvil y cierre inmediato propagado a otra aplicación real",
+      "Contraseña desde la UI móvil y revocación de las sesiones independientes",
     );
   } finally {
     await session.close();

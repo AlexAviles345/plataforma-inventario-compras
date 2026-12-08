@@ -19,13 +19,14 @@ import {
 } from '@nestjs/swagger';
 import { ResponseMessage } from '../common/api-response';
 import { AuthService } from './auth.service';
-import { IssuedTokenDto, LoginDto } from './login.dto';
+import { IssuedTokenDto, LoginDto, SessionScopeDto } from './login.dto';
 import type { Request, Response } from 'express';
 import {
   clearSessionCookies,
-  CSRF_COOKIE,
+  csrfCookieName,
   readCookie,
-  REFRESH_COOKIE,
+  refreshCookieName,
+  sessionCookieScope,
   setSessionCookies,
 } from './session-cookies';
 
@@ -47,9 +48,9 @@ export class AuthController {
   @Header('Cache-Control', 'no-store')
   @ResponseMessage('Inicio de sesión exitoso')
   @ApiOperation({
-    summary: 'Emite access tokens para los sistemas autorizados del usuario',
+    summary: 'Inicia una sesión independiente para el cliente solicitado',
     description:
-      'Público. Emite tokens para los sistemas asignados al usuario (o valida acceso al sistema indicado). Credenciales inválidas responden el mismo 401.',
+      'Público. Con system emite sólo el token y las cookies de esa app. Sin system crea la sesión de consola con los sistemas asignados. Credenciales inválidas responden el mismo 401.',
   })
   @ApiOkResponse({
     schema: {
@@ -69,7 +70,12 @@ export class AuthController {
     @Res({ passthrough: true }) response: Response,
   ) {
     const session = await this.auth.login(body);
-    setSessionCookies(response, session.credentials, this.secureCookies);
+    setSessionCookies(
+      response,
+      session.credentials,
+      this.secureCookies,
+      sessionCookieScope(body.system),
+    );
     return session.token;
   }
 
@@ -77,19 +83,34 @@ export class AuthController {
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
   @ResponseMessage('Sesión renovada exitosamente')
-  @ApiOperation({ summary: 'Rota la sesión y emite otro access token' })
+  @ApiOperation({
+    summary: 'Rota la sesión seleccionada y emite otro access token',
+  })
   @ApiOkResponse({ type: IssuedTokenDto })
   @ApiUnauthorizedResponse({ description: 'INVALID_REFRESH_TOKEN' })
   async refresh(
+    @Body() body: SessionScopeDto,
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ) {
     try {
-      const session = await this.auth.refresh(this.sessionInput(request));
-      setSessionCookies(response, session.credentials, this.secureCookies);
+      const scope = sessionCookieScope(body.system);
+      const session = await this.auth.refresh(
+        this.sessionInput(request, body.system),
+      );
+      setSessionCookies(
+        response,
+        session.credentials,
+        this.secureCookies,
+        scope,
+      );
       return session.token;
     } catch (error) {
-      clearSessionCookies(response, this.secureCookies);
+      clearSessionCookies(
+        response,
+        this.secureCookies,
+        sessionCookieScope(body.system),
+      );
       throw error;
     }
   }
@@ -101,23 +122,30 @@ export class AuthController {
   @ApiOperation({ summary: 'Revoca la sesión renovable y limpia sus cookies' })
   @ApiOkResponse({ description: 'Operación idempotente' })
   async logout(
+    @Body() body: SessionScopeDto,
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ) {
     try {
-      await this.auth.logout(this.sessionInput(request));
+      await this.auth.logout(this.sessionInput(request, body.system));
       return null;
     } finally {
-      clearSessionCookies(response, this.secureCookies);
+      clearSessionCookies(
+        response,
+        this.secureCookies,
+        sessionCookieScope(body.system),
+      );
     }
   }
 
-  private sessionInput(request: Request) {
+  private sessionInput(request: Request, system?: SessionScopeDto['system']) {
     const csrfHeader = request.header('x-csrf-token');
+    const scope = sessionCookieScope(system);
     return {
-      refreshToken: readCookie(request, REFRESH_COOKIE),
-      csrfCookie: readCookie(request, CSRF_COOKIE),
+      refreshToken: readCookie(request, refreshCookieName(scope)),
+      csrfCookie: readCookie(request, csrfCookieName(scope)),
       ...(csrfHeader ? { csrfHeader } : {}),
+      ...(system ? { system } : {}),
     };
   }
 }

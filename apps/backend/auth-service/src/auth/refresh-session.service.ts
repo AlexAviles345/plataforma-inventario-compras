@@ -173,6 +173,7 @@ export class RefreshSessionService {
     refreshToken?: string;
     csrfCookie?: string;
     csrfHeader?: string;
+    system?: SystemCode;
   }): Promise<RenewableSession> {
     if (!input.refreshToken || !SECRET_PATTERN.test(input.refreshToken))
       throw invalidRefresh();
@@ -208,6 +209,9 @@ export class RefreshSessionService {
         );
         if (!row) return { status: 'invalid' };
 
+        if (input.system && row.system_code !== input.system)
+          return { status: 'invalid' };
+
         this.assertCsrf(row.csrf_hash, input.csrfCookie, input.csrfHeader);
 
         const now = new Date();
@@ -230,14 +234,16 @@ export class RefreshSessionService {
           return { status: 'invalid' };
         }
 
-        const assignmentRows = await manager.query<UserSystemAssignmentRow[]>(
-          `SELECT us.system_code, us.role, s.access_token_ttl_seconds AS ttl
-             FROM user_systems us
-             JOIN systems s ON s.code = us.system_code
-            WHERE us.user_id = $1
-            ORDER BY s.code ASC`,
-          [row.user_id],
-        );
+        const assignmentRows = input.system
+          ? []
+          : await manager.query<UserSystemAssignmentRow[]>(
+              `SELECT us.system_code, us.role, s.access_token_ttl_seconds AS ttl
+                 FROM user_systems us
+                 JOIN systems s ON s.code = us.system_code
+                WHERE us.user_id = $1
+                ORDER BY s.code ASC`,
+              [row.user_id],
+            );
 
         const successorId = randomUUID();
         const remainingSeconds = Math.max(
@@ -331,20 +337,22 @@ export class RefreshSessionService {
     refreshToken?: string;
     csrfCookie?: string;
     csrfHeader?: string;
+    system?: SystemCode;
   }): Promise<void> {
     if (!input.refreshToken || !SECRET_PATTERN.test(input.refreshToken)) return;
 
     await this.dataSource.transaction(async (manager) => {
       const [row] = await manager.query<
-        Pick<RefreshRow, 'family_id' | 'csrf_hash'>[]
+        Pick<RefreshRow, 'family_id' | 'csrf_hash' | 'system_code'>[]
       >(
-        `SELECT family_id, csrf_hash
+        `SELECT family_id, csrf_hash, system_code
            FROM refresh_sessions
           WHERE token_hash = $1
           FOR UPDATE`,
         [hashSecret(input.refreshToken!)],
       );
       if (!row) return;
+      if (input.system && row.system_code !== input.system) return;
       this.assertCsrf(row.csrf_hash, input.csrfCookie, input.csrfHeader);
       await this.revokeFamily(manager, row.family_id, new Date());
     });

@@ -105,7 +105,7 @@ test('restaura la sesión y propaga logout a otra ventana', async ({
 }) => {
   await context.addCookies([
     {
-      name: 'td_csrf',
+      name: 'td_csrf_purchases',
       value: 'e2e-proof',
       url: 'http://127.0.0.1:4175/',
       sameSite: 'Strict',

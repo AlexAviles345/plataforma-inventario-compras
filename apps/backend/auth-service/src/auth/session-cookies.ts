@@ -1,8 +1,20 @@
 import type { Request, Response } from 'express';
+import { SYSTEM_CODES, type SystemCode } from '../access/access-matrix';
 import type { RefreshCredentials } from './refresh-session.service';
 
-export const REFRESH_COOKIE = 'td_refresh';
-export const CSRF_COOKIE = 'td_csrf';
+export type SessionCookieScope = SystemCode | 'CONSOLE';
+
+export function sessionCookieScope(system?: SystemCode): SessionCookieScope {
+  return system ?? 'CONSOLE';
+}
+
+export function refreshCookieName(scope: SessionCookieScope): string {
+  return `td_refresh_${scope.toLowerCase()}`;
+}
+
+export function csrfCookieName(scope: SessionCookieScope): string {
+  return `td_csrf_${scope.toLowerCase()}`;
+}
 
 export function readCookie(request: Request, name: string): string | undefined {
   for (const item of request.headers.cookie?.split(';') ?? []) {
@@ -22,34 +34,48 @@ export function setSessionCookies(
   response: Response,
   credentials: RefreshCredentials,
   secure: boolean,
+  scope: SessionCookieScope,
 ): void {
   const common = {
     secure,
     sameSite: 'strict' as const,
     maxAge: credentials.maxAgeSeconds * 1_000,
   };
-  response.cookie(REFRESH_COOKIE, credentials.refreshToken, {
+  response.cookie(refreshCookieName(scope), credentials.refreshToken, {
     ...common,
     httpOnly: true,
     path: '/api/auth',
   });
-  response.cookie(CSRF_COOKIE, credentials.csrfToken, {
+  response.cookie(csrfCookieName(scope), credentials.csrfToken, {
     ...common,
     httpOnly: false,
     path: '/',
   });
 }
 
-export function clearSessionCookies(response: Response, secure: boolean): void {
+export function clearSessionCookies(
+  response: Response,
+  secure: boolean,
+  scope: SessionCookieScope,
+): void {
   const common = { secure, sameSite: 'strict' as const };
-  response.clearCookie(REFRESH_COOKIE, {
+  response.clearCookie(refreshCookieName(scope), {
     ...common,
     httpOnly: true,
     path: '/api/auth',
   });
-  response.clearCookie(CSRF_COOKIE, {
+  response.clearCookie(csrfCookieName(scope), {
     ...common,
     httpOnly: false,
     path: '/',
   });
+}
+
+export function clearAllSessionCookies(
+  response: Response,
+  secure: boolean,
+): void {
+  for (const scope of ['CONSOLE', ...SYSTEM_CODES] as const) {
+    clearSessionCookies(response, secure, scope);
+  }
 }

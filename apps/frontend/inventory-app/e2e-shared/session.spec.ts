@@ -56,14 +56,26 @@ test('las tres PWA conservan workers y cachés independientes', async ({
   ).toBeVisible();
 });
 
-test('las tres aplicaciones serializan refresh y propagan logout bajo el mismo origen', async ({
+test('las tres aplicaciones conservan sesiones y logout independientes', async ({
   context,
 }) => {
-  let rotation = 0;
-  let active = 0;
-  let maxActive = 0;
+  const rotations = { console: 0, inventory: 0, purchases: 0 };
   await context.addCookies([
-    { name: 'td_csrf', value: 'proof-0', url: 'http://127.0.0.1:4176/' },
+    {
+      name: 'td_csrf_console',
+      value: 'proof-console-0',
+      url: 'http://127.0.0.1:4176/',
+    },
+    {
+      name: 'td_csrf_inventory',
+      value: 'proof-inventory-0',
+      url: 'http://127.0.0.1:4176/',
+    },
+    {
+      name: 'td_csrf_purchases',
+      value: 'proof-purchases-0',
+      url: 'http://127.0.0.1:4176/',
+    },
   ]);
   await context.route('**/api/**', async (route) => {
     if (new URL(route.request().url()).pathname === '/api/auth/me') {
@@ -85,12 +97,17 @@ test('las tres aplicaciones serializan refresh y propagan logout bajo el mismo o
 
     const path = new URL(route.request().url()).pathname;
     if (path === '/api/auth/refresh') {
-      active++;
-      maxActive = Math.max(maxActive, active);
+      const body = route.request().postDataJSON() as { system?: string } | null;
+      const scope =
+        body?.system === 'INVENTORY'
+          ? 'inventory'
+          : body?.system === 'PURCHASES'
+            ? 'purchases'
+            : 'console';
       expect(route.request().headers()['x-csrf-token']).toBe(
-        `proof-${rotation}`,
+        `proof-${scope}-${rotations[scope]}`,
       );
-      rotation++;
+      rotations[scope]++;
       const inventory = {
         accessToken: token('INVENTORY'),
         expiresIn: 900,
@@ -99,16 +116,30 @@ test('las tres aplicaciones serializan refresh y propagan logout bajo el mismo o
       const purchases = { ...inventory, accessToken: token('PURCHASES') };
       await route.fulfill({
         headers: {
-          'Set-Cookie': `td_csrf=proof-${rotation}; Path=/; SameSite=Strict`,
+          'Set-Cookie': `td_csrf_${scope}=proof-${scope}-${rotations[scope]}; Path=/; SameSite=Strict`,
         },
-        json: envelope({ ...inventory, tokens: [inventory, purchases] }),
+        json: envelope(
+          scope === 'purchases'
+            ? { ...purchases, tokens: [purchases] }
+            : scope === 'inventory'
+              ? { ...inventory, tokens: [inventory] }
+              : { ...inventory, tokens: [inventory, purchases] },
+        ),
       });
-      active--;
       return;
     }
     if (path === '/api/auth/logout') {
+      const body = route.request().postDataJSON() as { system?: string } | null;
+      const scope =
+        body?.system === 'INVENTORY'
+          ? 'inventory'
+          : body?.system === 'PURCHASES'
+            ? 'purchases'
+            : 'console';
       await route.fulfill({
-        headers: { 'Set-Cookie': 'td_csrf=; Path=/; Max-Age=0' },
+        headers: {
+          'Set-Cookie': `td_csrf_${scope}=; Path=/; Max-Age=0`,
+        },
         json: envelope(null),
       });
       return;
@@ -177,8 +208,7 @@ test('las tres aplicaciones serializan refresh y propagan logout bajo el mismo o
     purchases.getByRole('heading', { name: 'Resumen', exact: true }),
   ).toBeVisible();
   await expect(admin).toHaveURL(/dashboard/);
-  expect(rotation).toBe(3);
-  expect(maxActive).toBe(1);
+  expect(rotations).toEqual({ console: 1, inventory: 1, purchases: 1 });
   await Promise.all([inventory.reload(), purchases.reload(), admin.reload()]);
   await expect(
     inventory.getByRole('heading', { name: 'Resumen de Inventario' }),
@@ -187,8 +217,7 @@ test('las tres aplicaciones serializan refresh y propagan logout bajo el mismo o
     purchases.getByRole('heading', { name: 'Resumen', exact: true }),
   ).toBeVisible();
   await expect(admin).toHaveURL(/dashboard/);
-  expect(rotation).toBe(6);
-  expect(maxActive).toBe(1);
+  expect(rotations).toEqual({ console: 2, inventory: 2, purchases: 2 });
   await inventory
     .getByRole('button', { name: 'Cerrar sesión', exact: true })
     .click();
@@ -197,6 +226,8 @@ test('las tres aplicaciones serializan refresh y propagan logout bajo el mismo o
     .getByRole('button', { name: 'Cerrar sesión', exact: true })
     .click();
   await expect(inventory).toHaveURL(/inventario\/login/);
-  await expect(purchases).toHaveURL(/compras\/login/);
-  await expect(admin).toHaveURL(/\/login/);
+  await expect(
+    purchases.getByRole('heading', { name: 'Resumen', exact: true }),
+  ).toBeVisible();
+  await expect(admin).toHaveURL(/dashboard/);
 });

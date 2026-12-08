@@ -21,7 +21,7 @@ import { ResponseMessage } from '../common/api-response';
 import { UsersService } from '../users/users.service';
 import { AccountGuard } from './account.guard';
 import { CurrentPrincipal, type Principal } from './admin.guard';
-import { clearSessionCookies } from './session-cookies';
+import { clearAllSessionCookies } from './session-cookies';
 
 class ChangePasswordDto {
   @ApiProperty({ format: 'password', maxLength: 128 })
@@ -123,7 +123,7 @@ export class AccountController {
       input.currentPassword,
       input.newPassword,
     );
-    clearSessionCookies(
+    clearAllSessionCookies(
       response,
       this.config.getOrThrow<boolean>('REFRESH_COOKIE_SECURE'),
     );

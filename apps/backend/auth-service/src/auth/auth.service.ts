@@ -96,7 +96,7 @@ export class AuthService implements OnModuleInit {
         system: primaryAssignment.system,
       },
       this.tokens.effectiveTtl(primaryAssignment.ttl),
-      assignments,
+      input.system ? [] : assignments,
       userRow.password_hash,
     );
   }
@@ -105,6 +105,7 @@ export class AuthService implements OnModuleInit {
     refreshToken?: string;
     csrfCookie?: string;
     csrfHeader?: string;
+    system?: SystemCode;
   }): Promise<RenewableSession> {
     return this.sessions.rotate(input);
   }
@@ -113,6 +114,7 @@ export class AuthService implements OnModuleInit {
     refreshToken?: string;
     csrfCookie?: string;
     csrfHeader?: string;
+    system?: SystemCode;
   }): Promise<void> {
     return this.sessions.revoke(input);
   }

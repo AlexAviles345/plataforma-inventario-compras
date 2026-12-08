@@ -15,7 +15,7 @@ import { mockApiServer } from '@/test/server';
 import { createAccessToken } from '@/test/token-fixture';
 
 function setCsrfCookie(value: string) {
-  document.cookie = `td_csrf=${encodeURIComponent(value)}; Path=/`;
+  document.cookie = `td_csrf_inventory=${encodeURIComponent(value)}; Path=/`;
 }
 
 class FakeBroadcastChannel {
@@ -80,6 +80,7 @@ describe('servicio de sesión', () => {
     mockApiServer.use(
       http.post('/api/auth/refresh', async ({ request }) => {
         requests += 1;
+        await expect(request.json()).resolves.toEqual({ system: 'INVENTORY' });
         expect(request.headers.get('x-csrf-token')).toBe('rotated-proof');
         await delay(5);
         return HttpResponse.json({
@@ -115,8 +116,9 @@ describe('servicio de sesión', () => {
     FakeBroadcastChannel.instances = [];
     setCsrfCookie('logout-proof');
     mockApiServer.use(
-      http.post('/api/auth/logout', ({ request }) => {
+      http.post('/api/auth/logout', async ({ request }) => {
         expect(request.headers.get('x-csrf-token')).toBe('logout-proof');
+        await expect(request.json()).resolves.toEqual({ system: 'INVENTORY' });
         return HttpResponse.json({
           error: false,
           statusCode: 200,

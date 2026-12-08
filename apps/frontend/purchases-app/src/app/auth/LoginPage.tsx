@@ -37,10 +37,7 @@ export function LoginPage() {
     setError(undefined);
     try {
       const response = await loginSession(email.trim(), password);
-      installBundle(
-        response.accessToken,
-        response.tokens?.map((entry) => entry.accessToken),
-      );
+      installBundle(response.accessToken);
       navigate(safeReturnPath(searchParams.get('returnTo')), { replace: true });
     } catch (cause) {
       setError(

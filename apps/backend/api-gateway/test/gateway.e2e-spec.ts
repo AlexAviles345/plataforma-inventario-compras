@@ -74,8 +74,8 @@ describe('Gateway HTTP integration', () => {
         };
         if (req.url === '/api/auth/refresh')
           headers['set-cookie'] = [
-            'td_refresh=rotated; Path=/api/auth; HttpOnly; SameSite=Strict',
-            'td_csrf=rotated-csrf; Path=/; SameSite=Strict',
+            'td_refresh_inventory=rotated; Path=/api/auth; HttpOnly; SameSite=Strict',
+            'td_csrf_inventory=rotated-csrf; Path=/; SameSite=Strict',
           ];
         res.writeHead(200, headers);
         res.end(JSON.stringify(data));
@@ -181,15 +181,17 @@ describe('Gateway HTTP integration', () => {
   it('forwards session cookies and CSRF and preserves rotated cookies', async () => {
     const response = await request(server)
       .post('/api/auth/refresh')
-      .set('Cookie', ['td_refresh=opaque', 'td_csrf=proof'])
+      .set('Cookie', ['td_refresh_inventory=opaque', 'td_csrf_inventory=proof'])
       .set('X-CSRF-Token', 'proof')
       .expect(200);
     const data = echo(response);
-    expect(data.headers.cookie).toBe('td_refresh=opaque; td_csrf=proof');
+    expect(data.headers.cookie).toBe(
+      'td_refresh_inventory=opaque; td_csrf_inventory=proof',
+    );
     expect(data.headers['x-csrf-token']).toBe('proof');
     expect(response.headers['set-cookie']).toEqual([
-      'td_refresh=rotated; Path=/api/auth; HttpOnly; SameSite=Strict',
-      'td_csrf=rotated-csrf; Path=/; SameSite=Strict',
+      'td_refresh_inventory=rotated; Path=/api/auth; HttpOnly; SameSite=Strict',
+      'td_csrf_inventory=rotated-csrf; Path=/; SameSite=Strict',
     ]);
 
     await request(server).post('/api/auth/logout').expect(200);

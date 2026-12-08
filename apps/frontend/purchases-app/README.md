@@ -16,10 +16,11 @@ manifest e iconos de la PWA.
 Los colores semánticos pertenecen a `src/app/globals.css`. La consola
 administrativa conserva su diseño y sus temas existentes.
 
-La sesión usa access tokens exclusivamente en memoria. El refresh permanece en
-la cookie `HttpOnly` de Auth, se serializa con el Web Lock
-`techdistribution-auth-refresh` y el logout se propaga mediante el canal
-`techdistribution-session`.
+La sesión usa exclusivamente el access token de PURCHASES en memoria. El refresh
+permanece en `td_refresh_purchases` (`HttpOnly`), el CSRF en
+`td_csrf_purchases`, se serializa con el Web Lock
+`techdistribution-auth-refresh-purchases` y el logout se propaga sólo entre
+pestañas de Compras mediante `techdistribution-session-purchases`.
 
 La Fase 3A incluye el layout operativo, el resumen de estadísticas y el listado
 de órdenes con paginación y filtros persistidos en la URL. El filtro por

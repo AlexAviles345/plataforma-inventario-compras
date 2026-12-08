@@ -61,7 +61,10 @@ describe('Refresh sessions (HTTP)', () => {
         email: 'sesion@techdistribution.com',
         displayName: 'Usuario de sesión',
         password: PASSWORD,
-        assignments: [{ system: 'INVENTORY', role: 'INVENTORY_MANAGER' }],
+        assignments: [
+          { system: 'INVENTORY', role: 'INVENTORY_MANAGER' },
+          { system: 'PURCHASES', role: 'PURCHASES_AGENT' },
+        ],
       },
       { actorUserId: null },
     );
@@ -75,26 +78,58 @@ describe('Refresh sessions (HTTP)', () => {
 
   afterAll(async () => app?.close());
 
-  function login() {
+  function login(system: 'INVENTORY' | 'PURCHASES' = 'INVENTORY') {
     return request(server).post('/api/auth/login').send({
       email: 'sesion@techdistribution.com',
       password: PASSWORD,
-      system: 'INVENTORY',
+      system,
     });
   }
 
-  function refresh(refreshCookie: string, csrfCookie: string) {
+  function refresh(
+    refreshCookie: string,
+    csrfCookie: string,
+    system: 'INVENTORY' | 'PURCHASES' = 'INVENTORY',
+  ) {
     return request(server)
       .post('/api/auth/refresh')
       .set('Cookie', [refreshCookie, csrfCookie])
-      .set('X-CSRF-Token', cookieValue(csrfCookie));
+      .set('X-CSRF-Token', cookieValue(csrfCookie))
+      .send({ system });
   }
+
+  it('mantiene sesiones y cierres independientes por sistema', async () => {
+    const inventoryCookies = setCookies(await login('INVENTORY').expect(200));
+    const purchaseCookies = setCookies(await login('PURCHASES').expect(200));
+    const inventoryRefresh = cookie(inventoryCookies, 'td_refresh_inventory');
+    const inventoryCsrf = cookie(inventoryCookies, 'td_csrf_inventory');
+    const purchaseRefresh = cookie(purchaseCookies, 'td_refresh_purchases');
+    const purchaseCsrf = cookie(purchaseCookies, 'td_csrf_purchases');
+
+    expect(inventoryCookies.join()).not.toContain('td_refresh_purchases=');
+    expect(purchaseCookies.join()).not.toContain('td_refresh_inventory=');
+
+    await request(server)
+      .post('/api/auth/logout')
+      .set('Cookie', [inventoryRefresh, inventoryCsrf])
+      .set('X-CSRF-Token', cookieValue(inventoryCsrf))
+      .send({ system: 'INVENTORY' })
+      .expect(200);
+
+    await refresh(inventoryRefresh, inventoryCsrf, 'INVENTORY').expect(401);
+    const purchaseResponse = await refresh(
+      purchaseRefresh,
+      purchaseCsrf,
+      'PURCHASES',
+    ).expect(200);
+    expect(body<TokenData>(purchaseResponse).data.tokens).toHaveLength(1);
+  });
 
   it('purges only families whose absolute expiry passed the grace period', async () => {
     const expired = setCookies(await login().expect(200));
     await refresh(
-      cookie(expired, 'td_refresh'),
-      cookie(expired, 'td_csrf'),
+      cookie(expired, 'td_refresh_inventory'),
+      cookie(expired, 'td_csrf_inventory'),
     ).expect(200);
     const [{ family_id: expiredFamily }] = await dataSource.query<
       { family_id: string }[]
@@ -128,35 +163,35 @@ describe('Refresh sessions (HTTP)', () => {
         error: true,
         code: 'RESOURCE_NOT_FOUND',
       });
-      expect(setCookies(response).join()).not.toContain('td_refresh=');
+      expect(setCookies(response).join()).not.toContain('td_refresh_');
     },
   );
 
   it('stores only hashes and emits scoped cookies on login', async () => {
     const response = await login().expect(200);
     const cookies = setCookies(response);
-    const refreshCookie = cookie(cookies, 'td_refresh');
-    const csrfCookie = cookie(cookies, 'td_csrf');
+    const refreshCookie = cookie(cookies, 'td_refresh_inventory');
+    const csrfCookie = cookie(cookies, 'td_csrf_inventory');
 
     expect(body<TokenData>(response).data).toMatchObject({
       tokenType: 'Bearer',
       expiresIn: 900,
     });
-    expect(cookies.find((item) => item.startsWith('td_refresh='))).toContain(
-      'HttpOnly',
-    );
-    expect(cookies.find((item) => item.startsWith('td_refresh='))).toContain(
-      'Path=/api/auth',
-    );
-    expect(cookies.find((item) => item.startsWith('td_refresh='))).toContain(
-      'SameSite=Strict',
-    );
-    expect(cookies.find((item) => item.startsWith('td_csrf='))).toContain(
-      'Path=/',
-    );
-    expect(cookies.find((item) => item.startsWith('td_csrf='))).not.toContain(
-      'HttpOnly',
-    );
+    expect(
+      cookies.find((item) => item.startsWith('td_refresh_inventory=')),
+    ).toContain('HttpOnly');
+    expect(
+      cookies.find((item) => item.startsWith('td_refresh_inventory=')),
+    ).toContain('Path=/api/auth');
+    expect(
+      cookies.find((item) => item.startsWith('td_refresh_inventory=')),
+    ).toContain('SameSite=Strict');
+    expect(
+      cookies.find((item) => item.startsWith('td_csrf_inventory=')),
+    ).toContain('Path=/');
+    expect(
+      cookies.find((item) => item.startsWith('td_csrf_inventory=')),
+    ).not.toContain('HttpOnly');
 
     const [row] = await dataSource.query<
       { token_hash: string; csrf_hash: string }[]
@@ -170,16 +205,16 @@ describe('Refresh sessions (HTTP)', () => {
   it('rotates refresh and CSRF tokens without extending absolute expiry', async () => {
     const loginResponse = await login();
     const loginCookies = setCookies(loginResponse);
-    const oldRefresh = cookie(loginCookies, 'td_refresh');
-    const oldCsrf = cookie(loginCookies, 'td_csrf');
+    const oldRefresh = cookie(loginCookies, 'td_refresh_inventory');
+    const oldCsrf = cookie(loginCookies, 'td_csrf_inventory');
     const [{ expires_at: originalExpiry }] = await dataSource.query<
       { expires_at: Date }[]
     >('SELECT expires_at FROM refresh_sessions');
 
     const response = await refresh(oldRefresh, oldCsrf).expect(200);
     const rotatedCookies = setCookies(response);
-    expect(cookie(rotatedCookies, 'td_refresh')).not.toBe(oldRefresh);
-    expect(cookie(rotatedCookies, 'td_csrf')).not.toBe(oldCsrf);
+    expect(cookie(rotatedCookies, 'td_refresh_inventory')).not.toBe(oldRefresh);
+    expect(cookie(rotatedCookies, 'td_csrf_inventory')).not.toBe(oldCsrf);
     expect(body<TokenData>(response).data.accessToken).toMatch(/^ey/);
     expect(body<TokenData>(response).data.tokens).toHaveLength(1);
 
@@ -195,10 +230,14 @@ describe('Refresh sessions (HTTP)', () => {
 
   it('rejects missing CSRF proof and clears both cookies', async () => {
     const loginResponse = await login();
-    const refreshCookie = cookie(setCookies(loginResponse), 'td_refresh');
+    const refreshCookie = cookie(
+      setCookies(loginResponse),
+      'td_refresh_inventory',
+    );
     const response = await request(server)
       .post('/api/auth/refresh')
       .set('Cookie', refreshCookie)
+      .send({ system: 'INVENTORY' })
       .expect(403);
 
     expect(body(response).code).toBe('CSRF_VALIDATION_FAILED');
@@ -211,8 +250,8 @@ describe('Refresh sessions (HTTP)', () => {
   it('detects reuse, revokes the family and records a sanitized audit entry', async () => {
     const loginResponse = await login();
     const cookies = setCookies(loginResponse);
-    const oldRefresh = cookie(cookies, 'td_refresh');
-    const oldCsrf = cookie(cookies, 'td_csrf');
+    const oldRefresh = cookie(cookies, 'td_refresh_inventory');
+    const oldCsrf = cookie(cookies, 'td_csrf_inventory');
     await refresh(oldRefresh, oldCsrf).expect(200);
 
     const reused = await refresh(oldRefresh, oldCsrf).expect(401);
@@ -237,13 +276,14 @@ describe('Refresh sessions (HTTP)', () => {
   it('revokes the family on logout and remains idempotent', async () => {
     const loginResponse = await login();
     const cookies = setCookies(loginResponse);
-    const refreshCookie = cookie(cookies, 'td_refresh');
-    const csrfCookie = cookie(cookies, 'td_csrf');
+    const refreshCookie = cookie(cookies, 'td_refresh_inventory');
+    const csrfCookie = cookie(cookies, 'td_csrf_inventory');
 
     const logout = await request(server)
       .post('/api/auth/logout')
       .set('Cookie', [refreshCookie, csrfCookie])
       .set('X-CSRF-Token', cookieValue(csrfCookie))
+      .send({ system: 'INVENTORY' })
       .expect(200);
     expect(setCookies(logout)).toHaveLength(2);
     await refresh(refreshCookie, csrfCookie).expect(401);

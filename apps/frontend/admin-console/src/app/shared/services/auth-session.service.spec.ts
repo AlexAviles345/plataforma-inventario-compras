@@ -13,7 +13,7 @@ import {
 } from './auth-session.service';
 
 function setCsrfCookie(value: string) {
-  document.cookie = `td_csrf=${encodeURIComponent(value)}; Path=/`;
+  document.cookie = `td_csrf_console=${encodeURIComponent(value)}; Path=/`;
 }
 
 class FakeBroadcastChannel {
@@ -104,7 +104,7 @@ describe('auth-session service', () => {
       await expect(refreshSession()).resolves.toEqual(
         expect.objectContaining({ tokenType: 'Bearer' }),
       );
-      expect(lockNames).toEqual(['techdistribution-auth-refresh']);
+      expect(lockNames).toEqual(['techdistribution-auth-refresh-console']);
     } finally {
       Reflect.deleteProperty(navigator, 'locks');
     }

@@ -8,9 +8,11 @@ Desarrollo: `npm ci`, `npm run dev`. Desde la raíz, `npm run dev` inicia tambi�
 los servicios. Abrir `http://localhost:5174/`; el login local responde en
 `http://localhost:5174/login`. Vite no depende de la consola ni de su puerto.
 
-La sesión usa JWT de INVENTORY en memoria, cookie HttpOnly de Auth, CSRF,
-Web Lock `techdistribution-auth-refresh` y BroadcastChannel
-`techdistribution-session`. No se almacenan tokens en Web Storage.
+La sesión usa exclusivamente JWT de INVENTORY en memoria, las cookies
+`td_refresh_inventory` (HttpOnly) y `td_csrf_inventory`, el Web Lock
+`techdistribution-auth-refresh-inventory` y el BroadcastChannel
+`techdistribution-session-inventory`. No se almacenan tokens en Web Storage ni
+se reutiliza la sesión de Compras o de la consola.
 
 Validación: `npm run format:check`, `npm run lint`, `npm run typecheck`,
 `npm test`, `npm run test:e2e`. Cada proyecto instala sus propias dependencias
@@ -48,8 +50,8 @@ npx playwright test --config playwright.shared.config.ts
 ```
 
 El servidor de pruebas sirve los tres builds bajo `http://127.0.0.1:4176`.
-Playwright simula el API y verifica que los refresh concurrentes lean el CSRF
-vigente dentro del mismo Web Lock y que logout alcance todas las ventanas.
+Playwright simula el API y verifica que cada app use su cookie, Web Lock y canal,
+y que cerrar Inventario no cierre Compras ni la consola.
 La CI ejecuta esta suite además de las pruebas independientes de cada app.
 
 ## Evidencia de cierre — 5 de diciembre de 2026
