@@ -130,8 +130,8 @@ Descartados:
 - **Login propio por app.** Cada app tiene `/login` y envía su `system`. Un
   usuario sin ese sistema recibe el 401 genérico de Auth.
 - **Sin acceso.** Si la sesión existe pero `tokens[]` no trae el sistema de la
-  app, la app muestra "No tienes acceso a Inventario" (o Compras) con enlaces a
-  las apps que sí tiene.
+  app, la app muestra "No tienes acceso a Inventario" (o Compras) y permite
+  iniciar sesión con otra cuenta, sin ofrecer navegación hacia otros sistemas.
 - **Mismo lock en todas.** Las tres implementaciones usan por contrato el nombre
   `techdistribution-auth-refresh`. Cambiarlo en una sola app reabre el riesgo de
   revocación, por lo que una prueba de contrato verifica ese valor en cada
@@ -141,8 +141,11 @@ Descartados:
   `BroadcastChannel` con el nombre contractual `techdistribution-session` y
   limpia su estado al recibirlo. Ya está implementado en `admin-console` y
   `purchases-app` e `inventory-app`, con los mismos nombres contractuales.
-- **Selector de apps.** El encabezado enlaza a las apps según los sistemas de
-  `tokens[]`, y a la consola si el rol es `ADMIN`.
+- **Acceso explícito por aplicación.** La consola puede presentar los accesos
+  iniciales según los sistemas de `tokens[]`, pero Inventario y Compras no
+  incluyen un selector para saltar entre sistemas. Compartir la sesión evita
+  pedir credenciales otra vez cuando el usuario abre explícitamente otra app;
+  no convierte las aplicaciones operativas en módulos de un mismo portal.
 
 ### 3. Service worker por subruta
 
@@ -236,9 +239,11 @@ Cambios que esto exige en las herramientas:
 ## Qué conserva la consola
 
 La consola mantiene Panel, Administración y sus vistas actuales de Inventario y
-Compras. El encabezado enlaza a las aplicaciones independientes según las
-asignaciones de la sesión; las aplicaciones operativas también enlazan entre sí.
-Las rutas existentes se conservan para mantener la transición compatible.
+Compras, y puede funcionar como punto de entrada hacia las aplicaciones
+independientes según las asignaciones de la sesión. Inventario y Compras no
+enlazan entre sí ni muestran un selector de sistemas: cada una conserva una
+navegación limitada a su propio dominio. Las rutas existentes se conservan para
+mantener la transición compatible.
 
 ## Fases
 
@@ -255,7 +260,7 @@ Las rutas existentes se conservan para mantener la transición compatible.
 | 3C — COMPLETADA | Detalle, historial, envío y cancelación | Ciclo de vida completo, confirmaciones y conflictos controlados |
 | 3D — COMPLETADA | Resiliencia y cierre de la App de Compras | Reintentos de proyecciones, accesibilidad, E2E integral y documentación final |
 | 4 — COMPLETADA | App de Inventario | [Criterios de Inventario](inventory-app/README.md#criterios-de-aceptación) |
-| 5 — COMPLETADA | La consola enlaza a las apps; documentación final | `frontend-web.md` y este plan actualizados |
+| 5 — COMPLETADA | La consola publica accesos iniciales a las apps; documentación final | Las apps operativas mantienen navegación propia y este plan documenta el límite |
 
 Compras se implementó primero y usa E1 para buscar productos sin asignación de
 Inventario. La consola conserva por compatibilidad su selector anterior y su

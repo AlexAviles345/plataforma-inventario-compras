@@ -147,15 +147,22 @@ test('consulta historial, envía y cancela una orden con control de versión', a
   await page.route(`**/api/purchases/orders/${ORDER_ID}`, (route) =>
     route.fulfill({ status: 200, json: envelope(currentOrder) }),
   );
-  await page.route('**/api/purchases/orders?**', (route) =>
-    route.fulfill({
+  await page.route('**/api/purchases/orders?**', (route) => {
+    const request = route.request();
+    if (
+      request.method() !== 'GET' ||
+      new URL(request.url()).pathname !== '/api/purchases/orders'
+    ) {
+      return route.fallback();
+    }
+    return route.fulfill({
       status: 200,
       json: {
         ...envelope([currentOrder]),
         meta: { page: 1, limit: 20, total: 1, totalPages: 1 },
       },
-    }),
-  );
+    });
+  });
 
   await page.goto('./login');
   await page
@@ -164,7 +171,13 @@ test('consulta historial, envía y cancela una orden con control de versión', a
   await page.getByLabel('Contraseña').fill('secret');
   await page.getByRole('button', { name: 'Continuar' }).click();
   await page.getByRole('link', { name: 'Órdenes' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Órdenes de compra' }),
+  ).toBeVisible();
   await page.getByRole('link', { name: 'Ver' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Orden 10000000' }),
+  ).toBeVisible();
 
   await expect(
     page.getByText('Laptop profesional', { exact: true }),

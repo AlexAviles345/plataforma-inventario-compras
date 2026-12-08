@@ -1,6 +1,7 @@
 import { ApiError as AccountApiError } from '@/app/api/error';
 import { useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { ChevronDown, CircleUserRound } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { apiRequest } from '@/app/api/client';
 import { useSessionStore } from '@/app/session/store';
@@ -27,7 +28,7 @@ export function AccountMenu() {
     queryKey: ['account', session?.claims.sub],
     queryFn: async () =>
       (await apiRequest<Profile>({ method: 'GET', url: '/api/auth/me' })).data,
-    enabled: Boolean(session),
+    enabled: Boolean(session) && open,
     retry: false,
     staleTime: 60000,
   });
@@ -73,14 +74,23 @@ export function AccountMenu() {
     <>
       <button
         type="button"
-        className="max-w-64 truncate rounded-lg border border-line px-3 py-2 text-sm text-ink"
+        className="account-trigger"
         onClick={() => setOpen(true)}
         aria-label="Mi cuenta"
       >
-        <span className="hidden sm:inline">
-          {profile.data?.displayName ?? session?.claims.email} ·{' '}
+        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand">
+          <CircleUserRound aria-hidden="true" className="size-4" />
         </span>
-        Mi cuenta
+        <span className="hidden min-w-0 text-left md:block">
+          <span className="block max-w-36 truncate text-xs font-semibold text-ink">
+            {profile.data?.displayName ?? session?.claims.email}
+          </span>
+          <span className="block text-[10px] text-muted">Mi cuenta</span>
+        </span>
+        <ChevronDown
+          aria-hidden="true"
+          className="hidden size-4 text-muted md:block"
+        />
       </button>
       <AccessibleDialog
         open={open}
