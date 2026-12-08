@@ -98,7 +98,12 @@ try {
   ];
   const compose = (args) => docker([...prefix, ...args]);
   const builds = {
-    administration: ["auth", "frontend-admin", "nginx-edge"],
+    // The only public Nginx belongs to Administración prod (compose.prod.yml).
+    administration: [
+      "auth",
+      "frontend-admin",
+      ...(ingress ? ["nginx-edge"] : []),
+    ],
     inventory: ["inventory", "frontend-inventory"],
     purchases: ["purchases", "frontend-purchases"],
   }[app];
@@ -123,14 +128,19 @@ try {
             "{{.Name}}",
             `${values.STACK_PREFIX}-${name}`,
           ]);
+        docker(["network", "inspect", "--format", "{{.Name}}", "td-ingress"]);
       } else {
         // Jenkins need not read Certbot's private key; Nginx's root master does.
-        for (const directory of [values.TLS_CONFIG_DIR, values.TLS_WEBROOT_DIR])
-          if (!path.isAbsolute(directory ?? "") || !existsSync(directory))
-            throw new Error(
-              "Prepara las carpetas TLS_CONFIG_DIR y TLS_WEBROOT_DIR antes del despliegue.",
-            );
-        // Shared by both environments, so neither Compose project owns or removes it.
+        if (ingress)
+          for (const directory of [
+            values.TLS_CONFIG_DIR,
+            values.TLS_WEBROOT_DIR,
+          ])
+            if (!path.isAbsolute(directory ?? "") || !existsSync(directory))
+              throw new Error(
+                "Prepara las carpetas TLS_CONFIG_DIR y TLS_WEBROOT_DIR antes del despliegue.",
+              );
+        // Shared by all repos and both environments: no Compose project owns or removes it.
         const exists = spawnSync(
           "docker",
           ["network", "inspect", "td-ingress"],
@@ -147,12 +157,11 @@ try {
       )
         throw new Error("STARTUP_TIMEOUT_SECONDS debe estar entre 60 y 3600.");
       compose([
-        ...(app === "administration" && production
-          ? ["--profile", "certificates"]
-          : []),
         "up",
         "-d",
         "--no-build",
+        // Removes services this version no longer defines (e.g. an old test Nginx).
+        "--remove-orphans",
         "--wait",
         "--wait-timeout",
         timeout,

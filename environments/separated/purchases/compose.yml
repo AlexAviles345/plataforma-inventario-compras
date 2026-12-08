@@ -75,9 +75,12 @@ services:
     restart: unless-stopped
     mem_limit: 256m
     networks:
-      - purchases-private
-      - platform-web
-      - platform-postgres
+      purchases-private: {}
+      platform-web: {}
+      platform-postgres: {}
+      ingress:
+        aliases:
+          - ${STACK_PREFIX:?Configura STACK_PREFIX}-purchases
   purchases-user:
     image: ${IMAGE_PREFIX:-techdistribution}/purchases:${IMAGE_TAG:?Configura IMAGE_TAG}
     environment:
@@ -152,8 +155,11 @@ services:
     image: ${IMAGE_PREFIX:-techdistribution}/purchases-app:${IMAGE_TAG:?Configura IMAGE_TAG}
     restart: unless-stopped
     networks:
-      - purchases-private
-      - platform-web
+      purchases-private: {}
+      platform-web: {}
+      ingress:
+        aliases:
+          - ${STACK_PREFIX:?Configura STACK_PREFIX}-frontend-purchases
     mem_limit: 64m
   seed:
     image: node:24-alpine
@@ -189,4 +195,8 @@ networks:
     external: true
   platform-postgres:
     name: ${STACK_PREFIX:?Configura STACK_PREFIX}-postgres-data
+    external: true
+  # El Nginx de prod llega aquí al API y al cliente por su alias de ambiente.
+  ingress:
+    name: td-ingress
     external: true

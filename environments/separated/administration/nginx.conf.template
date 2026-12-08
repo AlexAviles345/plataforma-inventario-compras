@@ -1,0 +1,55 @@
+# Único Nginx público (solo en Administración prod, compose.prod.yml).
+# Atiende los dos dominios y envía cada uno a los servicios de su ambiente por la
+# red td-ingress, donde cada servicio tiene un alias td-prod-* o td-test-*.
+# DNS dinámico: prod inicia aunque test no esté desplegado; entonces test responde 503.
+# Contador separado por cliente y dominio, para que test no consuma el límite de prod.
+limit_req_zone $binary_remote_addr$host zone=auth_sessions:1m rate=${AUTH_SESSION_RATE};
+
+server {
+    listen 8080;
+    server_name ${PUBLIC_HOST};
+    server_tokens off;
+    location = /health/live { access_log off; return 200 'ok'; }
+    location /.well-known/acme-challenge/ { root /var/www/certbot; }
+    location / { return 308 ${PUBLIC_ORIGIN}$request_uri; }
+}
+
+server {
+    listen 8080;
+    server_name ${TEST_PUBLIC_HOST};
+    server_tokens off;
+    location /.well-known/acme-challenge/ { root /var/www/certbot; }
+    location / { return 308 https://${TEST_PUBLIC_HOST}$request_uri; }
+}
+
+# Producción. Primer servidor 8443: también atiende nombres desconocidos.
+server {
+    listen 8443 ssl;
+    server_name ${PUBLIC_HOST};
+    resolver 127.0.0.11 valid=10s ipv6=off;
+    set $frontend_admin http://td-prod-frontend-admin:8080;
+    set $frontend_inventory http://td-prod-frontend-inventory:8080;
+    set $frontend_purchases http://td-prod-frontend-purchases:8080;
+    set $auth_backend http://td-prod-auth:3001;
+    set $inventory_backend http://td-prod-inventory:8081;
+    set $purchases_backend http://td-prod-purchases:8000;
+    ssl_certificate /etc/letsencrypt/live/${TLS_CERT_NAME}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/${TLS_CERT_NAME}/privkey.pem;
+    include /etc/nginx/snippets/edge-server.conf;
+}
+
+# Test: mismas rutas, servicios de test.
+server {
+    listen 8443 ssl;
+    server_name ${TEST_PUBLIC_HOST};
+    resolver 127.0.0.11 valid=10s ipv6=off;
+    set $frontend_admin http://td-test-frontend-admin:8080;
+    set $frontend_inventory http://td-test-frontend-inventory:8080;
+    set $frontend_purchases http://td-test-frontend-purchases:8080;
+    set $auth_backend http://td-test-auth:3001;
+    set $inventory_backend http://td-test-inventory:8081;
+    set $purchases_backend http://td-test-purchases:8000;
+    ssl_certificate /etc/letsencrypt/live/${TLS_CERT_NAME}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/${TLS_CERT_NAME}/privkey.pem;
+    include /etc/nginx/snippets/edge-server.conf;
+}

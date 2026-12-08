@@ -27,16 +27,16 @@ Internet
 IP elástica de EC2
    |
    v
-Nginx de Administración prod
-   |-- [DOMINIO-TEST]       -> Nginx de Administración test por la red td-ingress,
-   |                           que aplica las mismas rutas con los servicios de test
+Único Nginx (Administración prod), un server por dominio
    |-- /                    -> redirección 308 a /front-1/
-   |-- /front-1/            -> frontend-admin:8080      (Administración)
-   |-- /front-2/            -> frontend-inventory:8080  (Inventario)
-   |-- /front-3/            -> frontend-purchases:8080  (Compras)
-   |-- /api-1/              -> auth:3001/api/auth/
-   |-- /api-2/              -> inventory:8081/api/inventory/
-   `-- /api-3/              -> purchases:8000/api/purchases/
+   |-- /front-1/            -> td-<amb>-frontend-admin:8080      (Administración)
+   |-- /front-2/            -> td-<amb>-frontend-inventory:8080  (Inventario)
+   |-- /front-3/            -> td-<amb>-frontend-purchases:8080  (Compras)
+   |-- /api-1/              -> td-<amb>-auth:3001/api/auth/
+   |-- /api-2/              -> td-<amb>-inventory:8081/api/inventory/
+   `-- /api-3/              -> td-<amb>-purchases:8000/api/purchases/
+
+   <amb> = prod para [DOMINIO-PROD] y test para [DOMINIO-TEST], por la red td-ingress
 
 Redes privadas Docker
    |-- PostgreSQL compartido: auth_db + purchases_db
@@ -56,12 +56,18 @@ renovación se reescribe de `/api/auth` a `/api-1` para que el navegador la env�
 `/api-1/refresh` y `/api-1/logout`. Las rutas internas `/api/...` responden 404
 desde fuera.
 
-Los dos ambientes se abren por `443` y sin puerto en la URL. Solo un proceso
-puede escuchar en `80/443` de la EC2: el Nginx de prod. Cuando la petición trae el
-dominio de test, ese Nginx la reenvía al Nginx de test por la red Docker
-compartida `td-ingress`. Test conserva su propio TLS, rutas, cookies, bases y
-secretos; ningún servicio de prod atiende peticiones de test. Si test no está
-desplegado, su dominio responde 503 sin afectar a prod.
+Los dos ambientes se abren por `443` y sin puerto en la URL, a través de un
+**único Nginx**, que vive en el despliegue de Administración prod
+(`compose.prod.yml`). Tiene un `server` por dominio con las mismas rutas: el de
+prod envía a los servicios de prod y el de test a los de test. Los alcanza por la
+red Docker compartida `td-ingress`, donde cada API y cada cliente de los tres
+repos tiene un alias por ambiente (`td-prod-auth`, `td-test-auth`,
+`td-test-frontend-inventory`, etc.). Test no tiene Nginx propio ni publica
+puertos; sus bases, secretos y redes privadas siguen separados de prod. Si un
+servicio de test no está desplegado, su dominio responde 503 sin afectar a prod.
+
+Consecuencia: un cambio de rutas o cabeceras de Nginx llega a los dos ambientes
+cuando se despliega Administración prod; no puede probarse antes solo en test.
 
 Los servicios internos se comunican por HTTP y nombres DNS de Docker. Eso no
 representa una exposición pública: desde Internet solo entra tráfico a Nginx por
@@ -362,9 +368,9 @@ nslookup [DOMINIO-PROD].duckdns.org
 nslookup [DOMINIO-TEST].duckdns.org
 ```
 
-Ambos deben resolver a la misma IP elástica. Los dos se abren por `443`: el Nginx
-de prod recibe ambos dominios y reenvía el de test al Nginx de test. No se abre
-ningún puerto adicional en AWS.
+Ambos deben resolver a la misma IP elástica. Los dos se abren por `443` a través
+del único Nginx, que recibe ambos dominios. No se abre ningún puerto adicional en
+AWS.
 
 ## 10. Preparar Certbot y TLS
 
@@ -457,6 +463,7 @@ Nginx y TLS.
 | `PUBLIC_HOST` | dominio test | dominio prod |
 | `PUBLIC_ORIGIN` | `https://dominio-test` | `https://dominio-prod` |
 | `TEST_PUBLIC_HOST` | no aplica | dominio test; solo en `administration-prod-env` |
+| `HTTP_*`, `AUTH_SESSION_RATE`, `TLS_*` | no aplica | solo en `administration-prod-env`: pertenecen al único Nginx y a Certbot |
 | `JWT_SECRET` | mismo valor en los tres archivos de test | otro mismo valor en los tres de prod |
 | `SEED_ALLOW_INTERNAL` | `true` | `false` |
 | Datos demo | permitidos | prohibidos |
@@ -559,7 +566,8 @@ gh pr merge NUMERO_PR --merge
 Ejecutar o confirmar los jobs en este orden:
 
 1. **Administración test**: crea redes compartidas, PostgreSQL, `auth_db`,
-   `purchases_db`, Kafka, Auth, frontend administrativo y Nginx de test.
+   `purchases_db`, Kafka, Auth, frontend administrativo y la red `td-ingress`.
+   Test no tiene Nginx propio.
 2. **Inventario test**: consume las redes creadas, inicia MySQL, API y frontend.
 3. **Compras test**: usa `purchases_db`, inicia API, consumidores y frontend.
 
@@ -591,19 +599,15 @@ En navegador: `https://[DOMINIO-TEST].duckdns.org/front-1/`, `/front-2/` y
 `/front-3/`. Test queda público: usar solo datos de demostración y credenciales
 exclusivas de ese ambiente.
 
-En el primer despliegue, test existe antes que Administración prod y su dominio
-todavía no responde por `443`. Mientras tanto, o para descartar el Nginx de prod
-al diagnosticar, test sigue escuchando en loopback de EC2:
+En el primer despliegue, test existe antes que Administración prod: su dominio no
+responde hasta que el único Nginx esté desplegado. Mientras tanto, o para
+descartar Nginx al diagnosticar, comprobar un servicio de test desde la EC2 por
+la red `td-ingress` (debe responder `200`):
 
 ```bash
-curl --resolve [DOMINIO-TEST].duckdns.org:18443:127.0.0.1 \
-  https://[DOMINIO-TEST].duckdns.org:18443/front-1/
+docker run --rm --network td-ingress curlimages/curl:latest \
+  -sS -o /dev/null -w '%{http_code}\n' http://td-test-frontend-admin:8080/front-1/
 ```
-
-Para verlo en navegador sin prod, crear un túnel
-`ssh -i techdistribution-deploy.pem -L 18443:127.0.0.1:18443 ubuntu@IP_ELÁSTICA`
-y resolver temporalmente el dominio de test a `127.0.0.1` en la computadora. No
-deshabilitar la validación TLS ni abrir `18443` en AWS.
 
 Validar al menos:
 
@@ -656,8 +660,8 @@ La configuración correcta conserva:
 - `/api-1/`, `/api-2/` y `/api-3/` hacia sus APIs, traducidos a la ruta interna;
 - la ruta de la cookie de renovación reescrita de `/api/auth` a `/api-1`;
 - cookies y cabeceras de proxy necesarias;
-- en el Nginx de prod, el dominio de test reenviado a `td-test-edge` por
-  `td-ingress` (archivo `test-ingress.conf`);
+- un `server` por dominio en el único Nginx: prod con los alias `td-prod-*` y
+  test con los alias `td-test-*` de la red `td-ingress`;
 - ningún API Gateway intermedio.
 
 ### Pruebas externas
@@ -692,8 +696,8 @@ Esperado:
 
 - públicos: `80`, `443` y el `8080` administrativo;
 - `22` restringido por Security Group;
-- test puede aparecer en `127.0.0.1:18080` y `127.0.0.1:18443`, solo para
-  diagnóstico; su acceso público entra por el `443` de prod;
+- un solo contenedor Nginx (el de Administración prod) publica puertos; test
+  no publica ninguno;
 - APIs, frontends, PostgreSQL, MySQL y Kafka sin publicación pública.
 
 Comprobar también desde otra red con un escáner de puertos autorizado. No probar
@@ -774,7 +778,7 @@ conservarse.
 | JWT rechazado por otro servicio | Mismo secreto/issuer/audience dentro del ambiente, no entre ambientes. |
 | Certbot falla | DNS, puerto 80, nombre SAN, webroot y ausencia de otro proceso ocupando 80. |
 | Nginx no inicia | `nginx -t`, rutas de certificados, permisos y upstreams de Docker. |
-| Dominio de test responde 503 | Administración test detenida o fuera de `td-ingress`: `docker network inspect td-ingress` debe listar ambos Nginx. |
+| Dominio de test responde 503 | Servicio de test detenido o fuera de `td-ingress`: `docker network inspect td-ingress` debe listar los contenedores de test; probar con el comando de la sección 16. |
 | Dominio de test muestra prod | Falta el `server` de test en el Nginx de prod: revisar `TEST_PUBLIC_HOST` en `administration-prod-env` y redesplegar prod. |
 | PWA no instala | HTTPS válido, manifest, service worker, scope/base y navegador compatible. |
 | EC2 se queda sin memoria | Un ejecutor, detener test, ampliar instancia y revisar límites de contenedores. |
@@ -844,8 +848,8 @@ Solo Administración incluye además la infraestructura compartida:
 infrastructure/nginx/
 infrastructure/kafka/
 environments/deployment/nginx.conf.template
-environments/deployment/compose.prod.yml          # solo prod: dominio de test en 443
-environments/deployment/test-ingress.conf.template
+environments/deployment/compose.prod.yml          # solo prod: único Nginx y Certbot
+environments/deployment/edge-server.conf          # cuerpo común de los server HTTPS
 environments/deployment/runtime/postgres-init.sh
 environments/deployment/runtime/postgres-init.sql
 ```

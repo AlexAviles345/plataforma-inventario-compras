@@ -1,8 +1,66 @@
-# Solo prod: tools/deploy.mjs agrega este archivo. El Nginx de prod, dueño de
-# 80/443, también atiende el dominio de test y lo reenvía al Nginx de test.
+# Solo prod: tools/deploy.mjs agrega este archivo en Administración prod.
+# Aquí vive el único Nginx público (80/443) y la renovación de certificados.
+# Nginx atiende el dominio de prod y el de test, y llega a los servicios de cada
+# ambiente por la red td-ingress con sus alias td-prod-* y td-test-*.
 services:
   nginx-edge:
+    build:
+      context: ../../infrastructure/nginx
+    image: ${IMAGE_PREFIX:-techdistribution}/edge:${IMAGE_TAG:?Configura IMAGE_TAG}
     environment:
+      PUBLIC_HOST: ${PUBLIC_HOST:?Configura PUBLIC_HOST}
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:?Configura PUBLIC_ORIGIN}
       TEST_PUBLIC_HOST: ${TEST_PUBLIC_HOST:?Configura TEST_PUBLIC_HOST}
+      AUTH_SESSION_RATE: ${AUTH_SESSION_RATE:-30r/m}
+      TLS_CERT_NAME: ${TLS_CERT_NAME:-plataforma}
     volumes:
-      - ./test-ingress.conf.template:/etc/nginx/templates/test-ingress.conf.template:ro
+      - ./nginx.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ./edge-server.conf:/etc/nginx/snippets/edge-server.conf:ro
+      - ${TLS_CONFIG_DIR:?Configura TLS_CONFIG_DIR}:/etc/letsencrypt:ro
+      - ${TLS_WEBROOT_DIR:?Configura TLS_WEBROOT_DIR}:/var/www/certbot:ro
+    ports:
+      - ${HTTP_BIND:-0.0.0.0}:${HTTP_PORT:-80}:8080
+      - ${HTTP_BIND:-0.0.0.0}:${HTTPS_PORT:-443}:8443
+    depends_on:
+      auth:
+        condition: service_healthy
+      frontend-admin:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - wget
+        - -q
+        - -O
+        - /dev/null
+        - http://127.0.0.1:8080/health/live
+      interval: 30s
+      timeout: 5s
+      retries: 5
+    init: true
+    restart: unless-stopped
+    networks:
+      # platform-web permite publicar puertos; td-ingress es interna.
+      - platform-web
+      - ingress
+    command:
+      - /bin/sh
+      - -c
+      - (while sleep 6h; do nginx -s reload; done) & exec nginx -g 'daemon off;'
+  certbot:
+    image: certbot/certbot:latest
+    volumes:
+      - ${TLS_CONFIG_DIR:?Configura TLS_CONFIG_DIR}:/etc/letsencrypt
+      - ${TLS_WEBROOT_DIR:?Configura TLS_WEBROOT_DIR}:/var/www/certbot
+    entrypoint:
+      - /bin/sh
+      - -c
+    command:
+      - while :; do certbot renew --webroot -w /var/www/certbot; sleep 12h; done
+    mem_limit: 128m
+    restart: unless-stopped
+    networks:
+      - certificate-egress
+networks:
+  certificate-egress:
+    driver: bridge

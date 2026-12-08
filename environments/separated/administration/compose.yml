@@ -171,66 +171,25 @@ services:
     restart: unless-stopped
     mem_limit: 768m
     networks:
-      - administration-private
-      - platform-web
-      - platform-events
-      - platform-postgres
+      administration-private: {}
+      platform-web: {}
+      platform-events: {}
+      platform-postgres: {}
+      ingress:
+        aliases:
+          - ${STACK_PREFIX:?Configura STACK_PREFIX}-auth
   frontend-admin:
     build:
       context: ../../client
     image: ${IMAGE_PREFIX:-techdistribution}/admin-console:${IMAGE_TAG:?Configura IMAGE_TAG}
     restart: unless-stopped
     networks:
-      - administration-private
-      - platform-web
-    mem_limit: 64m
-  nginx-edge:
-    build:
-      context: ../../infrastructure/nginx
-    image: ${IMAGE_PREFIX:-techdistribution}/edge:${IMAGE_TAG:?Configura IMAGE_TAG}
-    environment:
-      PUBLIC_HOST: ${PUBLIC_HOST:?Configura PUBLIC_HOST}
-      AUTH_SESSION_RATE: ${AUTH_SESSION_RATE:-30r/m}
-      AUTH_UPSTREAM: auth:3001
-      INVENTORY_UPSTREAM: inventory:8081
-      PURCHASES_UPSTREAM: purchases:8000
-      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:?Configura PUBLIC_ORIGIN}
-      TLS_CERT_NAME: ${TLS_CERT_NAME:-plataforma}
-    volumes:
-      - ./nginx.conf.template:/etc/nginx/templates/default.conf.template:ro
-      - ${TLS_CONFIG_DIR:?Configura TLS_CONFIG_DIR}:/etc/letsencrypt:ro
-      - ${TLS_WEBROOT_DIR:?Configura TLS_WEBROOT_DIR}:/var/www/certbot:ro
-    ports:
-      - ${HTTP_BIND:-127.0.0.1}:${HTTP_PORT:-18080}:8080
-      - ${HTTP_BIND:-127.0.0.1}:${HTTPS_PORT:-18443}:8443
-    depends_on:
-      auth:
-        condition: service_healthy
-      frontend-admin:
-        condition: service_healthy
-    healthcheck:
-      test:
-        - CMD
-        - wget
-        - -q
-        - -O
-        - /dev/null
-        - http://127.0.0.1:8080/health/live
-      interval: 30s
-      timeout: 5s
-      retries: 5
-    init: true
-    restart: unless-stopped
-    networks:
+      administration-private: {}
       platform-web: {}
-      # Red común a test y prod: el Nginx de prod llega a td-test-edge por aquí.
       ingress:
         aliases:
-          - ${STACK_PREFIX:?Configura STACK_PREFIX}-edge
-    command:
-      - /bin/sh
-      - -c
-      - (while sleep 6h; do nginx -s reload; done) & exec nginx -g 'daemon off;'
+          - ${STACK_PREFIX:?Configura STACK_PREFIX}-frontend-admin
+    mem_limit: 64m
   seed:
     image: node:24-alpine
     profiles:
@@ -254,22 +213,6 @@ services:
         condition: service_healthy
     mem_limit: 128m
     restart: "no"
-  certbot:
-    image: certbot/certbot:latest
-    profiles:
-      - certificates
-    volumes:
-      - ${TLS_CONFIG_DIR:?Configura TLS_CONFIG_DIR}:/etc/letsencrypt
-      - ${TLS_WEBROOT_DIR:?Configura TLS_WEBROOT_DIR}:/var/www/certbot
-    entrypoint:
-      - /bin/sh
-      - -c
-    command:
-      - while :; do certbot renew --webroot -w /var/www/certbot; sleep 12h; done
-    mem_limit: 128m
-    restart: unless-stopped
-    networks:
-      - certificate-egress
 networks:
   administration-private:
     internal: true
@@ -278,11 +221,11 @@ networks:
   platform-events:
     name: ${STACK_PREFIX:?Configura STACK_PREFIX}-kafka-events
     internal: true
-  certificate-egress:
-    driver: bridge
   platform-postgres:
     name: ${STACK_PREFIX:?Configura STACK_PREFIX}-postgres-data
     internal: true
+  # Red común a los tres repos y a ambos ambientes: el Nginx de prod llega aquí a
+  # cada servicio por su alias td-prod-* o td-test-*. La crea tools/deploy.mjs.
   ingress:
     name: td-ingress
     external: true

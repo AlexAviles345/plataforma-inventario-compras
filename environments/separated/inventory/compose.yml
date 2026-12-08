@@ -66,17 +66,23 @@ services:
     restart: unless-stopped
     mem_limit: 640m
     networks:
-      - inventory-private
-      - platform-web
-      - platform-events
+      inventory-private: {}
+      platform-web: {}
+      platform-events: {}
+      ingress:
+        aliases:
+          - ${STACK_PREFIX:?Configura STACK_PREFIX}-inventory
   frontend-inventory:
     build:
       context: ../../client
     image: ${IMAGE_PREFIX:-techdistribution}/inventory-app:${IMAGE_TAG:?Configura IMAGE_TAG}
     restart: unless-stopped
     networks:
-      - inventory-private
-      - platform-web
+      inventory-private: {}
+      platform-web: {}
+      ingress:
+        aliases:
+          - ${STACK_PREFIX:?Configura STACK_PREFIX}-frontend-inventory
     mem_limit: 64m
   seed:
     image: node:24-alpine
@@ -109,6 +115,10 @@ networks:
     external: true
   platform-events:
     name: ${STACK_PREFIX:?Configura STACK_PREFIX}-kafka-events
+    external: true
+  # El Nginx de prod llega aquí al API y al cliente por su alias de ambiente.
+  ingress:
+    name: td-ingress
     external: true
 volumes:
   inventory_data: {}

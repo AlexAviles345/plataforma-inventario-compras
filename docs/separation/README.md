@@ -187,8 +187,9 @@ client/                           # solo el cliente web de este dominio
 contracts/                         # contratos comunes, misma versión en los tres
 environments/deployment/
   compose.yml                      # un Compose; ambiente definido por su env-file
-  compose.prod.yml                 # solo Administración prod: dominio de test en 443
-  test-ingress.conf.template       # solo Administración: server de test en el Nginx de prod
+  compose.prod.yml                 # solo Administración prod: único Nginx y Certbot
+  nginx.conf.template              # solo Administración: un server por dominio
+  edge-server.conf                 # solo Administración: cuerpo común de cada server HTTPS
   .env.test.example
   .env.prod.example
   runtime/                         # scripts de migración/bootstrap
@@ -246,7 +247,7 @@ estructura para renombrarla mediante commits que aparenten desarrollo funcional.
 | `apps/frontend/<su-frontend>/` | `client/`, conservando la estructura interna de la aplicación web |
 | `contracts/` | Misma ruta; contratos compatibles entre los tres |
 | `environments/separated/<aplicación>/compose.yml` | `environments/deployment/compose.yml` |
-| `compose.prod.yml` y `test-ingress.conf.template` de Administración | `environments/deployment/`, conservando sus nombres |
+| `compose.prod.yml`, `nginx.conf.template` y `edge-server.conf` de Administración | `environments/deployment/`, conservando sus nombres |
 | `.env.test.example` y `.env.prod.example` de esa plantilla | `environments/deployment/`, conservando sus nombres |
 | `Jenkinsfile.test` y `Jenkinsfile.prod` de esa plantilla | Raíz del repo nuevo |
 | `environments/production/runtime/` | `environments/deployment/runtime/` para los scripts exportados |
@@ -261,8 +262,8 @@ Administración. Compras conserva `postgres-purchases` únicamente en su Compose
 de desarrollo, y usa `postgres-shared` en el de despliegue test/prod.
 
 El exportador genera además `deployment.json`, los comandos del `package.json`
-raíz y la adaptación de Nginx para Administración (DNS dinámico y certificados
-de Certbot). `deployment.json` identifica `client` y `server` con esas rutas
+raíz y la adaptación de las rutas de API de Nginx para Administración (destinos
+con DNS dinámico). `deployment.json` identifica `client` y `server` con esas rutas
 raíz, y los Dockerfiles/Compose usan los mismos nombres. **Esas adaptaciones
 generadas también forman parte del resultado esperado**; no reemplazarlas por
 las versiones del monorepo que esperan otra estructura o un Gateway.
@@ -504,7 +505,7 @@ Variables que debe coordinar el equipo:
 | `SEED_ALLOW_INTERNAL` | `true` en test; `false` en prod |
 | `IMAGE_PREFIX`, `IMAGE_TAG` | Imágenes del equipo; Jenkins asigna tag con ambiente y SHA del commit |
 | `PUBLIC_HOST`, `PUBLIC_ORIGIN` | Dominio y origen HTTPS del ambiente, sin puerto: ambos entran por `443` |
-| `TEST_PUBLIC_HOST` | Solo Administración prod: dominio de test que su Nginx reenvía al Nginx de test |
+| `TEST_PUBLIC_HOST` | Solo Administración prod: dominio de test que atiende el único Nginx |
 
 Los tres env-files de un ambiente **no son idénticos**. Administración contiene
 además las credenciales de aprovisionamiento del servidor compartido y la clave
@@ -580,13 +581,14 @@ negocio y el orden de eventos. Evitar SQL directo como atajo.
 ## 8. HTTPS, DuckDNS y certificados compartidos
 
 El responsable de Administración configura dos nombres DuckDNS apuntando a la
-EC2: producción y test. Solo un proceso puede escuchar en `80/443`, así que el
-proxy de producción los publica y atiende **los dos dominios**: cuando llega el
-de test, reenvía la petición al proxy de test por la red Docker compartida
-`td-ingress` (`compose.prod.yml` y `test-ingress.conf.template`, que
-`tools/deploy.mjs` agrega solo en Administración prod). El proxy de test conserva
-su TLS, rutas, cookies, bases y redes; además publica `18080/18443` solo en
-loopback para diagnóstico. No abrir esos puertos en el security group.
+EC2: producción y test. Hay **un único Nginx**, en Administración prod
+(`compose.prod.yml`, que `tools/deploy.mjs` agrega solo ahí), que publica
+`80/443` y tiene un `server` por dominio con las mismas rutas. Llega a los
+servicios de cada ambiente por la red Docker compartida `td-ingress`: cada API y
+cliente de los tres repos se une a ella con un alias `td-prod-*` o `td-test-*`.
+Test no tiene Nginx ni publica puertos; sus bases, secretos y redes privadas
+siguen separados. Un cambio de Nginx llega a ambos ambientes al desplegar
+Administración prod.
 
 Antes del primer despliegue, con el puerto 80 libre, crear un certificado SAN
 para ambos nombres. Ejemplo para ejecutar manualmente en EC2, sustituyendo los
@@ -602,31 +604,28 @@ docker run --rm -p 80:80 \
 ```
 
 No ejecutar ese comando cuando otro Nginx ya ocupa 80. Para renovar después,
-el Compose de Administración prod inicia el perfil `certificates`: Certbot
+`compose.prod.yml` de Administración incluye Certbot, que
 comprueba renovaciones cada 12 horas mediante webroot. El Nginx de prod sirve
 `/.well-known/acme-challenge/` por HTTP y recarga su configuración cada seis
 horas para abrir los certificados renovados. Ambos dominios deben seguir
 resolviendo a esa EC2 y el puerto 80 debe ser accesible para el desafío.
 
 Las rutas de `TLS_CONFIG_DIR` y `TLS_WEBROOT_DIR` son absolutas y persistentes en
-el host; no son archivos temporales de Jenkins. Ambos ambientes pueden montar
-la misma carpeta de certificados: el certificado cubre los dos dominios, pero
-sus datos y secretos de aplicación siguen separados. El Nginx exportado usa
+el host; no son archivos temporales de Jenkins. Solo el env-file de
+Administración prod las usa: el único Nginx sirve el certificado, que cubre los
+dos dominios. El Nginx exportado usa
 master root y workers nginx para poder leer la clave privada de Certbot sin
 publicarla ni cambiar su contenido. No exponer esos archivos como artefactos.
 
 Con Administración prod desplegada, test se abre como producción, sin puerto:
 `https://test-inventario-equipo.duckdns.org/front-2/`. Si Administración prod aún
-no existe, el dominio de test no responde por `443`; comprobarlo desde EC2 con:
+no existe, el dominio de test no responde; comprobar sus servicios desde EC2 por
+la red `td-ingress`:
 
 ```bash
-curl --resolve test-inventario-equipo.duckdns.org:18443:127.0.0.1 \
-  https://test-inventario-equipo.duckdns.org:18443/front-2/
+docker run --rm --network td-ingress curlimages/curl:latest \
+  -sS -o /dev/null -w '%{http_code}\n' http://td-test-frontend-inventory:8080/front-2/
 ```
-
-o en navegador con un túnel SSH `-L 18443:127.0.0.1:18443` y resolución local
-del dominio de test a `127.0.0.1`. El nombre debe coincidir con el certificado;
-no deshabilitar la verificación TLS para la entrega.
 
 El criterio de puertos permite 8080 para Jenkins, 80/443 y menciona 3306. Esto
 no obliga a publicar MySQL: este diseño mantiene todas las bases privadas.
