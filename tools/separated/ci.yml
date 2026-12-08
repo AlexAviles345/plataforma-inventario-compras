@@ -20,6 +20,7 @@ jobs:
           node --check tools/seeds/deploy.mjs
           docker compose --env-file environments/deployment/.env.test.example -f environments/deployment/compose.yml config --quiet
           docker compose --env-file environments/deployment/.env.prod.example -f environments/deployment/compose.yml config --quiet
+          if [ -f environments/deployment/compose.prod.yml ]; then docker compose --env-file environments/deployment/.env.prod.example -f environments/deployment/compose.yml -f environments/deployment/compose.prod.yml config --quiet; fi
           docker compose -f environments/development/compose.yml config --quiet
       - name: Client types, lint and build
         run: |
