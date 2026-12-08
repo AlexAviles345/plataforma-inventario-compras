@@ -91,9 +91,12 @@ describe('Cuenta central desde la aplicación operativa', () => {
       );
       expect(writes).toBe(1);
       expect(useSessionStore.getState().sessions).toEqual({});
-      expect(broadcast).toHaveBeenCalledWith('techdistribution-session', {
-        type: 'logout',
-      });
+      expect(broadcast).toHaveBeenCalledWith(
+        'techdistribution-session-inventory',
+        {
+          type: 'logout',
+        },
+      );
     } finally {
       globalThis.BroadcastChannel = originalChannel;
       useSessionStore.getState().clear();

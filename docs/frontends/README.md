@@ -51,7 +51,7 @@ offline, iconos y manifest siguen la identidad del proyecto. Los colores de
 advertencia y error mantienen su significado, así como el foco visible.
 
 La revisión del rediseño incluye las suites existentes (48 pruebas unitarias y
-16 recorridos de navegador, incluidos los dos de sesión/PWA compartidas), builds,
+16 recorridos de navegador, incluidos los dos de aislamiento de sesión/PWA), builds,
 formato, lint y revisión visual de escritorio y móvil. Las pruebas de navegador
 simulan el API y cargan los builds reales de las aplicaciones.
 
@@ -110,30 +110,27 @@ La base de Vite depende del modo: `/` durante `vite dev`, `/inventario/` o
 `/compras/` durante `vite build`. Nginx decide la URL pública; no convierte las
 dos aplicaciones en una sola SPA.
 
-### 2. Sesión compartida
+### 2. Sesiones independientes por aplicación
 
-- **Un login sirve para las tres.** Iniciar sesión en cualquier app crea la
-  sesión para todas. Al cargar, cada app intenta `POST /api/auth/refresh` si
-  existe `td_csrf`, y solo muestra su login si no hay sesión.
-- **Login propio por app.** Cada app tiene `/login` y envía su `system`. Un
-  usuario sin ese sistema recibe el 401 genérico de Auth.
-- **Sin acceso.** Si la sesión existe pero `tokens[]` no trae el sistema de la
-  app, la app muestra "No tienes acceso a Inventario" (o Compras) y permite
-  iniciar sesión con otra cuenta, sin ofrecer navegación hacia otros sistemas.
-- **Mismo lock en todas.** Las tres implementaciones usan por contrato el nombre
-  `techdistribution-auth-refresh`. Cambiarlo en una sola app reabre el riesgo de
-  revocación, por lo que una prueba de contrato verifica ese valor en cada
-  proyecto.
-- **Cerrar sesión cierra las tres.** Logout revoca la familia completa. Para que
-  las otras apps lo sepan de inmediato, cada proyecto publica `logout` en un
-  `BroadcastChannel` con el nombre contractual `techdistribution-session` y
-  limpia su estado al recibirlo. Ya está implementado en `admin-console` y
-  `purchases-app` e `inventory-app`, con los mismos nombres contractuales.
-- **Acceso explícito por aplicación.** La consola puede presentar los accesos
-  iniciales según los sistemas de `tokens[]`, pero Inventario y Compras no
-  incluyen un selector para saltar entre sistemas. Compartir la sesión evita
-  pedir credenciales otra vez cuando el usuario abre explícitamente otra app;
-  no convierte las aplicaciones operativas en módulos de un mismo portal.
+- **Cada app exige su propio login.** Inventario envía `system: "INVENTORY"` y
+  Compras envía `system: "PURCHASES"`. Abrir la URL de la otra aplicación no
+  reutiliza la sesión ya iniciada, aunque las credenciales se validen contra el
+  mismo Auth.
+- **Cookies separadas.** Auth usa `td_refresh_inventory`/
+  `td_csrf_inventory`, `td_refresh_purchases`/`td_csrf_purchases` y una pareja
+  `*_console` para la consola. Son host-only, pero sus nombres impiden que una
+  app renueve la familia de otra.
+- **Un token operativo.** El login y refresh que indican `system` sólo emiten el
+  access token de ese sistema. La consola omite `system` y conserva su bundle de
+  tokens para sus vistas administrativas transversales.
+- **Coordinación por app.** Cada sesión tiene Web Lock y BroadcastChannel propios:
+  sufijos `-inventory`, `-purchases` y `-console`. Las pestañas de una misma app
+  coordinan rotaciones y logout sin cerrar las otras aplicaciones.
+- **Logout local.** Cerrar sesión revoca sólo la familia seleccionada. Cambiar la
+  contraseña central o desactivar al usuario continúa revocando todas las
+  familias del usuario.
+- **Nginx no autentica.** El edge decide qué frontend recibe cada subruta; Auth,
+  el Gateway y los guards de cada aplicación siguen validando la sesión y RBAC.
 
 ### 3. Service worker por subruta
 
@@ -241,7 +238,7 @@ mantener la transición compatible.
 | 1A — COMPLETADA | Endpoint de catálogo para Compras ([E1](new-endpoints.md#e1-get-apipurchasesproducts)) | `GET /api/purchases/products` publicado en OpenAPI, documentado y cubierto por pruebas |
 | 1B — COMPLETADA | Historial de existencias de Inventory ([E3](new-endpoints.md#e3-get-apiinventoryproductsidstock-adjustments)) | Pruebas de servicio y contrato documentado |
 | 2A — COMPLETADA PARA COMPRAS | Base independiente de Compras, Nginx, Vite propio y exclusión en el worker de la consola | `purchases-app` instala y compila aislada, se desarrolla desde `/`, se publica bajo `/compras/` y prueba manifest, scope y recuperación offline |
-| 2B — COMPLETADA PARA COMPRAS | Login, sesión en memoria, refresh con Web Lock, guards y coordinación de logout con `BroadcastChannel` | Pruebas de contrato en consola y Compras; E2E con dos ventanas, refresh serializado y logout propagado |
+| 2B — COMPLETADA PARA COMPRAS | Login, sesión en memoria, refresh con Web Lock, guards y coordinación de logout con `BroadcastChannel` | Pruebas de contrato y E2E con sesiones, locks y logout independientes por aplicación |
 | 2C — COMPLETADA | Base independiente equivalente para Inventario | `inventory-app` instala, compila y se publica aisladamente bajo `/inventario/` |
 | 3A — COMPLETADA | Layout operativo, resumen de estadísticas y listado paginado/filtrado de órdenes | Consultas reales con TanStack Query/Table; filtro de solicitante exclusivo de ADMIN y pruebas unitarias/E2E |
 | 3B — COMPLETADA | Captura y edición de órdenes | Selector E1, dinero exacto, validación, idempotencia y `expectedVersion`; pruebas unitarias/E2E |
@@ -258,9 +255,9 @@ alternativa de captura manual cuando falta ese sistema.
 
 | Riesgo | Prueba |
 | --- | --- |
-| Revocación por refresh simultáneo entre apps | Playwright con dos páginas del mismo contexto (consola y una app) que renuevan a la vez; Auth recibe un refresh por rotación y la sesión sigue viva |
+| Confundir cookies entre aplicaciones | Pruebas HTTP comprueban nombres por sistema; Playwright renueva las tres sesiones y verifica que cada request use su CSRF y body |
 | Worker de la consola interceptando otras apps | Con la consola instalada y sin red, navegar a `/inventario/` no muestra la página offline de la consola |
-| Logout que no se propaga | Cerrar sesión en una app deja a la otra en su login sin esperar al siguiente refresh |
+| Logout con alcance incorrecto | Cerrar Inventario lleva sus pestañas al login y mantiene activas Compras y consola |
 | Deriva del contrato de sesión entre proyectos | Pruebas en los tres proyectos verifican cookies, Web Lock, BroadcastChannel, refresh y logout; Playwright abre varias apps a la vez |
 | Una actualización rompe solo una app | Cada job ejecuta `npm ci` con el lockfile del proyecto y construye su propia imagen; el despliegue permite rollback individual |
 | Rol que cambia con la app abierta | Un 403 por rol cambiado lleva al login, igual que en la consola |
@@ -282,6 +279,7 @@ alternativa de captura manual cuando falta ese sistema.
 1. **Rutas públicas:** `/inventario/` y `/compras/` bajo el origen de Nginx;
    en desarrollo cada app usa `/` en su puerto propio.
 2. **Consola:** conserva sus módulos y agrega enlaces a las aplicaciones operativas.
-3. **Login:** propio por aplicación, con la sesión compartida y retorno seguro.
+3. **Login:** propio por aplicación, con familia renovable independiente y
+   retorno seguro.
 4. **Orden:** se implementó Compras primero e Inventario después.
 5. **Endpoints:** E1 a E7 están implementados; las mejoras opcionales ya se usan en las interfaces. La validación con servicios reales se describe en [Integración global](../integration/README.md).

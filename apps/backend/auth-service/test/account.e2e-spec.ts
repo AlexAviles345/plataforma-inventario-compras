@@ -177,8 +177,8 @@ describe('Cuenta central (HTTP)', () => {
       (value) => value.split(';', 1)[0],
     );
     const csrf = cookies
-      .find((value) => value.startsWith('td_csrf='))!
-      .slice('td_csrf='.length);
+      .find((value) => value.startsWith('td_csrf_console='))!
+      .slice('td_csrf_console='.length);
     const ready = gate();
     const resume = gate();
     const createRunner = database.createQueryRunner.bind(database);

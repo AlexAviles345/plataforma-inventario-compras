@@ -244,14 +244,15 @@ try {
   assert.ok(
     cookies.some(
       (cookie) =>
-        cookie.startsWith("td_refresh=") &&
+        cookie.startsWith("td_refresh_console=") &&
         /HttpOnly/i.test(cookie) &&
         /Secure/i.test(cookie),
     ),
   );
   assert.ok(
     cookies.some(
-      (cookie) => cookie.startsWith("td_csrf=") && /Secure/i.test(cookie),
+      (cookie) =>
+        cookie.startsWith("td_csrf_console=") && /Secure/i.test(cookie),
     ),
   );
   const tokens = Object.fromEntries(

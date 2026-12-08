@@ -1,13 +1,17 @@
 import { apiRequest } from '@/app/api/client';
 import type { RenewableAccessToken } from '@/app/session/types';
 
-const CSRF_COOKIE = 'td_csrf';
-export const REFRESH_LOCK_NAME = 'techdistribution-auth-refresh';
-export const SESSION_CHANNEL_NAME = 'techdistribution-session';
+const CSRF_COOKIE = 'td_csrf_inventory';
+export const REFRESH_LOCK_NAME = 'techdistribution-auth-refresh-inventory';
+export const SESSION_CHANNEL_NAME = 'techdistribution-session-inventory';
 
 interface LoginRequest {
   email: string;
   password: string;
+  system: 'INVENTORY';
+}
+
+interface SessionRequest {
   system: 'INVENTORY';
 }
 
@@ -49,10 +53,11 @@ export function refreshSession(): Promise<RenewableAccessToken> {
     refreshInFlight = withRefreshLock(async () => {
       const csrfToken = readCsrfToken();
       if (!csrfToken) throw new Error('No hay sesión renovable');
-      const result = await apiRequest<RenewableAccessToken>({
+      const result = await apiRequest<RenewableAccessToken, SessionRequest>({
         method: 'POST',
         url: '/api/auth/refresh',
         anonymous: true,
+        data: { system: 'INVENTORY' },
         headers: { 'X-CSRF-Token': csrfToken },
       });
       return result.data;
@@ -95,10 +100,11 @@ export function subscribeToLogout(listener: () => void): () => void {
 
 export async function logoutSession(): Promise<void> {
   const csrfToken = readCsrfToken();
-  await apiRequest<null>({
+  await apiRequest<null, SessionRequest>({
     method: 'POST',
     url: '/api/auth/logout',
     anonymous: true,
+    data: { system: 'INVENTORY' },
     ...(csrfToken ? { headers: { 'X-CSRF-Token': csrfToken } } : {}),
   });
   publishLogout();

@@ -23,15 +23,15 @@ La aplicación queda disponible en <http://localhost:5173>. En desarrollo, Vite 
 
 El login por correo y contraseña es el flujo normal. El acceso manual mediante un JWT está oculto por defecto y se reserva para diagnosticar módulos aislados sin Auth. Para habilitarlo temporalmente, define `VITE_ENABLE_DEV_TOKEN_ACCESS=true` en `.env`; nunca se muestra en builds de producción.
 
-El access token vive únicamente en memoria. Auth entrega el refresh token opaco en una cookie `HttpOnly`; al recargar, la SPA usa la cookie CSRF legible para rotarlo y reconstruir la sesión sin guardar tokens en `localStorage` o `sessionStorage`. Cerrar sesión revoca la familia en Auth antes de limpiar el estado local. Una renovación fallida por falta de red, 5xx o 429 conserva la sesión y se reintenta al reconectar; las renovaciones se serializan entre pestañas con Web Locks para no presentar dos veces la misma cookie de refresh.
+Los access tokens viven únicamente en memoria. Auth entrega el refresh opaco de la consola en `td_refresh_console` (`HttpOnly`); al recargar, la SPA usa `td_csrf_console` para rotarlo y reconstruir el bundle sin guardar tokens en `localStorage` o `sessionStorage`. Cerrar sesión revoca sólo la familia de la consola antes de limpiar el estado local. Una renovación fallida por falta de red, 5xx o 429 conserva la sesión y se reintenta al reconectar; las renovaciones se serializan entre sus pestañas con `techdistribution-auth-refresh-console`.
 
 También puede iniciarse junto con todos los backends mediante `npm run dev` desde la raíz del repositorio.
 
 «Mi cuenta» muestra el perfil central y las asignaciones vigentes. El cambio de
 contraseña solicita la contraseña actual y revoca todas las familias de sesión
-en Auth. Las aplicaciones abiertas en el mismo origen reciben el cierre de
-sesión inmediatamente; los JWT ya emitidos conservan su vigencia máxima de
-15 minutos en los servicios que los validan localmente.
+en Auth. Cada app detectará la revocación en su siguiente renovación; los JWT ya
+emitidos conservan su vigencia máxima de 15 minutos en los servicios que los
+validan localmente.
 
 | Comando                 | Acción                                                     |
 | ----------------------- | ---------------------------------------------------------- |

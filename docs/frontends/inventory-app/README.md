@@ -109,8 +109,8 @@ de las tres aplicaciones.
 
 ## Criterios de aceptación
 
-1. Comparte la sesión con la consola y con Compras bajo el mismo origen; dos apps
-   abiertas renovando a la vez no revocan la sesión.
+1. Mantiene una sesión INVENTORY independiente; abrir Compras o la consola exige
+   el login de esa aplicación y sus renovaciones no rotan esta familia.
 2. Un usuario sin sistema `INVENTORY` recibe el 401 genérico al iniciar sesión, o
    la pantalla "Sin acceso" si ya tenía sesión.
 3. Alta, edición, ajuste y desactivación funcionan con `expectedVersion` y
@@ -118,8 +118,8 @@ de las tres aplicaciones.
    accionable.
 4. El historial muestra cada ajuste con motivo, actor y existencia anterior y
    nueva (requiere E3).
-5. Cerrar sesión deja a las otras apps en su login sin esperar al siguiente
-   refresh.
+5. Cerrar sesión limpia Inventario en todas sus pestañas y no cierra Compras ni
+   la consola.
 6. Se instala como PWA con alcance `/inventario/` y no la intercepta el worker de
    la consola.
 7. Tiene formato, lint, tipos, Vitest y Playwright en CI, y su imagen Docker sin
@@ -141,11 +141,12 @@ de las tres aplicaciones.
 | Operaciones de producto | Implementada | Zod/RHF, errores por campo, control optimista y confirmación de desactivación |
 | Ajustes e historial | Implementada | Existencia absoluta, motivo obligatorio, protección de rangos y auditoría paginada |
 | Resiliencia y accesibilidad | Implementada | Reintentos acotados, offline sin cola, foco, etiquetas y objetivos táctiles |
-| Integración y entrega | Implementada | Proxy de desarrollo, Nginx Edge, imagen propia y jobs de CI |
+| Integración y entrega | Implementada | Vite independiente, Nginx Edge, imagen propia y jobs de CI |
 
 Playwright simula los contratos HTTP. La suite `e2e-shared` abre los tres builds
-reales bajo un mismo origen, simula el API y verifica refresh serializado y
-logout propagado. No sustituye la integración de todos los backends con Kafka.
+reales bajo un mismo origen de producción, simula el API y verifica que cada app
+renueve y cierre sólo su propia sesión. No sustituye la integración de todos los
+backends con Kafka.
 
 Las mejoras E2, E4 y E7 están integradas en el frontend. El recorrido sin mocks
 se ejecuta con la [suite global](../../integration/README.md).

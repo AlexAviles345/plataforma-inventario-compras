@@ -32,7 +32,7 @@ function renewed(token: string) {
 
 /** Sesión renovable cuyo access token vence dentro del margen de renovación. */
 function installExpiringRenewableSession(expiresIn = 10) {
-  document.cookie = 'td_csrf=guard-proof; Path=/';
+  document.cookie = 'td_csrf_console=guard-proof; Path=/';
   useAuthSessionStore
     .getState()
     .setRenewableAccessToken(createAccessToken({ expiresIn }));

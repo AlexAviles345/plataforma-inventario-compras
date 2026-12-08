@@ -126,8 +126,8 @@ instantes con zona y un límite final exclusivo (E5).
 
 ## Criterios de aceptación
 
-1. Comparte la sesión con la consola y con Inventario bajo el mismo origen; dos
-   apps abiertas renovando a la vez no revocan la sesión.
+1. Mantiene una sesión PURCHASES independiente; abrir Inventario o la consola
+   exige el login de esa aplicación y sus renovaciones no rotan esta familia.
 2. Un usuario sin sistema `PURCHASES` recibe el 401 genérico al iniciar sesión, o
    la pantalla "Sin acceso" si ya tenía sesión.
 3. Un `PURCHASES_AGENT` sin asignación de Inventario busca y elige productos por
@@ -135,8 +135,8 @@ instantes con zona y un límite final exclusivo (E5).
 4. Crear, enviar y cancelar son idempotentes ante reintentos y respetan
    `expectedVersion`.
 5. Los importes coinciden al centavo con los del servidor.
-6. Cerrar sesión deja a las otras apps en su login sin esperar al siguiente
-   refresh.
+6. Cerrar sesión limpia Compras en todas sus pestañas y no cierra Inventario ni
+   la consola.
 7. Se instala como PWA con alcance `/compras/` y no la intercepta el worker de la
    consola.
 8. Tiene formato, lint, tipos, Vitest y Playwright en CI, y su imagen Docker sin

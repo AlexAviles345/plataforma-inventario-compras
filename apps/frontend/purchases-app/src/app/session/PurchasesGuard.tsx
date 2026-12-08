@@ -60,10 +60,7 @@ export function PurchasesGuard() {
       void refreshSession()
         .then((response) => {
           if (cancelled) return;
-          installBundle(
-            response.accessToken,
-            response.tokens?.map((entry) => entry.accessToken),
-          );
+          installBundle(response.accessToken);
           setRenewing(false);
         })
         .catch((error: unknown) => {

@@ -137,9 +137,10 @@ Cada login exitoso crea una familia de sesión con al menos:
 
 El rol no queda congelado en el refresh token. Auth consulta la asignación actual
 en cada renovación y emite el access token con el rol vigente. `system` no puede
-cambiarse mediante refresh. Igual que el login, el refresh devuelve además en
-`tokens` un access token por cada sistema que el usuario tenga asignado en ese
-momento, para que el frontend restaure todos sus módulos con una sola sesión.
+cambiarse mediante refresh. Una sesión operativa sólo emite el token de su
+sistema. La sesión especial de la consola, creada cuando login omite `system`,
+devuelve en `tokens` un access token por cada asignación vigente para conservar
+sus vistas administrativas transversales.
 
 Mientras tanto, Inventory y Purchases comparan el rol del access token con el de su
 proyección local: un token `ADMIN` se rechaza con `403 FORBIDDEN` en cuanto el
@@ -156,21 +157,26 @@ proyectado sigue siendo válido hasta vencer, porque no concede más de lo asign
 
 ### Transporte para aplicaciones web
 
-Auth entrega el refresh token únicamente en una cookie host-only:
+Auth entrega el refresh token únicamente en una cookie host-only con sufijo de
+sesión:
 
 ```text
-Set-Cookie: td_refresh=<token>; HttpOnly; Secure; SameSite=Strict; Path=/api/auth; Max-Age=604800
+Set-Cookie: td_refresh_inventory=<token>; HttpOnly; Secure; SameSite=Strict; Path=/api/auth; Max-Age=604800
 ```
 
-La protección CSRF usa double-submit con una segunda cookie `td_csrf`, segura y
-legible por el frontend. El cliente copia su valor al header `X-CSRF-Token`; Auth
-verifica en tiempo constante cookie, header y `csrfHash` de la sesión.
+Los sufijos válidos son `inventory`, `purchases` y `console`. La protección CSRF
+usa double-submit con la cookie correspondiente `td_csrf_<sufijo>`, segura y
+legible por el frontend. El cliente copia su valor al header `X-CSRF-Token`;
+Auth verifica en tiempo constante cookie, header y `csrfHash` de la sesión.
 
-`td_csrf` usa `Secure; SameSite=Strict; Path=/` para que la SPA pueda leerla desde
-sus rutas. No usa `HttpOnly` porque su único propósito es aportar la prueba CSRF;
-no concede una sesión sin la cookie `td_refresh`, que sí es `HttpOnly`.
+`td_csrf_<sufijo>` usa `Secure; SameSite=Strict; Path=/` para que la SPA pueda
+leerla desde sus rutas. No usa `HttpOnly` porque su único propósito es aportar
+la prueba CSRF; no concede una sesión sin su `td_refresh_<sufijo>`, que sí es
+`HttpOnly`.
 
-- `td_refresh` siempre es `HttpOnly` y nunca aparece en el JSON.
+- Cada `td_refresh_<sufijo>` siempre es `HttpOnly` y nunca aparece en el JSON.
+- Los nombres separados permiten sesiones simultáneas e independientes incluso
+  cuando Nginx publica las tres aplicaciones bajo el mismo host.
 - Ambas cookies usan `Secure` fuera de localhost.
 - No se configura `Domain`; permanecen host-only.
 - `SameSite=Strict` es el valor predeterminado. Cambiarlo a `None` requiere una
@@ -190,14 +196,14 @@ Los siguientes endpoints se habilitan y despliegan juntos:
 
 | Endpoint | Credencial | Comportamiento |
 | --- | --- | --- |
-| `POST /api/auth/refresh` | Cookies `td_refresh`, `td_csrf` y header `X-CSRF-Token` | Rota la sesión y devuelve el access token del sistema de la sesión y, en `tokens`, los de todos los sistemas asignados vigentes |
-| `POST /api/auth/logout` | Cookies y CSRF cuando están disponibles | Revoca la familia y limpia cookies; operación idempotente |
+| `POST /api/auth/refresh` | Body `{ "system": "INVENTORY" }` o `{ "system": "PURCHASES" }` en apps operativas; se omite en consola. Cookies del sufijo y header `X-CSRF-Token` | Rota sólo esa sesión. Las apps operativas reciben un token del sistema; la consola recibe su bundle |
+| `POST /api/auth/logout` | El mismo body de selección, cookies y CSRF cuando están disponibles | Revoca sólo la familia seleccionada y limpia sus dos cookies; operación idempotente |
 
 No requieren un access token vigente. Tampoco son anónimos: el refresh token y la
 prueba CSRF son sus credenciales. El Gateway solo enruta y limita estas llamadas;
 no valida ni decodifica el refresh token.
 
-Login y refresh devuelven el access token dentro del
+Un login o refresh operativo devuelve el access token dentro del
 [estándar de respuestas](api-responses.md):
 
 ```json
@@ -210,15 +216,15 @@ Login y refresh devuelven el access token dentro del
     "tokenType": "Bearer",
     "expiresIn": 900,
     "tokens": [
-      { "accessToken": "<jwt INVENTORY>", "tokenType": "Bearer", "expiresIn": 900 },
-      { "accessToken": "<jwt PURCHASES>", "tokenType": "Bearer", "expiresIn": 900 }
+      { "accessToken": "<jwt INVENTORY>", "tokenType": "Bearer", "expiresIn": 900 }
     ]
   }
 }
 ```
 
 `expiresIn` expresa segundos y coincide con `exp - iat`. El refresh token rotado
-se entrega solo mediante `Set-Cookie`.
+se entrega solo mediante `Set-Cookie`. La consola puede recibir dos entradas en
+`tokens`; las apps operativas nunca reciben el token de la otra aplicación.
 
 ### Rotación, concurrencia y reutilización
 
@@ -249,8 +255,8 @@ revela cuál comprobación falló. Un fallo CSRF devuelve 403
 
 ### Revocación
 
-- Logout revoca la familia completa y limpia `td_refresh` y `td_csrf`, aun si la
-  sesión ya no existe.
+- Logout revoca la familia seleccionada y limpia su pareja `td_refresh_*` y
+  `td_csrf_*`, aun si la sesión ya no existe. No cierra las otras apps.
 - Cambiar contraseña o desactivar al usuario revoca todas sus familias activas.
 - Quitar o cambiar una asignación revoca las familias del sistema afectado.
 - La revocación impide renovar, pero los access tokens ya emitidos conservan la
@@ -267,9 +273,10 @@ cualquier sistema y rol, con usuario activo y asignación vigente comprobados en
 Auth. El perfil excluye datos internos. Cambiar la contraseña exige la actual,
 revoca todas las familias bajo el bloqueo del usuario y registra auditoría sin
 credenciales. El Gateway limita esta escritura a 10 intentos por minuto por IP.
-Las tres interfaces borran sus tokens en memoria y propagan el cierre por
-`BroadcastChannel`; otro dispositivo pierde la capacidad de renovar, y sus
-access tokens conservan la ventana máxima de 900 segundos.
+Cada interfaz borra sus tokens en memoria y propaga el cierre a sus propias
+pestañas mediante un `BroadcastChannel` con sufijo de app. Otro dispositivo y
+las otras apps pierden la capacidad de renovar porque Auth revoca todas las
+familias; sus access tokens conservan la ventana máxima de 900 segundos.
 
 ## Respuestas de autenticación
 

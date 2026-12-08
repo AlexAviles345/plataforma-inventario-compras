@@ -37,10 +37,7 @@ export function SessionBootstrap({ children }: PropsWithChildren) {
       try {
         const response = await refreshSession();
         if (!mounted) return;
-        installBundle(
-          response.accessToken,
-          response.tokens?.map((entry) => entry.accessToken),
-        );
+        installBundle(response.accessToken);
         if (
           locationRef.current.pathname === '/login' &&
           useSessionStore.getState().sessions.INVENTORY

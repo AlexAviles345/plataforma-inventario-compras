@@ -74,7 +74,8 @@ correlacionarse con Gateway y servicios.
 - TLS termina en Nginx con protocolos y suites mantenidos por la plataforma.
 - Certificados y claves son secretos externos; no se versionan en el repositorio.
 - `X-Forwarded-Proto: https` debe llegar de manera confiable al Gateway.
-- Nginx conserva `Set-Cookie` para `td_refresh` y `td_csrf` sin eliminar flags.
+- Nginx conserva `Set-Cookie` para las parejas `td_refresh_*` y `td_csrf_*`
+  (`console`, `inventory`, `purchases`) sin eliminar flags.
 - Cookies `Secure` solo viajan por HTTPS; el perfil local debe documentar cualquier
   excepción para localhost.
 - Cambiar dominio, path o SameSite mediante Nginx requiere revisar el

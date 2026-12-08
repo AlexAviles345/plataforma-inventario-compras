@@ -5,7 +5,7 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 2 : 0,
-  // Los recorridos prueban BroadcastChannel entre ventanas del mismo origen.
+  // Los recorridos prueban el BroadcastChannel exclusivo de Compras entre ventanas.
   // Serializarlos evita que un logout intencional afecte otro caso en paralelo.
   workers: 1,
   reporter: process.env.CI

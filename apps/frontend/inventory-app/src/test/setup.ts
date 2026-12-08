@@ -13,7 +13,7 @@ afterEach(() => {
   cleanup();
   mockApiServer.resetHandlers();
   useSessionStore.getState().clear();
-  document.cookie = 'td_csrf=; Max-Age=0; Path=/';
+  document.cookie = 'td_csrf_inventory=; Max-Age=0; Path=/';
 });
 
 afterAll(() => mockApiServer.close());

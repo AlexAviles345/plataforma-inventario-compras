@@ -32,6 +32,14 @@ export class LoginDto {
   system?: SystemCode;
 }
 
+/** Identifica la sesión renovable de una app operativa. Sin sistema, usa consola. */
+export class SessionScopeDto {
+  @ApiPropertyOptional({ enum: SYSTEM_CODES, example: 'INVENTORY' })
+  @IsOptional()
+  @IsIn(SYSTEM_CODES)
+  system?: SystemCode;
+}
+
 export class IssuedSystemTokenDto {
   @ApiProperty({ example: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...' })
   accessToken!: string;

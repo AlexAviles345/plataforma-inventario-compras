@@ -182,7 +182,11 @@ test('un token de Compras muestra sin acceso y no consulta Inventario', async ({
   page,
 }) => {
   await context.addCookies([
-    { name: 'td_csrf', value: 'proof', url: 'http://127.0.0.1:4174/' },
+    {
+      name: 'td_csrf_inventory',
+      value: 'proof',
+      url: 'http://127.0.0.1:4174/',
+    },
   ]);
   let inventoryCalls = 0;
   await context.route('**/api/inventory/**', (route) => {

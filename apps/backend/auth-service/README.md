@@ -83,8 +83,8 @@ curl -X POST http://localhost:3001/api/auth/login -H "Content-Type: application/
   -d '{"email":"admin@techdistribution.com","password":"<contraseña>","system":"INVENTORY"}'
 ```
 
-- Responde `{accessToken, tokenType: "Bearer", expiresIn}` con `Cache-Control: no-store`. Además crea una familia de sesión y entrega `td_refresh` como cookie `HttpOnly` y `td_csrf` como cookie legible para double-submit CSRF; el refresh token nunca aparece en JSON.
-- `POST /api/auth/refresh` rota una sola vez ambos secretos y conserva la expiración absoluta. `POST /api/auth/logout` revoca la familia y limpia las cookies.
+- Responde `{accessToken, tokenType: "Bearer", expiresIn}` con `Cache-Control: no-store`. Con `system` crea una familia independiente y entrega `td_refresh_inventory`/`td_csrf_inventory` o `td_refresh_purchases`/`td_csrf_purchases`. Sin `system`, la consola usa el sufijo `console` y recibe el bundle de sus sistemas. Todo refresh permanece en cookie `HttpOnly` y nunca aparece en JSON.
+- `POST /api/auth/refresh` y `POST /api/auth/logout` reciben el mismo `system` en las apps operativas; sin `system` operan la sesión de consola. Refresh rota ambos secretos sin extender la expiración y logout revoca sólo esa familia.
 - `expiresIn` es el TTL del sistema (`systems.access_token_ttl_seconds`), limitado por `JWT_MAX_TTL_SECONDS`.
 - Contraseña incorrecta, usuario inexistente o inactivo, y usuario sin asignación al sistema responden el mismo `401 INVALID_CREDENTIALS`. Siempre se hace una verificación Argon2, aunque el usuario no exista, para no revelar la causa por tiempo de respuesta.
 - Logout, cambio de contraseña, desactivación o cambio de asignación revocan las familias afectadas e impiden nuevas renovaciones. Un access token ya emitido sigue siendo válido para el Gateway y los servicios hasta `exp` (como máximo 15 minutos con la configuración por defecto).

@@ -1,9 +1,9 @@
 import type { IssuedTokenEntry } from '@shared/types/auth-session.types';
 import { apiRequest } from './http-client';
 
-const CSRF_COOKIE = 'td_csrf';
-const REFRESH_LOCK = 'techdistribution-auth-refresh';
-export const SESSION_CHANNEL_NAME = 'techdistribution-session';
+const CSRF_COOKIE = 'td_csrf_console';
+const REFRESH_LOCK = 'techdistribution-auth-refresh-console';
+export const SESSION_CHANNEL_NAME = 'techdistribution-session-console';
 
 interface SessionMessage {
   type: 'logout';
@@ -38,7 +38,7 @@ export function hasRenewableSession(): boolean {
 
 /**
  * Serializa la renovación entre pestañas del mismo origen. Cada refresh rota la
- * cookie td_refresh; si dos pestañas enviaran a la vez la misma cookie, Auth lo
+ * cookie td_refresh_console; si dos pestañas enviaran a la vez la misma cookie, Auth lo
  * trataría como reutilización y revocaría toda la familia de sesiones.
  */
 function withRefreshLock<T>(task: () => Promise<T>): Promise<T> {
