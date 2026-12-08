@@ -5,7 +5,9 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 2 : 0,
-  workers: process.env.CI ? 1 : undefined,
+  // Los recorridos prueban BroadcastChannel entre ventanas del mismo origen.
+  // Serializarlos evita que un logout intencional afecte otro caso en paralelo.
+  workers: 1,
   reporter: process.env.CI
     ? [['html', { open: 'never' }], ['github']]
     : [['list'], ['html', { open: 'never' }]],

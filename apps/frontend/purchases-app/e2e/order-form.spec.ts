@@ -110,6 +110,17 @@ test('crea y edita un borrador con catálogo, idempotencia y versión', async ({
       },
     }),
   );
+  await page.route('**/api/purchases/suppliers?**', (route) =>
+    route.fulfill({
+      status: 200,
+      json: {
+        error: false,
+        statusCode: 200,
+        message: 'Proveedores obtenidos',
+        data: [],
+      },
+    }),
+  );
   await page.route('**/api/purchases/products?**', (route) =>
     route.fulfill({
       status: 200,
@@ -150,8 +161,15 @@ test('crea y edita un borrador con catálogo, idempotencia y versión', async ({
       },
     });
   });
-  await page.route('**/api/purchases/orders?**', (route) =>
-    route.fulfill({
+  await page.route('**/api/purchases/orders?**', (route) => {
+    const request = route.request();
+    if (
+      request.method() !== 'GET' ||
+      new URL(request.url()).pathname !== '/api/purchases/orders'
+    ) {
+      return route.fallback();
+    }
+    return route.fulfill({
       status: 200,
       json: {
         error: false,
@@ -160,8 +178,8 @@ test('crea y edita un borrador con catálogo, idempotencia y versión', async ({
         data: [listedOrder],
         meta: { page: 1, limit: 20, total: 1, totalPages: 1 },
       },
-    }),
-  );
+    });
+  });
   await page.route('**/api/purchases/orders', async (route) => {
     if (route.request().method() !== 'POST') return route.fallback();
     createRequest = {
@@ -187,8 +205,11 @@ test('crea y edita un borrador con catálogo, idempotencia y versión', async ({
   await page.getByRole('button', { name: 'Continuar' }).click();
   await page.getByRole('link', { name: 'Órdenes' }).click();
   await page.getByRole('link', { name: 'Nueva orden' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Nueva orden de compra' }),
+  ).toBeVisible();
 
-  await page.getByLabel('Proveedor').fill('Proveedor inicial');
+  await page.getByLabel('Proveedor', { exact: true }).fill('Proveedor inicial');
   await page.getByLabel('Buscar producto de la línea 1').click();
   await page.getByRole('option', { name: /Laptop profesional/ }).click();
   await page.getByLabel('Cantidad').fill('2');
@@ -206,7 +227,12 @@ test('crea y edita un borrador con catálogo, idempotencia y versión', async ({
   });
 
   await page.getByRole('link', { name: 'Editar' }).click();
-  await page.getByLabel('Proveedor').fill('Proveedor actualizado');
+  await expect(
+    page.getByRole('heading', { name: 'Editar orden' }),
+  ).toBeVisible();
+  await page
+    .getByLabel('Proveedor', { exact: true })
+    .fill('Proveedor actualizado');
   await page.getByRole('button', { name: 'Guardar cambios' }).click();
   await expect(page.getByText(/se actualizó correctamente/)).toBeVisible();
   expect(updateBody).toEqual({

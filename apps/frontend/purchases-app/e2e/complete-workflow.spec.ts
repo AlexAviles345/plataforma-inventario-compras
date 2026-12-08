@@ -94,6 +94,12 @@ test('recorrido integral del agente: crea, consulta, envía y cierra sesión', a
       }),
     }),
   );
+  await page.route('**/api/purchases/suppliers?**', (route) =>
+    route.fulfill({
+      status: 200,
+      json: envelope([], 200, 'Proveedores obtenidos'),
+    }),
+  );
   await page.route('**/api/purchases/products?**', (route) =>
     route.fulfill({
       status: 200,
@@ -192,8 +198,15 @@ test('recorrido integral del agente: crea, consulta, envía y cierra sesión', a
   await page.route(`**/api/purchases/orders/${ORDER_ID}`, (route) =>
     route.fulfill({ status: 200, json: envelope(currentOrder) }),
   );
-  await page.route('**/api/purchases/orders?**', (route) =>
-    route.fulfill({
+  await page.route('**/api/purchases/orders?**', (route) => {
+    const request = route.request();
+    if (
+      request.method() !== 'GET' ||
+      new URL(request.url()).pathname !== '/api/purchases/orders'
+    ) {
+      return route.fallback();
+    }
+    return route.fulfill({
       status: 200,
       json: {
         ...envelope(currentOrder ? [currentOrder] : []),
@@ -204,13 +217,16 @@ test('recorrido integral del agente: crea, consulta, envía y cierra sesión', a
           totalPages: currentOrder ? 1 : 0,
         },
       },
-    }),
-  );
+    });
+  });
 
   await login(page);
   await page.getByRole('link', { name: 'Órdenes' }).click();
   await page.getByRole('link', { name: 'Nueva orden' }).click();
-  await page.getByLabel('Proveedor').fill('Proveedor Central');
+  await expect(
+    page.getByRole('heading', { name: 'Nueva orden de compra' }),
+  ).toBeVisible();
+  await page.getByLabel('Proveedor', { exact: true }).fill('Proveedor Central');
   await page.getByLabel(/Buscar producto/).click();
   await page.getByRole('option', { name: /Laptop profesional/ }).click();
   await page.getByLabel('Cantidad').fill('2');
