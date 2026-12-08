@@ -19,7 +19,7 @@ npm ci
 npm run dev
 ```
 
-La aplicación queda disponible en <http://localhost:5173>. En desarrollo, Vite reenvía `/api/auth/**`, `/api/inventory/**` y `/api/purchases/**` directamente a los servicios configurados mediante `AUTH_PROXY_TARGET`, `INVENTORY_PROXY_TARGET` y `PURCHASES_PROXY_TARGET`.
+La aplicación queda disponible en <http://localhost:5173>; el build de producción se publica bajo `/front-1/`. En desarrollo, Vite reenvía `/api-1/**` (Auth), `/api-2/**` (Inventario) y `/api-3/**` (Compras) a los servicios configurados mediante `AUTH_PROXY_TARGET`, `INVENTORY_PROXY_TARGET` y `PURCHASES_PROXY_TARGET`, traduciendo cada prefijo a la ruta interna del servicio (`/api/auth`, `/api/inventory` y `/api/purchases`).
 
 El login por correo y contraseña es el flujo normal. El acceso manual mediante un JWT está oculto por defecto y se reserva para diagnosticar módulos aislados sin Auth. Para habilitarlo temporalmente, define `VITE_ENABLE_DEV_TOKEN_ACCESS=true` en `.env`; nunca se muestra en builds de producción.
 
@@ -56,7 +56,7 @@ Antes de la primera ejecución E2E instala Chromium con `npx playwright install 
 npm run dev:edge
 ```
 
-El edge queda en <http://localhost:8088>, entrega los tres frontends en sus rutas y reenvía cada prefijo `/api/{dominio}/**` al servicio correspondiente. `npm run dev:edge:down` detiene el perfil.
+El edge queda en <http://localhost:8088>: `/` redirige a `/front-1/`, entrega los frontends en `/front-1/`, `/front-2/` y `/front-3/`, y reenvía `/api-1/**`, `/api-2/**` y `/api-3/**` al servicio correspondiente. `npm run dev:edge:down` detiene el perfil.
 
 ## Base compartida implementada
 
@@ -90,5 +90,5 @@ Las actualizaciones se descargan en segundo plano. Guarda el formulario, cierra 
 2. **Fase 2 — completada y ampliada:** Cliente HTTP con interceptores (`Authorization`, cookies, `Idempotency-Key`, `X-Request-Id` y reintentos ante `409 PROJECTION_NOT_READY`), store de sesión multi-permiso (`Zustand`), restauración/rotación con refresh `HttpOnly`, login unificado con emisión automática por sistemas asignados, barra lateral dinámica basada en permisos, logout revocable y shell `modules/layout.tsx`.
 3. **Fase 3 — completada:** Módulo de Compras (`modules/purchases/orders`) — listado paginado, alta/edición maestro-detalle de hasta 100 líneas, snapshots históricos, transiciones `submit`/`cancel` e historial auditable.
 4. **Fase 4 — completada:** Módulo de Inventario (`modules/inventory/products`) — catálogo paginado, creación de productos, ajustes de stock con motivo saneado, desactivación lógica con `expectedVersion` y selector buscable para las líneas de Compras. Los endpoints de Inventory están implementados.
-5. **Fase 5 — completada en frontend:** Módulo de Administración (`modules/administration`) — catálogo paginado, alta y actualización de usuarios, matriz de asignaciones `{ system, role }`, desactivación protegida y control optimista. La pantalla de TTL por sistema se retiró junto con los endpoints `/api/auth/systems`.
+5. **Fase 5 — completada en frontend:** Módulo de Administración (`modules/administration`) — catálogo paginado, alta y actualización de usuarios, matriz de asignaciones `{ system, role }`, desactivación protegida y control optimista. La pantalla de TTL por sistema se retiró junto con los endpoints `/api-1/systems`.
 6. **Fase 6 — completada:** Suite Vitest/Testing Library/MSW, recorridos Playwright de autenticación, RBAC y flujo Inventario → Compras, `Dockerfile` multi-stage sin root, Nginx Edge, perfiles Compose y job frontend en GitHub Actions.

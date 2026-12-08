@@ -39,7 +39,7 @@ class FakeBroadcastChannel {
 describe('servicio de sesión', () => {
   it('envía siempre INVENTORY durante el login', async () => {
     mockApiServer.use(
-      http.post('/api/auth/login', async ({ request }) => {
+      http.post('/api-1/login', async ({ request }) => {
         await expect(request.json()).resolves.toEqual({
           email: 'agent@techdistribution.com',
           password: 'secret',
@@ -78,7 +78,7 @@ describe('servicio de sesión', () => {
     });
     let requests = 0;
     mockApiServer.use(
-      http.post('/api/auth/refresh', async ({ request }) => {
+      http.post('/api-1/refresh', async ({ request }) => {
         requests += 1;
         await expect(request.json()).resolves.toEqual({ system: 'INVENTORY' });
         expect(request.headers.get('x-csrf-token')).toBe('rotated-proof');
@@ -116,7 +116,7 @@ describe('servicio de sesión', () => {
     FakeBroadcastChannel.instances = [];
     setCsrfCookie('logout-proof');
     mockApiServer.use(
-      http.post('/api/auth/logout', async ({ request }) => {
+      http.post('/api-1/logout', async ({ request }) => {
         expect(request.headers.get('x-csrf-token')).toBe('logout-proof');
         await expect(request.json()).resolves.toEqual({ system: 'INVENTORY' });
         return HttpResponse.json({

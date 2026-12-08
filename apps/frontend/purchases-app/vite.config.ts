@@ -12,7 +12,7 @@ export default defineConfig(({ mode }) => {
   const development = mode === 'development';
 
   return {
-    base: development ? '/' : '/compras/',
+    base: development ? '/' : '/front-3/',
     plugins: [react(), tailwindcss()],
     resolve: {
       alias: {
@@ -24,13 +24,16 @@ export default defineConfig(({ mode }) => {
       port: 5175,
       strictPort: true,
       proxy: {
-        '/api/auth': {
+        '/api-1': {
           target: env.AUTH_PROXY_TARGET || 'http://127.0.0.1:3001',
           changeOrigin: true,
+          rewrite: (path) => path.replace(/^\/api-1/, '/api/auth'),
+          cookiePathRewrite: { '/api/auth': '/api-1' },
         },
-        '/api/purchases': {
+        '/api-3': {
           target: env.PURCHASES_PROXY_TARGET || 'http://127.0.0.1:8000',
           changeOrigin: true,
+          rewrite: (path) => path.replace(/^\/api-3/, '/api/purchases'),
         },
       },
     },

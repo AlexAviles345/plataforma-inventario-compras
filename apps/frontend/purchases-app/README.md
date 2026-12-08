@@ -1,7 +1,7 @@
 # TechDistribution Purchases App
 
 Frontend independiente para agentes y administradores del sistema de Compras.
-Nginx lo publica bajo `/compras/` en producción; Vite lo sirve desde `/` en el
+Nginx lo publica bajo `/front-3/` en producción; Vite lo sirve desde `/` en el
 puerto `5175` durante el desarrollo. Mantiene sus propias dependencias, pruebas,
 PWA e imagen Docker.
 
@@ -27,7 +27,7 @@ de órdenes con paginación y filtros persistidos en la URL. El filtro por
 solicitante únicamente se muestra y se envía para sesiones `ADMIN`.
 
 La Fase 3B incorpora la creación y edición de borradores, el selector de la
-proyección `GET /api/purchases/products`, importes exactos con `decimal.js`,
+proyección `GET /api-3/products`, importes exactos con `decimal.js`,
 validación de líneas, claves de idempotencia estables durante los reintentos y
 control optimista mediante `expectedVersion`.
 

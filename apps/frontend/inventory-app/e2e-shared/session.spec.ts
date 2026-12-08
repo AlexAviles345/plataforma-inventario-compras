@@ -19,9 +19,9 @@ test('las tres PWA conservan workers y cachés independientes', async ({
   const admin = await context.newPage();
   const inventory = await context.newPage();
   const purchases = await context.newPage();
-  await admin.goto('/login');
-  await inventory.goto('/inventario/login');
-  await purchases.goto('/compras/login');
+  await admin.goto('/front-1/login');
+  await inventory.goto('/front-2/login');
+  await purchases.goto('/front-3/login');
   for (const page of [admin, inventory, purchases]) {
     await page.evaluate(async () => {
       await navigator.serviceWorker.ready;
@@ -40,17 +40,17 @@ test('las tres PWA conservan workers y cachés independientes', async ({
       .map((worker) => new URL(worker.scope).pathname)
       .sort(),
   );
-  expect(scopes).toEqual(['/', '/compras/', '/inventario/']);
+  expect(scopes).toEqual(['/front-1/', '/front-2/', '/front-3/']);
   const caches = await inventory.evaluate(async () => window.caches.keys());
   for (const prefix of ['td-frontend', 'td-purchases', 'td-inventory'])
     expect(caches.some((name) => name.startsWith(prefix))).toBe(true);
   await context.setOffline(true);
-  await inventory.goto('/inventario/productos');
+  await inventory.goto('/front-2/productos');
   await expect(
     inventory.getByRole('heading', { name: 'Estás sin conexión' }),
   ).toBeVisible();
   await expect(inventory.getByText(/ajustar las existencias/)).toBeVisible();
-  await purchases.goto('/compras/ordenes');
+  await purchases.goto('/front-3/ordenes');
   await expect(
     purchases.getByRole('heading', { name: 'Estás sin conexión' }),
   ).toBeVisible();
@@ -77,8 +77,8 @@ test('las tres aplicaciones conservan sesiones y logout independientes', async (
       url: 'http://127.0.0.1:4176/',
     },
   ]);
-  await context.route('**/api/**', async (route) => {
-    if (new URL(route.request().url()).pathname === '/api/auth/me') {
+  await context.route('**/api-*/**', async (route) => {
+    if (new URL(route.request().url()).pathname === '/api-1/me') {
       await route.fulfill({
         json: {
           error: false,
@@ -96,7 +96,7 @@ test('las tres aplicaciones conservan sesiones y logout independientes', async (
     }
 
     const path = new URL(route.request().url()).pathname;
-    if (path === '/api/auth/refresh') {
+    if (path === '/api-1/refresh') {
       const body = route.request().postDataJSON() as { system?: string } | null;
       const scope =
         body?.system === 'INVENTORY'
@@ -128,7 +128,7 @@ test('las tres aplicaciones conservan sesiones y logout independientes', async (
       });
       return;
     }
-    if (path === '/api/auth/logout') {
+    if (path === '/api-1/logout') {
       const body = route.request().postDataJSON() as { system?: string } | null;
       const scope =
         body?.system === 'INVENTORY'
@@ -144,7 +144,7 @@ test('las tres aplicaciones conservan sesiones y logout independientes', async (
       });
       return;
     }
-    if (path === '/api/inventory/products/stats') {
+    if (path === '/api-2/products/stats') {
       await route.fulfill({
         json: envelope({
           totalProducts: 0,
@@ -158,7 +158,7 @@ test('las tres aplicaciones conservan sesiones y logout independientes', async (
       });
       return;
     }
-    if (path === '/api/auth/users/stats') {
+    if (path === '/api-1/users/stats') {
       await route.fulfill({
         json: envelope({
           totalUsers: 0,
@@ -171,7 +171,7 @@ test('las tres aplicaciones conservan sesiones y logout independientes', async (
       });
       return;
     }
-    if (path === '/api/purchases/orders/stats') {
+    if (path === '/api-3/orders/stats') {
       await route.fulfill({
         json: envelope({
           totalOrders: 0,
@@ -197,9 +197,9 @@ test('las tres aplicaciones conservan sesiones y logout independientes', async (
   const purchases = await context.newPage();
   const admin = await context.newPage();
   await Promise.all([
-    inventory.goto('/inventario/'),
-    purchases.goto('/compras/'),
-    admin.goto('/'),
+    inventory.goto('/front-2/'),
+    purchases.goto('/front-3/'),
+    admin.goto('/front-1/'),
   ]);
   await expect(
     inventory.getByRole('heading', { name: 'Resumen de Inventario' }),
@@ -225,7 +225,7 @@ test('las tres aplicaciones conservan sesiones y logout independientes', async (
     .getByRole('dialog')
     .getByRole('button', { name: 'Cerrar sesión', exact: true })
     .click();
-  await expect(inventory).toHaveURL(/inventario\/login/);
+  await expect(inventory).toHaveURL(/front-2\/login/);
   await expect(
     purchases.getByRole('heading', { name: 'Resumen', exact: true }),
   ).toBeVisible();

@@ -12,13 +12,25 @@ Cliente
   |
   v
 Nginx :80/:443
-  |-- /                     --> frontend
-  |-- /inventario/          --> inventory-app
-  |-- /compras/             --> purchases-app
-  |-- /api/**               --> API Gateway :3000 --> microservicios
-  |-- /health/**            --> API Gateway :3000
-  `-- /docs                 --> API Gateway :3000 (solo desarrollo)
+  |-- /                     --> redirección 308 a /front-1/
+  |-- /front-1/             --> admin-console (Administración)
+  |-- /front-2/             --> inventory-app (Inventario)
+  |-- /front-3/             --> purchases-app (Compras)
+  |-- /api-1/               --> Auth, reescrito a /api/auth/
+  |-- /api-2/               --> Inventory, reescrito a /api/inventory/
+  |-- /api-3/               --> Purchases, reescrito a /api/purchases/
+  `-- /health/**            --> Auth
 ```
+
+Las rutas públicas están en
+[api-routes.conf](../../infrastructure/nginx/api-routes.conf),
+[default.conf.template](../../infrastructure/nginx/default.conf.template) (edge
+local) y
+[nginx.conf.template](../../environments/production/nginx.conf.template)
+(producción y repositorio separado de Administración). Nginx traduce cada
+prefijo con `rewrite ... break` y `proxy_pass` sin URI, que también funciona
+cuando el repositorio separado usa variables en `proxy_pass`. Las rutas internas
+`/api/auth`, `/api/inventory` y `/api/purchases` responden 404 desde fuera.
 
 ## Responsabilidades
 
@@ -78,9 +90,11 @@ correlacionarse con Gateway y servicios.
   (`console`, `inventory`, `purchases`) sin eliminar flags.
 - Cookies `Secure` solo viajan por HTTPS; el perfil local debe documentar cualquier
   excepción para localhost.
-- Cambiar dominio, path o SameSite mediante Nginx requiere revisar el
-  [contrato de sesiones](../standards/jwt-and-sessions.md); no se reescriben cookies
-  por conveniencia.
+- La única cookie reescrita es la ruta de `td_refresh_*`: Auth la emite para
+  `/api/auth` y Nginx la publica como `/api-1` (`proxy_cookie_path`), porque el
+  navegador llama a `/api-1/refresh` y `/api-1/logout`. Dominio, flags y SameSite
+  no cambian. Cualquier otro cambio requiere revisar el
+  [contrato de sesiones](../standards/jwt-and-sessions.md).
 
 ## Límites y timeouts
 
@@ -97,12 +111,13 @@ Los límites del borde se coordinan con el Gateway:
 
 ## Desarrollo y Compose
 
-Los tres frontends comparten origen. En desarrollo, `admin-console` escucha en
-5173 y reenvía `/inventario/` a 5174 y `/compras/` a 5175, incluido HMR. En Edge,
-`FRONTEND_INVENTORY_UPSTREAM` y `FRONTEND_PURCHASES_UPSTREAM` apuntan a sus
-contenedores independientes. Se conserva la subruta completa en ambos proxies.
-El worker de la consola excluye ambas aplicaciones; cada worker operativo usa
-un scope y un prefijo de caché propios.
+En Edge y producción, los tres frontends comparten origen bajo `/front-1/`,
+`/front-2/` y `/front-3/`; cada contenedor sirve su build en esa misma subruta y
+el proxy la conserva completa. En desarrollo con Vite, cada app usa su propio
+puerto (5173, 5174 y 5175) servida desde `/`, y su proxy traduce `/api-1`,
+`/api-2` y `/api-3` a las rutas internas de cada servicio, con la misma
+reescritura de la cookie de renovación. Cada worker tiene un scope y un prefijo
+de caché propios, y ninguno intercepta `/api-N`.
 
 Se mantienen dos recorridos:
 
@@ -145,7 +160,7 @@ parte del Compose runtime de la plataforma.
 ## Aceptación antes de producción
 
 1. Solo 80/443 son accesibles desde fuera de la red privada.
-2. `/` entrega el frontend y `/api/**` atraviesa Gateway sin reescrituras.
+2. `/` redirige a `/front-1/`, cada `/front-N/` entrega su frontend y cada `/api-N/` llega a su servicio con la ruta interna.
 3. Status, body, headers y cookies de los servicios sobreviven ambos proxies.
 4. IP y protocolo reales solo pueden provenir del Nginx confiable.
 5. CORS no se duplica y nunca combina credenciales con origen comodín.

@@ -21,11 +21,16 @@ createServer(async (request, response) => {
     const pathname = decodeURIComponent(
       new URL(request.url, 'http://localhost').pathname,
     );
-    const [project, relative] = pathname.startsWith('/inventario/')
-      ? ['inventory-app', pathname.slice(12)]
-      : pathname.startsWith('/compras/')
-        ? ['purchases-app', pathname.slice(9)]
-        : ['admin-console', pathname.slice(1)];
+    const project = {
+      '/front-1/': 'admin-console',
+      '/front-2/': 'inventory-app',
+      '/front-3/': 'purchases-app',
+    }[pathname.slice(0, 9)];
+    if (!project) {
+      response.writeHead(404).end();
+      return;
+    }
+    const relative = pathname.slice(9);
     const root = path.join(frontends, project, 'dist');
     let file = path.resolve(root, relative || 'index.html');
     if (!file.startsWith(root + path.sep)) {

@@ -1,7 +1,7 @@
 # TechDistribution Inventario
 
 Aplicación independiente de almacén. En producción Nginx la publica bajo
-`/inventario/`; en desarrollo Vite la sirve desde la raíz de su propio origen.
+`/front-2/`; en desarrollo Vite la sirve desde la raíz de su propio origen.
 Requiere Node 24 y npm 11.
 
 Desarrollo: `npm ci`, `npm run dev`. Desde la raíz, `npm run dev` inicia también
@@ -35,7 +35,7 @@ Los colores semánticos se declaran en `src/app/globals.css` dentro del proyecto
 - Mi cuenta: nombre, asignaciones y cambio de la contraseña central con cierre de las sesiones.
 - Errores de SKU y versión accionables; sin escrituras ni tokens persistidos offline.
 
-La PWA usa manifest y worker bajo `/inventario/` en producción y bajo `/` en
+La PWA usa manifest y worker bajo `/front-2/` en producción y bajo `/` en
 desarrollo, con caché `td-inventory`.
 Para instalarla, abrir la app y usar la opción de instalación del navegador. Sin
 conexión se muestra recuperación offline; los ajustes requieren conexión.

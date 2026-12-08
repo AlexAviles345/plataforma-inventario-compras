@@ -126,7 +126,7 @@ test('producto → orden → snapshot histórico → cancelación', async ({
     };
   };
 
-  await page.route('**/api/auth/login', async (route) => {
+  await page.route('**/api-1/login', async (route) => {
     const invToken = accessToken('INVENTORY');
     const purToken = accessToken('PURCHASES');
     await fulfill(route, {
@@ -141,7 +141,7 @@ test('producto → orden → snapshot histórico → cancelación', async ({
   });
 
   // El panel también consulta usuarios; se responde vacío para no depender de Auth.
-  await page.route('**/api/auth/users**', async (route) => {
+  await page.route('**/api-1/users**', async (route) => {
     const url = new URL(route.request().url());
     if (url.pathname.endsWith('/stats')) {
       await fulfill(route, {
@@ -167,7 +167,7 @@ test('producto → orden → snapshot histórico → cancelación', async ({
     });
   });
 
-  await page.route('**/api/inventory/products**', async (route) => {
+  await page.route('**/api-2/products**', async (route) => {
     const method = route.request().method();
     if (method === 'POST') {
       const body = route.request().postDataJSON() as {
@@ -223,12 +223,12 @@ test('producto → orden → snapshot histórico → cancelación', async ({
     });
   });
 
-  await page.route('**/api/purchases/orders**', async (route) => {
+  await page.route('**/api-3/orders**', async (route) => {
     const request = route.request();
     const method = request.method();
     const path = new URL(request.url()).pathname;
 
-    if (path === '/api/purchases/orders' && method === 'POST') {
+    if (path === '/api-3/orders' && method === 'POST') {
       const body = request.postDataJSON() as {
         supplierName: string;
         lines: Array<{ quantity: number; unitPrice: string }>;
@@ -285,11 +285,11 @@ test('producto → orden → snapshot histórico → cancelación', async ({
       await fulfill(route, currentOrder(), 200, 'Orden cancelada');
       return;
     }
-    if (path === `/api/purchases/orders/${ORDER_ID}` && method === 'GET') {
+    if (path === `/api-3/orders/${ORDER_ID}` && method === 'GET') {
       await fulfill(route, currentOrder());
       return;
     }
-    if (path === '/api/purchases/orders' && method === 'GET') {
+    if (path === '/api-3/orders' && method === 'GET') {
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
@@ -312,7 +312,7 @@ test('producto → orden → snapshot histórico → cancelación', async ({
     await route.fulfill({ status: 404, body: 'Ruta simulada no configurada' });
   });
 
-  await page.goto('/login');
+  await page.goto('./login');
   await authenticate(page);
   await page.getByRole('link', { name: 'Productos' }).click();
   await page.getByRole('button', { name: 'Nuevo producto' }).click();

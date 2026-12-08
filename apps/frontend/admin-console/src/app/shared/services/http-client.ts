@@ -38,8 +38,8 @@ export interface GatewayResult<T> {
 }
 
 function inferRequiredSystem(url?: string): SystemCode | undefined {
-  if (url?.startsWith('/api/inventory/')) return 'INVENTORY';
-  if (url?.startsWith('/api/purchases/')) return 'PURCHASES';
+  if (url?.startsWith('/api-2/')) return 'INVENTORY';
+  if (url?.startsWith('/api-3/')) return 'PURCHASES';
   return undefined;
 }
 
@@ -49,10 +49,10 @@ function resolveSession(config: InternalGatewayRequestConfig) {
 
   if (requiredSystem) return getValidSystemSession(requiredSystem);
 
-  if (config.url === '/api/auth/me' || config.url === '/api/auth/me/password')
+  if (config.url === '/api-1/me' || config.url === '/api-1/me/password')
     return getActiveSystemSession() ?? getValidSessions()[0];
 
-  if (config.url?.startsWith('/api/auth/')) {
+  if (config.url?.startsWith('/api-1/')) {
     return getValidSessions().find(
       (session) => session.claims.role === 'ADMIN',
     );

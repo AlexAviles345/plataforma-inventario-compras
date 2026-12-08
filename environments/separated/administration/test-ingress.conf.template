@@ -1,0 +1,47 @@
+# Solo en el Nginx de prod (compose.prod.yml): el dominio de test también entra
+# por 80/443 y se reenvía al Nginx de test por la red compartida td-ingress.
+# Test conserva su propio TLS, rutas /front-N/ y /api-N/, cookies y cabeceras.
+server {
+    listen 8080;
+    server_name ${TEST_PUBLIC_HOST};
+    server_tokens off;
+    location /.well-known/acme-challenge/ { root /var/www/certbot; }
+    location / { return 308 https://${TEST_PUBLIC_HOST}$request_uri; }
+}
+
+server {
+    listen 8443 ssl;
+    server_name ${TEST_PUBLIC_HOST};
+    server_tokens off;
+    ssl_certificate /etc/letsencrypt/live/${TLS_CERT_NAME}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/${TLS_CERT_NAME}/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_session_cache shared:TLS:10m;
+    ssl_session_timeout 1d;
+    ssl_session_tickets off;
+    client_max_body_size 2m;
+
+    # DNS dinámico: prod inicia aunque test no esté desplegado; entonces responde 503.
+    resolver 127.0.0.11 valid=10s ipv6=off;
+    set $test_edge td-test-edge:8443;
+
+    location / {
+        proxy_pass https://$test_edge;
+        proxy_http_version 1.1;
+        proxy_set_header Connection '';
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto https;
+        # Salto interno en la misma EC2; el certificado público lo valida el navegador.
+        proxy_ssl_server_name on;
+        proxy_ssl_name $host;
+        proxy_redirect off;
+        error_page 502 504 =503 @test_unavailable;
+    }
+
+    location @test_unavailable {
+        default_type text/plain;
+        return 503 'El ambiente de test no esta disponible.\n';
+    }
+}

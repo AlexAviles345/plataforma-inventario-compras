@@ -63,6 +63,18 @@ try {
     throw new Error(
       "PUBLIC_ORIGIN debe ser HTTPS y coincidir con PUBLIC_HOST.",
     );
+  // El Nginx de prod también recibe el dominio de test por 80/443.
+  const ingress = app === "administration" && production;
+  if (
+    ingress &&
+    (!/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/.test(
+      values.TEST_PUBLIC_HOST ?? "",
+    ) ||
+      values.TEST_PUBLIC_HOST === values.PUBLIC_HOST)
+  )
+    throw new Error(
+      "TEST_PUBLIC_HOST debe ser el dominio de test, distinto de PUBLIC_HOST.",
+    );
 
   function docker(args) {
     const result = spawnSync("docker", args, {
@@ -82,6 +94,7 @@ try {
     file,
     "-f",
     "environments/deployment/compose.yml",
+    ...(ingress ? ["-f", "environments/deployment/compose.prod.yml"] : []),
   ];
   const compose = (args) => docker([...prefix, ...args]);
   const builds = {
@@ -117,6 +130,14 @@ try {
             throw new Error(
               "Prepara las carpetas TLS_CONFIG_DIR y TLS_WEBROOT_DIR antes del despliegue.",
             );
+        // Shared by both environments, so neither Compose project owns or removes it.
+        const exists = spawnSync(
+          "docker",
+          ["network", "inspect", "td-ingress"],
+          { stdio: "ignore", windowsHide: true },
+        );
+        if (exists.error || exists.status !== 0)
+          docker(["network", "create", "--internal", "td-ingress"]);
       }
       const timeout = values.STARTUP_TIMEOUT_SECONDS || "1200";
       if (

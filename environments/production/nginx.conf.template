@@ -18,6 +18,7 @@ server {
     listen 8443 ssl;
     server_name ${PUBLIC_HOST};
     server_tokens off;
+    absolute_redirect off;
     ssl_certificate /run/secrets/tls_certificate;
     ssl_certificate_key /run/secrets/tls_private_key;
     ssl_protocols TLSv1.2 TLSv1.3;
@@ -32,10 +33,14 @@ server {
     add_header X-Frame-Options DENY always;
 
     include /etc/nginx/snippets/api-routes.conf;
-    location ~ ^/api/(auth|inventory|purchases)/openapi\.json$ { return 404; }
-    location = /inventario { return 308 /inventario/; }
-    location = /compras { return 308 /compras/; }
-    location /inventario/ { proxy_pass http://frontend_inventory; }
-    location /compras/ { proxy_pass http://frontend_purchases; }
-    location / { proxy_pass http://frontend_admin; }
+    location ~ ^/api-[123]/openapi\.json$ { return 404; }
+    # front-1 Administración, front-2 Inventario y front-3 Compras.
+    location = / { return 308 /front-1/; }
+    location = /front-1 { return 308 /front-1/; }
+    location = /front-2 { return 308 /front-2/; }
+    location = /front-3 { return 308 /front-3/; }
+    location /front-1/ { proxy_pass http://frontend_admin; }
+    location /front-2/ { proxy_pass http://frontend_inventory; }
+    location /front-3/ { proxy_pass http://frontend_purchases; }
+    location / { return 404; }
 }

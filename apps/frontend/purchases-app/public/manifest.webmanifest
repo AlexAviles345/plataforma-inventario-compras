@@ -1,22 +1,22 @@
 {
-  "id": "/compras/",
+  "id": "/front-3/",
   "name": "TechDistribution Compras",
   "short_name": "TD Compras",
   "lang": "es",
-  "start_url": "/compras/",
-  "scope": "/compras/",
+  "start_url": "/front-3/",
+  "scope": "/front-3/",
   "display": "standalone",
   "background_color": "#f3f3f9",
   "theme_color": "#202741",
   "icons": [
     {
-      "src": "/compras/icons/app.svg",
+      "src": "/front-3/icons/app.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
     },
     {
-      "src": "/compras/icons/maskable.svg",
+      "src": "/front-3/icons/maskable.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "maskable"

@@ -111,16 +111,21 @@ flowchart LR
     Kafka --> Purchases
 ```
 
-| Ruta | Destino directo desde Nginx | Responsable |
+| Ruta pública | Destino directo desde Nginx | Responsable |
 | --- | --- | --- |
-| `/` | `frontend-admin:8080` | Administración |
-| `/inventario/` | `frontend-inventory:8080` | Inventario |
-| `/compras/` | `frontend-purchases:8080` | Compras |
-| `/api/auth/` | `auth:3001` | Administración |
-| `/api/inventory/` | `inventory:8081` | Inventario |
-| `/api/purchases/` | `purchases:8000` | Compras |
+| `/` | Redirección 308 a `/front-1/` | Administración |
+| `/front-1/` | `frontend-admin:8080` | Administración |
+| `/front-2/` | `frontend-inventory:8080` | Inventario |
+| `/front-3/` | `frontend-purchases:8080` | Compras |
+| `/api-1/` | `auth:3001`, reescrito a `/api/auth/` | Administración |
+| `/api-2/` | `inventory:8081`, reescrito a `/api/inventory/` | Inventario |
+| `/api-3/` | `purchases:8000`, reescrito a `/api/purchases/` | Compras |
 
-No recortar el prefijo `/api/...`: los controladores ya lo incluyen. El
+Nginx traduce el prefijo público a la ruta interna (`rewrite ... break`), porque
+los controladores siguen publicando `/api/auth`, `/api/inventory` y
+`/api/purchases`; esas rutas internas responden 404 desde fuera. También reescribe
+la ruta de la cookie de renovación de `/api/auth` a `/api-1`
+(`proxy_cookie_path`); sin eso el navegador no la enviaría a `/api-1/refresh`. El
 `Authorization`, las cookies de refresh/CSRF y `Idempotency-Key` deben llegar al
 servidor. Nginx sustituye las cabeceras de proxy y limita las rutas de sesión.
 Todos los accesos públicos usan el mismo origen HTTPS, por lo que no hay que
@@ -182,6 +187,8 @@ client/                           # solo el cliente web de este dominio
 contracts/                         # contratos comunes, misma versión en los tres
 environments/deployment/
   compose.yml                      # un Compose; ambiente definido por su env-file
+  compose.prod.yml                 # solo Administración prod: dominio de test en 443
+  test-ingress.conf.template       # solo Administración: server de test en el Nginx de prod
   .env.test.example
   .env.prod.example
   runtime/                         # scripts de migración/bootstrap
@@ -239,6 +246,7 @@ estructura para renombrarla mediante commits que aparenten desarrollo funcional.
 | `apps/frontend/<su-frontend>/` | `client/`, conservando la estructura interna de la aplicación web |
 | `contracts/` | Misma ruta; contratos compatibles entre los tres |
 | `environments/separated/<aplicación>/compose.yml` | `environments/deployment/compose.yml` |
+| `compose.prod.yml` y `test-ingress.conf.template` de Administración | `environments/deployment/`, conservando sus nombres |
 | `.env.test.example` y `.env.prod.example` de esa plantilla | `environments/deployment/`, conservando sus nombres |
 | `Jenkinsfile.test` y `Jenkinsfile.prod` de esa plantilla | Raíz del repo nuevo |
 | `environments/production/runtime/` | `environments/deployment/runtime/` para los scripts exportados |
@@ -495,7 +503,8 @@ Variables que debe coordinar el equipo:
 | `SEED_ADMIN_EMAIL/PASSWORD` | Solo test: copiar los valores del ADMIN de test en las tres credenciales |
 | `SEED_ALLOW_INTERNAL` | `true` en test; `false` en prod |
 | `IMAGE_PREFIX`, `IMAGE_TAG` | Imágenes del equipo; Jenkins asigna tag con ambiente y SHA del commit |
-| `PUBLIC_HOST`, `PUBLIC_ORIGIN` | Dominio y origen HTTPS del ambiente; test incluye el puerto `18443` |
+| `PUBLIC_HOST`, `PUBLIC_ORIGIN` | Dominio y origen HTTPS del ambiente, sin puerto: ambos entran por `443` |
+| `TEST_PUBLIC_HOST` | Solo Administración prod: dominio de test que su Nginx reenvía al Nginx de test |
 
 Los tres env-files de un ambiente **no son idénticos**. Administración contiene
 además las credenciales de aprovisionamiento del servidor compartido y la clave
@@ -571,10 +580,13 @@ negocio y el orden de eventos. Evitar SQL directo como atajo.
 ## 8. HTTPS, DuckDNS y certificados compartidos
 
 El responsable de Administración configura dos nombres DuckDNS apuntando a la
-EC2: producción y test. El proxy de producción publica `80/443`. El de test
-publica **solo en loopback** `18080/18443`; no abrir esos puertos en el security
-group. Así los dos ambientes tienen certificados, bases y redes separados sin
-competir por `80/443`.
+EC2: producción y test. Solo un proceso puede escuchar en `80/443`, así que el
+proxy de producción los publica y atiende **los dos dominios**: cuando llega el
+de test, reenvía la petición al proxy de test por la red Docker compartida
+`td-ingress` (`compose.prod.yml` y `test-ingress.conf.template`, que
+`tools/deploy.mjs` agrega solo en Administración prod). El proxy de test conserva
+su TLS, rutas, cookies, bases y redes; además publica `18080/18443` solo en
+loopback para diagnóstico. No abrir esos puertos en el security group.
 
 Antes del primer despliegue, con el puerto 80 libre, crear un certificado SAN
 para ambos nombres. Ejemplo para ejecutar manualmente en EC2, sustituyendo los
@@ -603,17 +615,18 @@ sus datos y secretos de aplicación siguen separados. El Nginx exportado usa
 master root y workers nginx para poder leer la clave privada de Certbot sin
 publicarla ni cambiar su contenido. No exponer esos archivos como artefactos.
 
-Para comprobar HTTPS de test desde EC2 sin abrir puertos externos:
+Con Administración prod desplegada, test se abre como producción, sin puerto:
+`https://test-inventario-equipo.duckdns.org/front-2/`. Si Administración prod aún
+no existe, el dominio de test no responde por `443`; comprobarlo desde EC2 con:
 
 ```bash
 curl --resolve test-inventario-equipo.duckdns.org:18443:127.0.0.1 \
-  https://test-inventario-equipo.duckdns.org:18443/inventario/
+  https://test-inventario-equipo.duckdns.org:18443/front-2/
 ```
 
-Para verlo en navegador: túnel SSH `-L 18443:127.0.0.1:18443` y resolución local
-del dominio de test a `127.0.0.1` mientras se usa el túnel. Abrir
-`https://test-inventario-equipo.duckdns.org:18443/`. El nombre debe coincidir con
-el certificado; no deshabilitar la verificación TLS para la entrega.
+o en navegador con un túnel SSH `-L 18443:127.0.0.1:18443` y resolución local
+del dominio de test a `127.0.0.1`. El nombre debe coincidir con el certificado;
+no deshabilitar la verificación TLS para la entrega.
 
 El criterio de puertos permite 8080 para Jenkins, 80/443 y menciona 3306. Esto
 no obliga a publicar MySQL: este diseño mantiene todas las bases privadas.

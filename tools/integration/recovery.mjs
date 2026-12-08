@@ -87,7 +87,7 @@ c.close()`),
     "Crash después del commit SQL y antes del offset: reentrega sin duplicar efectos",
   );
 
-  const missing = await http("/api/purchases/orders", {
+  const missing = await http("/api-3/orders", {
     method: "POST",
     expected: 409,
     token: operator.PURCHASES,
@@ -203,7 +203,7 @@ print(len(a.describe_consumer_groups([g])[g].result(timeout=15).members))`).trim
     "Inventory disponible después de exportar el snapshot",
     async () =>
       (
-        await http(`/api/inventory/products/${product.id}`, {
+        await http(`/api-2/products/${product.id}`, {
           token: operator.INVENTORY,
         })
       ).data,
@@ -211,12 +211,12 @@ print(len(a.describe_consumer_groups([g])[g].result(timeout=15).members))`).trim
   product = await updateProduct({ active: false });
   await eventually("Producto inactivo en Purchases", async () =>
     (
-      await http(`/api/purchases/products?search=INT-${suffix}&active=false`, {
+      await http(`/api-3/products?search=INT-${suffix}&active=false`, {
         token: operator.PURCHASES,
       })
     ).data.some((row) => row.productId === product.id),
   );
-  const inactive = await http("/api/purchases/orders", {
+  const inactive = await http("/api-3/orders", {
     method: "POST",
     token: operator.PURCHASES,
     expected: 409,
@@ -230,7 +230,7 @@ print(len(a.describe_consumer_groups([g])[g].result(timeout=15).members))`).trim
   // Otra cuenta permite comprobar la desactivación sin invalidar al usuario
   // que aún debe completar el cambio de contraseña central.
   const disabled = (
-    await http("/api/auth/users", {
+    await http("/api-1/users", {
       method: "POST",
       token: admin.INVENTORY,
       expected: 201,
@@ -242,11 +242,11 @@ print(len(a.describe_consumer_groups([g])[g].result(timeout=15).members))`).trim
       },
     })
   ).data;
-  const login = await http("/api/auth/login", {
+  const login = await http("/api-1/login", {
     method: "POST",
     data: { email: disabled.email, password: "Disabled-Segura-2026" },
   });
-  await http(`/api/auth/users/${disabled.id}`, {
+  await http(`/api-1/users/${disabled.id}`, {
     method: "PUT",
     token: admin.INVENTORY,
     data: { expectedVersion: disabled.version, active: false },
@@ -258,11 +258,11 @@ print(len(a.describe_consumer_groups([g])[g].result(timeout=15).members))`).trim
         `SELECT active FROM user_projections WHERE user_id='${disabled.id}'`,
       ) === "f",
   );
-  await http("/api/purchases/orders", {
+  await http("/api-3/orders", {
     token: login.data.accessToken,
     expected: 403,
   });
-  await http("/api/auth/login", {
+  await http("/api-1/login", {
     method: "POST",
     data: { email: disabled.email, password: "Disabled-Segura-2026" },
     expected: 401,

@@ -10,7 +10,7 @@ export default defineConfig({
     ? [['html', { open: 'never' }], ['github']]
     : [['list'], ['html', { open: 'never' }]],
   use: {
-    baseURL: 'http://127.0.0.1:4174/inventario/',
+    baseURL: 'http://127.0.0.1:4174/front-2/',
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
@@ -23,7 +23,7 @@ export default defineConfig({
   ],
   webServer: {
     command: 'npm run preview',
-    url: 'http://127.0.0.1:4174/inventario/',
+    url: 'http://127.0.0.1:4174/front-2/',
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
   },

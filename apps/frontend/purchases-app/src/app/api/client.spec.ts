@@ -11,7 +11,7 @@ describe('cliente del API Gateway', () => {
     const token = createAccessToken({ role: 'PURCHASES_AGENT' });
     useSessionStore.getState().installBundle(token);
     mockApiServer.use(
-      http.get('/api/purchases/products', ({ request }) => {
+      http.get('/api-3/products', ({ request }) => {
         expect(request.headers.get('authorization')).toBe(`Bearer ${token}`);
         expect(request.headers.get('x-request-id')).toBeTruthy();
         return HttpResponse.json({
@@ -27,7 +27,7 @@ describe('cliente del API Gateway', () => {
     await expect(
       apiRequest<unknown[]>({
         method: 'GET',
-        url: '/api/purchases/products',
+        url: '/api-3/products',
       }),
     ).resolves.toEqual(expect.objectContaining({ data: [], statusCode: 200 }));
     expect(localStorage).toHaveLength(0);
@@ -37,7 +37,7 @@ describe('cliente del API Gateway', () => {
   it('retira el token cuando el servidor lo rechaza explícitamente', async () => {
     useSessionStore.getState().installBundle(createAccessToken());
     mockApiServer.use(
-      http.get('/api/purchases/products', () =>
+      http.get('/api-3/products', () =>
         HttpResponse.json(
           {
             error: true,
@@ -52,7 +52,7 @@ describe('cliente del API Gateway', () => {
     );
 
     await expect(
-      apiRequest({ method: 'GET', url: '/api/purchases/products' }),
+      apiRequest({ method: 'GET', url: '/api-3/products' }),
     ).rejects.toEqual(expect.objectContaining({ code: 'INVALID_TOKEN' }));
     expect(useSessionStore.getState().sessions.PURCHASES).toBeUndefined();
   });

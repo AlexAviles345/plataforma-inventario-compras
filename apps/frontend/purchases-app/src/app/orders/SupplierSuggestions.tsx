@@ -20,7 +20,7 @@ export function SupplierSuggestions({
       (
         await apiRequest<Supplier[]>({
           method: 'GET',
-          url: '/api/purchases/suppliers',
+          url: '/api-3/suppliers',
           params: { search, limit: 10 },
         })
       ).data,

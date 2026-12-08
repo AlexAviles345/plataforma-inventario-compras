@@ -9,8 +9,10 @@ const fromSource = (relativePath: string) =>
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
+  const development = mode === 'development';
 
   return {
+    base: development ? '/' : '/front-1/',
     plugins: [react(), tailwindcss()],
     resolve: {
       alias: {
@@ -25,17 +27,21 @@ export default defineConfig(({ mode }) => {
       port: 5173,
       strictPort: true,
       proxy: {
-        '/api/auth': {
+        '/api-1': {
           target: env.AUTH_PROXY_TARGET || 'http://127.0.0.1:3001',
           changeOrigin: true,
+          rewrite: (path) => path.replace(/^\/api-1/, '/api/auth'),
+          cookiePathRewrite: { '/api/auth': '/api-1' },
         },
-        '/api/inventory': {
+        '/api-2': {
           target: env.INVENTORY_PROXY_TARGET || 'http://127.0.0.1:8081',
           changeOrigin: true,
+          rewrite: (path) => path.replace(/^\/api-2/, '/api/inventory'),
         },
-        '/api/purchases': {
+        '/api-3': {
           target: env.PURCHASES_PROXY_TARGET || 'http://127.0.0.1:8000',
           changeOrigin: true,
+          rewrite: (path) => path.replace(/^\/api-3/, '/api/purchases'),
         },
       },
     },

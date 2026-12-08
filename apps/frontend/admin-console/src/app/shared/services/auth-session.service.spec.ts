@@ -40,7 +40,7 @@ describe('auth-session service', () => {
     let requests = 0;
 
     mockApiServer.use(
-      http.post(/\/api\/auth\/refresh$/, async ({ request }) => {
+      http.post(/\/api-1\/refresh$/, async ({ request }) => {
         requests += 1;
         expect(request.headers.get('x-csrf-token')).toBe('csrf-proof');
         await delay(10);
@@ -85,7 +85,7 @@ describe('auth-session service', () => {
     });
 
     mockApiServer.use(
-      http.post(/\/api\/auth\/refresh$/, ({ request }) => {
+      http.post(/\/api-1\/refresh$/, ({ request }) => {
         expect(request.headers.get('x-csrf-token')).toBe('rotated-proof');
         return HttpResponse.json({
           error: false,
@@ -115,7 +115,7 @@ describe('auth-session service', () => {
     FakeBroadcastChannel.instances = [];
     setCsrfCookie('logout-proof');
     mockApiServer.use(
-      http.post(/\/api\/auth\/logout$/, ({ request }) => {
+      http.post(/\/api-1\/logout$/, ({ request }) => {
         expect(request.headers.get('x-csrf-token')).toBe('logout-proof');
         return HttpResponse.json({
           error: false,

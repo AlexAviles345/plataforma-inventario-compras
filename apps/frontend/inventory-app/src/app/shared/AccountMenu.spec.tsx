@@ -27,7 +27,7 @@ describe('Cuenta central desde la aplicación operativa', () => {
         .installBundle(createAccessToken({ role: 'INVENTORY_MANAGER' }));
       let writes = 0;
       mockApiServer.use(
-        http.put('/api/auth/me/password', async ({ request }) => {
+        http.put('/api-1/me/password', async ({ request }) => {
           expect(await request.json()).toEqual({
             currentPassword: 'Anterior-2026',
             newPassword: 'Nueva-Segura-2026',

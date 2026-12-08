@@ -23,7 +23,7 @@ function accessToken(system: SystemCode, role: UserRole): string {
 }
 
 async function mockLogin(page: Page, role: UserRole) {
-  await page.route('**/api/auth/login', async (route) => {
+  await page.route('**/api-1/login', async (route) => {
     const tokens =
       role === 'ADMIN'
         ? [
@@ -68,7 +68,7 @@ async function mockLogin(page: Page, role: UserRole) {
 }
 
 const DASHBOARD_STATS: Record<string, object> = {
-  '/api/auth/users/stats': {
+  '/api-1/users/stats': {
     totalUsers: 1,
     activeUsers: 1,
     inactiveUsers: 0,
@@ -76,7 +76,7 @@ const DASHBOARD_STATS: Record<string, object> = {
     purchasesUsers: 1,
     adminUsers: 1,
   },
-  '/api/inventory/products/stats': {
+  '/api-2/products/stats': {
     totalProducts: 0,
     activeProducts: 0,
     inactiveProducts: 0,
@@ -85,7 +85,7 @@ const DASHBOARD_STATS: Record<string, object> = {
     lowStockProducts: [],
     topStockProducts: [],
   },
-  '/api/purchases/orders/stats': {
+  '/api-3/orders/stats': {
     totalOrders: 0,
     draftOrders: 0,
     submittedOrders: 0,
@@ -97,9 +97,9 @@ const DASHBOARD_STATS: Record<string, object> = {
   },
 };
 const DASHBOARD_LISTS = new Set([
-  '/api/auth/users',
-  '/api/inventory/products',
-  '/api/purchases/orders',
+  '/api-1/users',
+  '/api-2/products',
+  '/api-3/orders',
 ]);
 
 /**
@@ -108,8 +108,8 @@ const DASHBOARD_LISTS = new Set([
  */
 async function mockDashboardData(page: Page): Promise<string[]> {
   const unexpected: string[] = [];
-  await page.route('**/api/**', async (route) => {
-    if (new URL(route.request().url()).pathname === '/api/auth/me') {
+  await page.route('**/api-*/**', async (route) => {
+    if (new URL(route.request().url()).pathname === '/api-1/me') {
       await route.fulfill({
         json: {
           error: false,
@@ -159,7 +159,7 @@ async function mockDashboardData(page: Page): Promise<string[]> {
 }
 
 async function login(page: Page) {
-  await page.goto('/login');
+  await page.goto('./login');
   await page
     .getByLabel('Correo electrónico')
     .fill('admin@techdistribution.test');
@@ -199,8 +199,8 @@ test('un administrador inicia sesión una vez y ve todas sus secciones autorizad
     .click();
   await page.keyboard.press('Escape');
   await expect(accountDialog).toHaveCount(0);
-  await expect(page.locator('header a[href="/inventario/"]')).toHaveCount(0);
-  await expect(page.locator('header a[href="/compras/"]')).toHaveCount(0);
+  await expect(page.locator('header a[href="/front-2/"]')).toHaveCount(0);
+  await expect(page.locator('header a[href="/front-3/"]')).toHaveCount(0);
   expect(unexpected).toEqual([]);
 });
 
@@ -217,7 +217,7 @@ test('un gestor de inventario no ve compras ni administración y recibe acceso d
   ).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Usuarios' })).toHaveCount(0);
   await page.evaluate(() => {
-    window.history.pushState({}, '', '/administration/users');
+    window.history.pushState({}, '', '/front-1/administration/users');
     window.dispatchEvent(new PopStateEvent('popstate'));
   });
 
@@ -226,7 +226,7 @@ test('un gestor de inventario no ve compras ni administración y recibe acceso d
   ).toBeVisible();
 
   await page.evaluate(() => {
-    window.history.pushState({}, '', '/purchases/orders');
+    window.history.pushState({}, '', '/front-1/purchases/orders');
     window.dispatchEvent(new PopStateEvent('popstate'));
   });
 

@@ -36,7 +36,7 @@ for (const status of [404, 302]) {
         seedPlatform({ baseUrl: `http://127.0.0.1:${server.address().port}` }),
         /Se rechazó el seed/,
       );
-      assert.deepEqual(requests, [["GET", "/api/auth/openapi.json"]]);
+      assert.deepEqual(requests, [["GET", "/api-1/openapi.json"]]);
     } finally {
       server.closeAllConnections();
       await new Promise((resolve) => server.close(resolve));

@@ -10,7 +10,7 @@ describe('cliente del API Gateway', () => {
   it('retira acceso y conserva el mensaje cuando cambia el rol', async () => {
     useSessionStore.getState().installBundle(createAccessToken());
     mockApiServer.use(
-      http.get('/api/inventory/products', () =>
+      http.get('/api-2/products', () =>
         HttpResponse.json(
           {
             error: true,
@@ -24,7 +24,7 @@ describe('cliente del API Gateway', () => {
       ),
     );
     await expect(
-      apiRequest({ method: 'GET', url: '/api/inventory/products' }),
+      apiRequest({ method: 'GET', url: '/api-2/products' }),
     ).rejects.toMatchObject({ code: 'FORBIDDEN' });
     expect(useSessionStore.getState().sessions.INVENTORY).toBeUndefined();
     expect(useSessionStore.getState().accessError).toContain('Tu rol cambió');
@@ -33,7 +33,7 @@ describe('cliente del API Gateway', () => {
   it('conserva la sesión ante una proyección pendiente', async () => {
     useSessionStore.getState().installBundle(createAccessToken());
     mockApiServer.use(
-      http.get('/api/inventory/products', () =>
+      http.get('/api-2/products', () =>
         HttpResponse.json(
           {
             error: true,
@@ -50,7 +50,7 @@ describe('cliente del API Gateway', () => {
       ),
     );
     await expect(
-      apiRequest({ method: 'GET', url: '/api/inventory/products' }),
+      apiRequest({ method: 'GET', url: '/api-2/products' }),
     ).rejects.toMatchObject({
       code: 'PROJECTION_NOT_READY',
       retryAfterSeconds: 2,
@@ -62,7 +62,7 @@ describe('cliente del API Gateway', () => {
     const token = createAccessToken({ role: 'INVENTORY_MANAGER' });
     useSessionStore.getState().installBundle(token);
     mockApiServer.use(
-      http.get('/api/inventory/products', ({ request }) => {
+      http.get('/api-2/products', ({ request }) => {
         expect(request.headers.get('authorization')).toBe(`Bearer ${token}`);
         expect(request.headers.get('x-request-id')).toBeTruthy();
         return HttpResponse.json({
@@ -78,7 +78,7 @@ describe('cliente del API Gateway', () => {
     await expect(
       apiRequest<unknown[]>({
         method: 'GET',
-        url: '/api/inventory/products',
+        url: '/api-2/products',
       }),
     ).resolves.toEqual(expect.objectContaining({ data: [], statusCode: 200 }));
     expect(localStorage).toHaveLength(0);
@@ -88,7 +88,7 @@ describe('cliente del API Gateway', () => {
   it('retira el token cuando el servidor lo rechaza explícitamente', async () => {
     useSessionStore.getState().installBundle(createAccessToken());
     mockApiServer.use(
-      http.get('/api/inventory/products', () =>
+      http.get('/api-2/products', () =>
         HttpResponse.json(
           {
             error: true,
@@ -103,7 +103,7 @@ describe('cliente del API Gateway', () => {
     );
 
     await expect(
-      apiRequest({ method: 'GET', url: '/api/inventory/products' }),
+      apiRequest({ method: 'GET', url: '/api-2/products' }),
     ).rejects.toEqual(expect.objectContaining({ code: 'INVALID_TOKEN' }));
     expect(useSessionStore.getState().sessions.INVENTORY).toBeUndefined();
   });

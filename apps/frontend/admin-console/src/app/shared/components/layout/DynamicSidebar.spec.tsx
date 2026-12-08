@@ -12,7 +12,7 @@ import { DynamicSidebar } from './DynamicSidebar';
 function renderSidebar() {
   useAuthSessionStore.getState().setAccessToken(createAccessToken());
   mockApiServer.use(
-    http.post(/\/api\/auth\/logout$/, () =>
+    http.post(/\/api-1\/logout$/, () =>
       HttpResponse.json({
         error: false,
         statusCode: 200,

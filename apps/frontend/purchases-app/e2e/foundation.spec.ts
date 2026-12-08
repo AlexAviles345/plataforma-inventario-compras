@@ -11,10 +11,10 @@ test('publica la base independiente de Compras y su manifest', async ({
   ).toBeVisible();
   await expect(page.locator('link[rel="manifest"]')).toHaveAttribute(
     'href',
-    '/compras/manifest.webmanifest',
+    '/front-3/manifest.webmanifest',
   );
 
-  const manifestResponse = await request.get('/compras/manifest.webmanifest');
+  const manifestResponse = await request.get('/front-3/manifest.webmanifest');
   expect(manifestResponse.ok()).toBeTruthy();
   const manifest = (await manifestResponse.json()) as {
     id: string;
@@ -22,9 +22,9 @@ test('publica la base independiente de Compras y su manifest', async ({
     start_url: string;
   };
   expect(manifest).toMatchObject({
-    id: '/compras/',
-    scope: '/compras/',
-    start_url: '/compras/',
+    id: '/front-3/',
+    scope: '/front-3/',
+    start_url: '/front-3/',
   });
 });
 
@@ -51,10 +51,10 @@ test('el service worker limita su alcance y ofrece recuperación offline', async
       (registration) => registration.scope,
     ),
   );
-  expect(registrations).toEqual(['http://127.0.0.1:4175/compras/']);
+  expect(registrations).toEqual(['http://127.0.0.1:4175/front-3/']);
 
   await context.setOffline(true);
-  await page.goto('/compras/ordenes');
+  await page.goto('/front-3/ordenes');
   await expect(
     page.getByRole('heading', { name: 'Estás sin conexión' }),
   ).toBeVisible();

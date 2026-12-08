@@ -96,30 +96,27 @@ describe('detalle y ciclo de vida de la orden', () => {
   it('muestra snapshots e historial, y envía de forma idempotente', async () => {
     const submitRequests: Array<{ key: string | null; body: unknown }> = [];
     mockApiServer.use(
-      http.get(`/api/purchases/orders/${ORDER_ID}`, () =>
+      http.get(`/api-3/orders/${ORDER_ID}`, () =>
         HttpResponse.json(envelope(draftOrder)),
       ),
-      http.get(`/api/purchases/orders/${ORDER_ID}/history`, () =>
+      http.get(`/api-3/orders/${ORDER_ID}/history`, () =>
         HttpResponse.json(envelope(history)),
       ),
-      http.post(
-        `/api/purchases/orders/${ORDER_ID}/submit`,
-        async ({ request }) => {
-          submitRequests.push({
-            key: request.headers.get('Idempotency-Key'),
-            body: await request.json(),
-          });
-          if (submitRequests.length === 1) return HttpResponse.error();
-          return HttpResponse.json(
-            envelope({
-              ...draftOrder,
-              status: 'SUBMITTED',
-              version: 2,
-              submittedAt: '2026-12-04T16:00:00.000Z',
-            }),
-          );
-        },
-      ),
+      http.post(`/api-3/orders/${ORDER_ID}/submit`, async ({ request }) => {
+        submitRequests.push({
+          key: request.headers.get('Idempotency-Key'),
+          body: await request.json(),
+        });
+        if (submitRequests.length === 1) return HttpResponse.error();
+        return HttpResponse.json(
+          envelope({
+            ...draftOrder,
+            status: 'SUBMITTED',
+            version: 2,
+            submittedAt: '2026-12-04T16:00:00.000Z',
+          }),
+        );
+      }),
     );
     const user = userEvent.setup();
     renderPage();
@@ -177,26 +174,23 @@ describe('detalle y ciclo de vida de la orden', () => {
     };
     let cancelRequest: { key: string | null; body: unknown } | undefined;
     mockApiServer.use(
-      http.get(`/api/purchases/orders/${ORDER_ID}`, () =>
+      http.get(`/api-3/orders/${ORDER_ID}`, () =>
         HttpResponse.json(envelope(submittedOrder)),
       ),
-      http.post(
-        `/api/purchases/orders/${ORDER_ID}/cancel`,
-        async ({ request }) => {
-          cancelRequest = {
-            key: request.headers.get('Idempotency-Key'),
-            body: await request.json(),
-          };
-          return HttpResponse.json(
-            envelope({
-              ...submittedOrder,
-              status: 'CANCELLED',
-              version: 3,
-              cancelledAt: '2026-12-04T17:00:00.000Z',
-            }),
-          );
-        },
-      ),
+      http.post(`/api-3/orders/${ORDER_ID}/cancel`, async ({ request }) => {
+        cancelRequest = {
+          key: request.headers.get('Idempotency-Key'),
+          body: await request.json(),
+        };
+        return HttpResponse.json(
+          envelope({
+            ...submittedOrder,
+            status: 'CANCELLED',
+            version: 3,
+            cancelledAt: '2026-12-04T17:00:00.000Z',
+          }),
+        );
+      }),
     );
     const user = userEvent.setup();
     renderPage();
@@ -238,10 +232,10 @@ describe('detalle y ciclo de vida de la orden', () => {
   it('recarga el estado vigente ante un conflicto de versión', async () => {
     let currentOrder = draftOrder;
     mockApiServer.use(
-      http.get(`/api/purchases/orders/${ORDER_ID}`, () =>
+      http.get(`/api-3/orders/${ORDER_ID}`, () =>
         HttpResponse.json(envelope(currentOrder)),
       ),
-      http.post(`/api/purchases/orders/${ORDER_ID}/submit`, () => {
+      http.post(`/api-3/orders/${ORDER_ID}/submit`, () => {
         currentOrder = {
           ...draftOrder,
           supplierName: 'Cambio concurrente',

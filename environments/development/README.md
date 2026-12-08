@@ -9,7 +9,8 @@ npm run dev
 Este comando usa `compose.yml` para las bases persistentes y Kafka; ejecuta
 Gateway, Auth, Inventario, Compras, consumidores y tres frontends en el equipo.
 `npm run dev:edge`, en otra terminal, sirve las tres interfaces compiladas bajo
-`http://localhost:8088` mediante `compose.edge.yml`.
+`http://localhost:8088/front-1/`, `/front-2/` y `/front-3/` mediante
+`compose.edge.yml`; las APIs quedan en `/api-1/`, `/api-2/` y `/api-3/`.
 
 ## Poblar datos
 

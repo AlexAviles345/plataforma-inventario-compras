@@ -55,7 +55,7 @@ describe('listado de órdenes', () => {
       .getState()
       .installBundle(createAccessToken({ role: 'PURCHASES_AGENT' }));
     mockApiServer.use(
-      http.get('/api/purchases/orders', ({ request }) => {
+      http.get('/api-3/orders', ({ request }) => {
         const params = new URL(request.url).searchParams;
         expect(params.get('requesterId')).toBeNull();
         expect(params.get('page')).toBe('1');
@@ -81,7 +81,7 @@ describe('listado de órdenes', () => {
       .installBundle(createAccessToken({ role: 'ADMIN' }));
     const requests: URL[] = [];
     mockApiServer.use(
-      http.get('/api/purchases/orders', ({ request }) => {
+      http.get('/api-3/orders', ({ request }) => {
         requests.push(new URL(request.url));
         return ordersResponse();
       }),

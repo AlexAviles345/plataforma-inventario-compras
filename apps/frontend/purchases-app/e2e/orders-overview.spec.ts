@@ -36,7 +36,7 @@ test('muestra estadísticas y permite al ADMIN filtrar órdenes', async ({
   page,
 }) => {
   const requestedOrderUrls: string[] = [];
-  await page.route('**/api/auth/login', (route) =>
+  await page.route('**/api-1/login', (route) =>
     route.fulfill({
       status: 200,
       json: {
@@ -51,7 +51,7 @@ test('muestra estadísticas y permite al ADMIN filtrar órdenes', async ({
       },
     }),
   );
-  await page.route('**/api/purchases/orders/stats', (route) =>
+  await page.route('**/api-3/orders/stats', (route) =>
     route.fulfill({
       status: 200,
       json: {
@@ -77,7 +77,7 @@ test('muestra estadísticas y permite al ADMIN filtrar órdenes', async ({
       },
     }),
   );
-  await page.route('**/api/purchases/orders?**', (route) => {
+  await page.route('**/api-3/orders?**', (route) => {
     expect(route.request().headers()['authorization']).toContain('Bearer ');
     const url = route.request().url();
     requestedOrderUrls.push(url);
