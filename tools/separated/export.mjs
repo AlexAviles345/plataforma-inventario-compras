@@ -103,13 +103,25 @@ try {
     "environments/development/compose.yml",
   );
   // Administración prod owns the only public Nginx; test has no Nginx of its own.
-  if (app === "administration")
-    for (const file of [
+  // One database server serves both environments: PostgreSQL belongs to
+  // Administración and MySQL to Inventario, each in its own Compose project.
+  const deploymentFiles = {
+    administration: [
       "compose.prod.yml",
+      "compose.postgres.yml",
       "nginx.conf.template",
       "edge-server.conf",
-    ])
-      copy(`${template}/${file}`, `environments/deployment/${file}`);
+    ],
+    inventory: ["compose.mysql.yml"],
+    purchases: [],
+  }[app];
+  for (const file of deploymentFiles)
+    copy(`${template}/${file}`, `environments/deployment/${file}`);
+  if (app === "inventory")
+    copy(
+      `${template}/mysql-init.sh`,
+      "environments/deployment/runtime/mysql-init.sh",
+    );
   for (const file of [
     "auth-init.sh",
     "retry-command.sh",

@@ -11,8 +11,8 @@ services:
       JWT_MAX_TTL_SECONDS: "900"
       DB_HOST: postgres-shared
       DB_PORT: "5432"
-      DB_NAME: purchases_db
-      DB_USER: purchases_user
+      DB_NAME: purchases_db_${DEPLOY_ENV:?Configura DEPLOY_ENV}
+      DB_USER: purchases_user_${DEPLOY_ENV:?Configura DEPLOY_ENV}
       DB_PASSWORD: ${PURCHASES_DB_PASSWORD:?Configura PURCHASES_DB_PASSWORD}
       KAFKA_BOOTSTRAP_SERVERS: kafka:29092
       WEB_CONCURRENCY: "1"
@@ -43,8 +43,8 @@ services:
       JWT_MAX_TTL_SECONDS: "900"
       DB_HOST: postgres-shared
       DB_PORT: "5432"
-      DB_NAME: purchases_db
-      DB_USER: purchases_user
+      DB_NAME: purchases_db_${DEPLOY_ENV:?Configura DEPLOY_ENV}
+      DB_USER: purchases_user_${DEPLOY_ENV:?Configura DEPLOY_ENV}
       DB_PASSWORD: ${PURCHASES_DB_PASSWORD:?Configura PURCHASES_DB_PASSWORD}
       KAFKA_BOOTSTRAP_SERVERS: kafka:29092
       WEB_CONCURRENCY: "1"
@@ -92,8 +92,8 @@ services:
       JWT_MAX_TTL_SECONDS: "900"
       DB_HOST: postgres-shared
       DB_PORT: "5432"
-      DB_NAME: purchases_db
-      DB_USER: purchases_user
+      DB_NAME: purchases_db_${DEPLOY_ENV:?Configura DEPLOY_ENV}
+      DB_USER: purchases_user_${DEPLOY_ENV:?Configura DEPLOY_ENV}
       DB_PASSWORD: ${PURCHASES_DB_PASSWORD:?Configura PURCHASES_DB_PASSWORD}
       KAFKA_BOOTSTRAP_SERVERS: kafka:29092
       WEB_CONCURRENCY: "1"
@@ -126,8 +126,8 @@ services:
       JWT_MAX_TTL_SECONDS: "900"
       DB_HOST: postgres-shared
       DB_PORT: "5432"
-      DB_NAME: purchases_db
-      DB_USER: purchases_user
+      DB_NAME: purchases_db_${DEPLOY_ENV:?Configura DEPLOY_ENV}
+      DB_USER: purchases_user_${DEPLOY_ENV:?Configura DEPLOY_ENV}
       DB_PASSWORD: ${PURCHASES_DB_PASSWORD:?Configura PURCHASES_DB_PASSWORD}
       KAFKA_BOOTSTRAP_SERVERS: kafka:29092
       WEB_CONCURRENCY: "1"
@@ -193,8 +193,9 @@ networks:
   platform-events:
     name: ${STACK_PREFIX:?Configura STACK_PREFIX}-kafka-events
     external: true
+  # Red del PostgreSQL único (td-postgres), que crea Administración.
   platform-postgres:
-    name: ${STACK_PREFIX:?Configura STACK_PREFIX}-postgres-data
+    name: td-postgres
     external: true
   # El Nginx de prod llega aquí al API y al cliente por su alias de ambiente.
   ingress:

@@ -1,39 +1,17 @@
 name: ${STACK_PREFIX:?Configura STACK_PREFIX}-administration
 services:
-  postgres-shared:
-    image: postgres:15-alpine
-    stop_grace_period: 2m
-    environment:
-      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256 --auth-local=trust
-      POSTGRES_DB: postgres
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?Configura POSTGRES_ADMIN_PASSWORD}
-    healthcheck:
-      test:
-        - CMD-SHELL
-        - PGPASSWORD="$$POSTGRES_PASSWORD" psql -h 127.0.0.1 -U postgres -d postgres -Atqc 'SELECT 1'
-      interval: 10s
-      timeout: 5s
-      retries: ${DATABASE_HEALTH_RETRIES:-90}
-      start_period: ${DATABASE_START_PERIOD:-180s}
-    command:
-      - postgres
-      - -c
-      - shared_buffers=64MB
-      - -c
-      - max_connections=60
-    mem_limit: 384m
-    volumes:
-      - postgres_shared_data:/var/lib/postgresql/data
-    restart: unless-stopped
-    networks:
-      - platform-postgres
   postgres-init:
     image: postgres:15-alpine
     environment:
       POSTGRES_ADMIN_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?Configura POSTGRES_ADMIN_PASSWORD}
       AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD:?Configura AUTH_DB_PASSWORD}
       PURCHASES_DB_PASSWORD: ${PURCHASES_DB_PASSWORD:?Configura PURCHASES_DB_PASSWORD}
+      # Bases y usuarios de este ambiente en el PostgreSQL único (td-postgres).
+      AUTH_DB_NAME: auth_db_${DEPLOY_ENV:?Configura DEPLOY_ENV}
+      AUTH_DB_USER: auth_user_${DEPLOY_ENV:?Configura DEPLOY_ENV}
+      PURCHASES_DB_NAME: purchases_db_${DEPLOY_ENV:?Configura DEPLOY_ENV}
+      PURCHASES_DB_USER: purchases_user_${DEPLOY_ENV:?Configura DEPLOY_ENV}
+    # tools/deploy.mjs levanta td-postgres y espera su healthcheck antes de este proyecto.
     entrypoint:
       - sh
       - /runtime/retry-command.sh
@@ -41,9 +19,6 @@ services:
       - /runtime/postgres-init.sh
     volumes:
       - ./runtime:/runtime:ro
-    depends_on:
-      postgres-shared:
-        condition: service_healthy
     restart: "no"
     mem_limit: 96m
     networks:
@@ -108,8 +83,8 @@ services:
       JWT_MAX_TTL_SECONDS: "900"
       DB_HOST: postgres-shared
       DB_PORT: "5432"
-      DB_NAME: auth_db
-      DB_USER: auth_user
+      DB_NAME: auth_db_${DEPLOY_ENV:?Configura DEPLOY_ENV}
+      DB_USER: auth_user_${DEPLOY_ENV:?Configura DEPLOY_ENV}
       DB_PASSWORD: ${AUTH_DB_PASSWORD:?Configura AUTH_DB_PASSWORD}
       KAFKA_BOOTSTRAP_SERVERS: kafka:29092
       NODE_OPTIONS: --max-old-space-size=256
@@ -146,8 +121,8 @@ services:
       JWT_MAX_TTL_SECONDS: "900"
       DB_HOST: postgres-shared
       DB_PORT: "5432"
-      DB_NAME: auth_db
-      DB_USER: auth_user
+      DB_NAME: auth_db_${DEPLOY_ENV:?Configura DEPLOY_ENV}
+      DB_USER: auth_user_${DEPLOY_ENV:?Configura DEPLOY_ENV}
       DB_PASSWORD: ${AUTH_DB_PASSWORD:?Configura AUTH_DB_PASSWORD}
       KAFKA_BOOTSTRAP_SERVERS: kafka:29092
       NODE_OPTIONS: --max-old-space-size=256
@@ -221,9 +196,10 @@ networks:
   platform-events:
     name: ${STACK_PREFIX:?Configura STACK_PREFIX}-kafka-events
     internal: true
+  # Red del PostgreSQL único (td-postgres); la crea tools/deploy.mjs.
   platform-postgres:
-    name: ${STACK_PREFIX:?Configura STACK_PREFIX}-postgres-data
-    internal: true
+    name: td-postgres
+    external: true
   # Red común a los tres repos y a ambos ambientes: el Nginx de prod llega aquí a
   # cada servicio por su alias td-prod-* o td-test-*. La crea tools/deploy.mjs.
   ingress:
@@ -231,4 +207,3 @@ networks:
     external: true
 volumes:
   kafka_data: {}
-  postgres_shared_data: {}

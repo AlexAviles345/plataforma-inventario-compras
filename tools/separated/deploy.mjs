@@ -97,6 +97,42 @@ try {
     ...(ingress ? ["-f", "environments/deployment/compose.prod.yml"] : []),
   ];
   const compose = (args) => docker([...prefix, ...args]);
+  // One database server for both environments, in its own Compose project:
+  // Administración owns PostgreSQL and Inventario owns MySQL.
+  const database = {
+    administration: {
+      project: "td-postgres",
+      network: "td-postgres",
+      file: "environments/deployment/compose.postgres.yml",
+    },
+    inventory: {
+      project: "td-mysql",
+      network: "td-mysql",
+      file: "environments/deployment/compose.mysql.yml",
+    },
+  }[app];
+  const databaseCompose = (args) =>
+    docker([
+      "compose",
+      "-p",
+      database.project,
+      "--env-file",
+      file,
+      "-f",
+      database.file,
+      ...args,
+    ]);
+  const exists = (network) => {
+    const result = spawnSync("docker", ["network", "inspect", network], {
+      stdio: "ignore",
+      windowsHide: true,
+    });
+    return !result.error && result.status === 0;
+  };
+  // Shared by all repos and both environments: no Compose project owns or removes them.
+  const ensureNetwork = (network) => {
+    if (!exists(network)) docker(["network", "create", "--internal", network]);
+  };
   const builds = {
     // The only public Nginx belongs to Administración prod (compose.prod.yml).
     administration: [
@@ -110,25 +146,23 @@ try {
   switch (action) {
     case "config":
       compose(["config", "--quiet"]);
+      if (database) databaseCompose(["config", "--quiet"]);
       break;
     case "build":
       for (const service of builds) compose(["build", service]);
       break;
     case "up": {
       if (app !== "administration") {
-        for (const name of [
-          "web-access",
-          "kafka-events",
-          ...(app === "purchases" ? ["postgres-data"] : []),
+        for (const network of [
+          `${values.STACK_PREFIX}-web-access`,
+          `${values.STACK_PREFIX}-kafka-events`,
+          "td-ingress",
+          ...(app === "purchases" ? ["td-postgres"] : []),
         ])
-          docker([
-            "network",
-            "inspect",
-            "--format",
-            "{{.Name}}",
-            `${values.STACK_PREFIX}-${name}`,
-          ]);
-        docker(["network", "inspect", "--format", "{{.Name}}", "td-ingress"]);
+          if (!exists(network))
+            throw new Error(
+              `Falta la red ${network}: despliega primero Administración.`,
+            );
       } else {
         // Jenkins need not read Certbot's private key; Nginx's root master does.
         if (ingress)
@@ -140,14 +174,7 @@ try {
               throw new Error(
                 "Prepara las carpetas TLS_CONFIG_DIR y TLS_WEBROOT_DIR antes del despliegue.",
               );
-        // Shared by all repos and both environments: no Compose project owns or removes it.
-        const exists = spawnSync(
-          "docker",
-          ["network", "inspect", "td-ingress"],
-          { stdio: "ignore", windowsHide: true },
-        );
-        if (exists.error || exists.status !== 0)
-          docker(["network", "create", "--internal", "td-ingress"]);
+        ensureNetwork("td-ingress");
       }
       const timeout = values.STARTUP_TIMEOUT_SECONDS || "1200";
       if (
@@ -156,6 +183,19 @@ try {
         Number(timeout) > 3600
       )
         throw new Error("STARTUP_TIMEOUT_SECONDS debe estar entre 60 y 3600.");
+      if (database) {
+        ensureNetwork(database.network);
+        // Test only creates the server when missing; prod applies definition
+        // changes, so a test deployment never restarts the server prod uses.
+        databaseCompose([
+          "up",
+          "-d",
+          "--wait",
+          "--wait-timeout",
+          timeout,
+          ...(production ? [] : ["--no-recreate"]),
+        ]);
+      }
       compose([
         "up",
         "-d",
@@ -174,8 +214,10 @@ try {
       break;
     case "status":
       compose(["ps", "-a"]);
+      if (database) databaseCompose(["ps", "-a"]);
       break;
     case "down":
+      // Never stops the shared database server: the other environment uses it.
       compose(["down", "--remove-orphans"]);
       break;
     default:

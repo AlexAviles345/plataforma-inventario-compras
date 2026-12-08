@@ -3,9 +3,10 @@
 Esta guía describe la preparación y el despliegue de los tres sistemas separados
 de TechDistribution en una instancia de Amazon EC2:
 
-- Administración: frontend administrativo, Auth, PostgreSQL compartido, Kafka,
-  Nginx y Certbot.
-- Inventario: frontend de inventario, API Spring Boot y MySQL.
+- Administración: frontend administrativo, Auth, el único PostgreSQL (test y
+  prod), Kafka, Nginx y Certbot.
+- Inventario: frontend de inventario, API Spring Boot y el único MySQL (test y
+  prod).
 - Compras: frontend de compras, API Django y consumidores de eventos.
 
 El objetivo es que los tres repositorios tengan pipelines independientes de
@@ -38,9 +39,12 @@ IP elástica de EC2
 
    <amb> = prod para [DOMINIO-PROD] y test para [DOMINIO-TEST], por la red td-ingress
 
+Un servidor de base por motor, compartido por test y prod
+   |-- PostgreSQL (td-postgres): auth_db_test, purchases_db_test,
+   |                             auth_db_prod, purchases_db_prod
+   `-- MySQL (td-mysql):         inventory_db_test, inventory_db_prod
+
 Redes privadas Docker
-   |-- PostgreSQL compartido: auth_db + purchases_db
-   |-- MySQL: inventory_db
    |-- Kafka: usuarios y productos
    `-- APIs, consumidores y clientes
 
@@ -65,6 +69,25 @@ repos tiene un alias por ambiente (`td-prod-auth`, `td-test-auth`,
 `td-test-frontend-inventory`, etc.). Test no tiene Nginx propio ni publica
 puertos; sus bases, secretos y redes privadas siguen separados de prod. Si un
 servicio de test no está desplegado, su dominio responde 503 sin afectar a prod.
+
+Las bases siguen el mismo criterio: hay **un solo contenedor PostgreSQL** y **un
+solo contenedor MySQL** para los dos ambientes. Cada uno vive en su propio
+proyecto de Compose (`td-postgres`, que despliega Administración, y `td-mysql`,
+que despliega Inventario), aparte de los proyectos de las aplicaciones. Dentro,
+cada ambiente tiene su base y su usuario (`auth_db_test`/`auth_user_test`,
+`auth_db_prod`/`auth_user_prod`, etc.); el nombre sale de `DEPLOY_ENV` y un usuario
+no puede conectarse a la base del otro ambiente ni a la de otro servicio.
+
+- Los datos viven en los volúmenes `td-postgres_postgres_data` y
+  `td-mysql_mysql_data`, no en el contenedor: un build, un redespliegue o un
+  `down` de cualquier aplicación no los borra ni detiene la base.
+- Test solo crea el servidor si todavía no existe (`--no-recreate`); nunca lo
+  reinicia. Prod aplica los cambios de `compose.postgres.yml` o
+  `compose.mysql.yml` (imagen, memoria, parámetros); recrear el contenedor corta
+  unos segundos a los dos ambientes, pero conserva el volumen.
+- Contrapartida: el superusuario es el mismo en los dos ambientes, la carga de
+  test comparte memoria y CPU con prod y un solo volumen guarda los datos de
+  ambos. Nunca ejecutar `down --volumes` sobre `td-postgres` ni `td-mysql`.
 
 Consecuencia: un cambio de rutas o cabeceras de Nginx llega a los dos ambientes
 cuando se despliega Administración prod; no puede probarse antes solo en test.
@@ -452,7 +475,8 @@ environments/deployment/.env.prod.example
 Copiar cada plantilla a un archivo privado fuera del repositorio. Deben existir
 seis archivos reales, uno por aplicación y ambiente. No usar el mismo archivo
 para todos porque Administración posee variables adicionales de PostgreSQL,
-Nginx y TLS.
+Nginx y TLS. Los nombres de base y usuario no se configuran: salen de
+`DEPLOY_ENV` (`auth_db_test`, `inventory_db_prod`, etc.).
 
 ### Reglas compartidas
 
@@ -465,18 +489,24 @@ Nginx y TLS.
 | `TEST_PUBLIC_HOST` | no aplica | dominio test; solo en `administration-prod-env` |
 | `HTTP_*`, `AUTH_SESSION_RATE`, `TLS_*` | no aplica | solo en `administration-prod-env`: pertenecen al único Nginx y a Certbot |
 | `JWT_SECRET` | mismo valor en los tres archivos de test | otro mismo valor en los tres de prod |
+| `POSTGRES_ADMIN_PASSWORD` | solo en Administración | **el mismo valor que en test**: es el superusuario del único PostgreSQL |
+| `MYSQL_ROOT_PASSWORD` | solo en Inventario | **el mismo valor que en test**: es el root del único MySQL |
+| `AUTH_DB_PASSWORD`, `PURCHASES_DB_PASSWORD`, `INVENTORY_DB_PASSWORD` | valores de test | valores distintos a los de test: cada ambiente tiene su usuario |
 | `SEED_ALLOW_INTERNAL` | `true` | `false` |
 | Datos demo | permitidos | prohibidos |
 
-Usar secretos diferentes entre test y producción. Para generar valores de una
-línea puede utilizarse:
+Usar secretos diferentes entre test y producción, salvo las dos contraseñas de
+superusuario de las bases, que pertenecen al servidor compartido. Para generar
+valores de una línea puede utilizarse:
 
 ```bash
 openssl rand -base64 48
 ```
 
 No cambiar contraseñas de bases ya inicializadas esperando que Docker actualice
-el volumen: se requiere una rotación coordinada dentro del motor.
+el volumen: se requiere una rotación coordinada dentro del motor. Esto incluye
+las de superusuario: el valor que use el primer despliegue (test) queda grabado y
+prod debe usar el mismo.
 
 ### Credenciales Secret file de Jenkins
 
@@ -565,11 +595,13 @@ gh pr merge NUMERO_PR --merge
 
 Ejecutar o confirmar los jobs en este orden:
 
-1. **Administración test**: crea redes compartidas, PostgreSQL, `auth_db`,
-   `purchases_db`, Kafka, Auth, frontend administrativo y la red `td-ingress`.
-   Test no tiene Nginx propio.
-2. **Inventario test**: consume las redes creadas, inicia MySQL, API y frontend.
-3. **Compras test**: usa `purchases_db`, inicia API, consumidores y frontend.
+1. **Administración test**: crea redes compartidas, el único PostgreSQL si aún
+   no existe (proyecto `td-postgres`), `auth_db_test`, `purchases_db_test`,
+   Kafka, Auth, frontend administrativo y la red `td-ingress`. Test no tiene
+   Nginx propio.
+2. **Inventario test**: consume las redes creadas, crea el único MySQL si aún no
+   existe (proyecto `td-mysql`), `inventory_db_test`, API y frontend.
+3. **Compras test**: usa `purchases_db_test`, inicia API, consumidores y frontend.
 
 Si los webhooks disparan Inventario o Compras antes de terminar Administración,
 dejar que fallen y repetirlos en orden. No apuntar temporalmente a producción ni
@@ -633,8 +665,9 @@ gh pr merge NUMERO_PR --merge
 
 Desplegar nuevamente en orden:
 
-1. Administración prod.
-2. Inventario prod.
+1. Administración prod: reutiliza el PostgreSQL de `td-postgres` y crea
+   `auth_db_prod` y `purchases_db_prod`.
+2. Inventario prod: reutiliza el MySQL de `td-mysql` y crea `inventory_db_prod`.
 3. Compras prod.
 
 Producción crea migraciones y el administrador inicial, pero no usuarios,
@@ -745,8 +778,9 @@ guardar capturas o videos.
 Antes de cambios de esquema o una promoción importante:
 
 - crear snapshot del volumen EBS;
-- respaldar `auth_db`, `purchases_db` e `inventory_db` con herramientas de sus
-  respectivos motores;
+- respaldar las seis bases (`auth_db_*`, `purchases_db_*` e `inventory_db_*` de
+  test y prod) con herramientas de sus motores; los volúmenes
+  `td-postgres_postgres_data` y `td-mysql_mysql_data` guardan los dos ambientes;
 - respaldar `/var/lib/jenkins` de forma protegida;
 - conservar `/opt/techdistribution/certbot` y verificar sus permisos;
 - registrar los tags/SHA actualmente desplegados.
@@ -763,8 +797,9 @@ TARGET_ENV=test ENV_FILE=/RUTA/PRIVADA/APLICACION.test.env \
   node tools/deploy.mjs down
 ```
 
-No ejecutar `docker compose down --volumes` sobre información que deba
-conservarse.
+`down` no detiene `td-postgres` ni `td-mysql`, porque prod los sigue usando. No
+ejecutar `docker compose down --volumes` sobre información que deba conservarse,
+y nunca sobre esos dos proyectos: borraría las bases de test y de prod a la vez.
 
 ## 22. Diagnóstico rápido
 
@@ -774,7 +809,9 @@ conservarse.
 | Webhook entrega pero no construye | URL con `/github-webhook/`, trigger, repo y Branch Specifier. |
 | Job no encuentra credencial | ID exacto del Secret file y alcance disponible para el job. |
 | Inventario/Compras no despliegan | Ejecutar Administración primero y revisar redes externas. |
-| Auth o Compras no conectan a PostgreSQL | `postgres-shared:5432`, base/usuario correctos y contraseñas coordinadas. |
+| Auth o Compras no conectan a PostgreSQL | `postgres-shared:5432` en la red `td-postgres`, base/usuario del ambiente (`auth_db_test`, `purchases_db_prod`, etc.) y contraseñas coordinadas. |
+| Falla `postgres-init` o `mysql-init` | `POSTGRES_ADMIN_PASSWORD` o `MYSQL_ROOT_PASSWORD` distinta entre test y prod, o contraseña de un usuario ya creado cambiada sin rotarla dentro del motor. |
+| Test no toma un cambio de `compose.postgres.yml` o `compose.mysql.yml` | Es intencional: test no recrea la base compartida; lo aplica el job de prod. |
 | JWT rechazado por otro servicio | Mismo secreto/issuer/audience dentro del ambiente, no entre ambientes. |
 | Certbot falla | DNS, puerto 80, nombre SAN, webroot y ausencia de otro proceso ocupando 80. |
 | Nginx no inicia | `nginx -t`, rutas de certificados, permisos y upstreams de Docker. |
@@ -811,7 +848,8 @@ No usar `docker system prune --volumes` como solución genérica.
 - [ ] Los tres repositorios tienen ramas y protecciones correctas.
 - [ ] Existen seis Secret files y una credencial GitHub de alcance mínimo.
 - [ ] Existen seis jobs Pipeline from SCM y tres webhooks activos.
-- [ ] Administración crea redes, PostgreSQL compartido, Kafka, Nginx y Certbot.
+- [ ] Administración crea redes, el único PostgreSQL, Kafka, Nginx y Certbot.
+- [ ] Inventario crea el único MySQL; test y prod tienen bases y usuarios propios.
 - [ ] Inventario y Compras consumen las redes correctas sin publicar APIs.
 - [ ] Test fue desplegado Administración → Inventario → Compras y validado.
 - [ ] Prod fue promovido por PR y desplegado en el mismo orden, sin seeds demo.
@@ -850,8 +888,16 @@ infrastructure/kafka/
 environments/deployment/nginx.conf.template
 environments/deployment/compose.prod.yml          # solo prod: único Nginx y Certbot
 environments/deployment/edge-server.conf          # cuerpo común de los server HTTPS
+environments/deployment/compose.postgres.yml      # único PostgreSQL de test y prod
 environments/deployment/runtime/postgres-init.sh
 environments/deployment/runtime/postgres-init.sql
+```
+
+Inventario incluye además el único MySQL:
+
+```text
+environments/deployment/compose.mysql.yml
+environments/deployment/runtime/mysql-init.sh
 ```
 
 La fuente de verdad es la configuración versionada. No mantener una segunda

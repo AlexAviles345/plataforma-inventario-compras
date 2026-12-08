@@ -1,0 +1,34 @@
+# Único servidor MySQL para test y prod (proyecto td-mysql, aparte de ambos
+# ambientes). tools/deploy.mjs lo levanta antes de Inventario: test solo lo crea
+# si no existe; prod aplica los cambios de esta definición.
+# Dentro viven inventory_db_test e inventory_db_prod, cada una con su usuario.
+name: td-mysql
+services:
+  mysql-inventory:
+    image: mysql:8.0
+    stop_grace_period: 2m
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Configura MYSQL_ROOT_PASSWORD}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    command:
+      - --innodb-buffer-pool-size=192M
+      - --performance-schema=OFF
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - MYSQL_PWD="$$MYSQL_ROOT_PASSWORD" mysql -h 127.0.0.1 -uroot -e 'SELECT 1'
+      interval: 10s
+      timeout: 5s
+      retries: ${DATABASE_HEALTH_RETRIES:-90}
+      start_period: ${DATABASE_START_PERIOD:-180s}
+    restart: unless-stopped
+    mem_limit: 640m
+    networks:
+      - mysql
+networks:
+  mysql:
+    name: td-mysql
+    external: true
+volumes:
+  mysql_data: {}

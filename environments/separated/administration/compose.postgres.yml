@@ -1,0 +1,41 @@
+# Único servidor PostgreSQL para test y prod (proyecto td-postgres, aparte de
+# ambos ambientes). tools/deploy.mjs lo levanta antes de Administración: test solo
+# lo crea si no existe; prod aplica los cambios de esta definición.
+# Dentro viven auth_db_test, purchases_db_test, auth_db_prod y purchases_db_prod,
+# cada una con su propio usuario.
+name: td-postgres
+services:
+  postgres-shared:
+    image: postgres:15-alpine
+    stop_grace_period: 2m
+    environment:
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256 --auth-local=trust
+      POSTGRES_DB: postgres
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?Configura POSTGRES_ADMIN_PASSWORD}
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - PGPASSWORD="$$POSTGRES_PASSWORD" psql -h 127.0.0.1 -U postgres -d postgres -Atqc 'SELECT 1'
+      interval: 10s
+      timeout: 5s
+      retries: ${DATABASE_HEALTH_RETRIES:-90}
+      start_period: ${DATABASE_START_PERIOD:-180s}
+    command:
+      - postgres
+      - -c
+      - shared_buffers=128MB
+      - -c
+      - max_connections=120
+    mem_limit: 640m
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+    networks:
+      - postgres
+networks:
+  postgres:
+    name: td-postgres
+    external: true
+volumes:
+  postgres_data: {}
