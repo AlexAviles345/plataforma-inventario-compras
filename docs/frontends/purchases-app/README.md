@@ -1,15 +1,15 @@
 # App de Compras
 
 Estado: **MVP operativo completado**. La base independiente, la PWA con alcance
-`/compras/`, el proxy de desarrollo, la imagen Nginx y el job de CI ya están
+`/compras/`, el servidor de desarrollo, la imagen Nginx y el job de CI ya están
 implementados. También están completos el login `PURCHASES`, la restauración y
 renovación segura de la sesión, los guards, el logout coordinado, el layout
 operativo, el resumen, el listado paginado, la captura/edición de borradores y
 el ciclo de vida completo con detalle, historial, envío y cancelación. También
 están cerrados los reintentos de proyecciones, la accesibilidad operativa y el
 recorrido E2E integral. Forma parte del
-[plan de tres frontends](../README.md); la sesión compartida, el mismo origen, la
-independencia de proyectos y la infraestructura se describen ahí.
+[plan de tres frontends](../README.md); la independencia de proyectos y la
+infraestructura se describen ahí.
 
 ## Para quién
 
@@ -26,7 +26,7 @@ trabajo de captura, y también funciona en tablet. Se instala como PWA propia
 | --- | --- |
 | Carpeta | `apps/frontend/purchases-app` |
 | Ruta pública | `/compras/` |
-| Puerto de desarrollo | `5175`, accedido por el proxy de `5173` |
+| Puerto de desarrollo | `5175`, con base `/` y login en `http://localhost:5175/login` |
 | Sistema JWT | `PURCHASES` |
 | Login | `POST /api/auth/login` con `system: "PURCHASES"` |
 | Dependencias | `package.json` y `package-lock.json` propios; sin imports desde los otros frontends |
@@ -52,7 +52,8 @@ desde la consola ni desde un archivo npm en `apps/frontend`.
 
 ## Pantallas y endpoints
 
-Las rutas de UI son relativas a `/compras/`.
+Las rutas de UI son relativas a la base: `/` en desarrollo y `/compras/` en el
+build publicado por Nginx.
 
 | Pantalla | Ruta | Endpoints | Estado |
 | --- | --- | --- | --- |

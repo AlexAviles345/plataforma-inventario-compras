@@ -25,16 +25,6 @@ export default defineConfig(({ mode }) => {
       port: 5173,
       strictPort: true,
       proxy: {
-        '/inventario': {
-          target: 'http://127.0.0.1:5174',
-          changeOrigin: true,
-          ws: true,
-        },
-        '/compras': {
-          target: 'http://127.0.0.1:5175',
-          changeOrigin: true,
-          ws: true,
-        },
         '/api': {
           target: env.API_PROXY_TARGET || 'http://localhost:3000',
           changeOrigin: true,

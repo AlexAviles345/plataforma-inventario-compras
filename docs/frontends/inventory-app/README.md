@@ -1,10 +1,10 @@
 # App de Inventario
 
 Estado: **MVP operativo implementado** en `apps/frontend/inventory-app`, con
-resumen, catálogo, detalle, alta, edición, ajustes e historial. Incluye sesión
-compartida, PWA, Docker, Nginx y CI independiente. Forma parte del
-[plan de tres frontends](../README.md); la sesión compartida, el mismo origen,
-la independencia de proyectos y la infraestructura se describen ahí.
+resumen, catálogo, detalle, alta, edición, ajustes e historial. Incluye sesión,
+PWA, Docker, Nginx y CI independiente. Forma parte del
+[plan de tres frontends](../README.md); la independencia de proyectos y la
+infraestructura se describen ahí.
 
 ## Para quién
 
@@ -20,7 +20,7 @@ escritorio. Se instala como PWA propia ("TechDistribution Inventario").
 | --- | --- |
 | Carpeta | `apps/frontend/inventory-app` |
 | Ruta pública | `/inventario/` |
-| Puerto de desarrollo | `5174`, accedido por el proxy de `5173` |
+| Puerto de desarrollo | `5174`, con base `/` y login en `http://localhost:5174/login` |
 | Sistema JWT | `INVENTORY` |
 | Login | `POST /api/auth/login` con `system: "INVENTORY"` |
 | Dependencias | `package.json` y `package-lock.json` propios; sin imports desde los otros frontends |
@@ -46,7 +46,8 @@ desde la consola ni desde un archivo npm en `apps/frontend`.
 
 ## Pantallas y endpoints
 
-Las rutas de UI son relativas a `/inventario/`.
+Las rutas de UI son relativas a la base: `/` en desarrollo y `/inventario/` en
+el build publicado por Nginx.
 
 | Pantalla | Ruta | Endpoints | Estado |
 | --- | --- | --- | --- |

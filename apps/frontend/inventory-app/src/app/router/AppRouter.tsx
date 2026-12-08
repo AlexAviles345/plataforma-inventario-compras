@@ -80,7 +80,7 @@ export function AppRouter() {
                 element={
                   <div>
                     <h1>Página no encontrada</h1>
-                    <a href="/inventario/">Ir al resumen</a>
+                    <a href={import.meta.env.BASE_URL}>Ir al resumen</a>
                   </div>
                 }
               />

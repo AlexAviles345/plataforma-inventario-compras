@@ -9,6 +9,7 @@ import { AppRouter } from '@/app/router/AppRouter';
 import { useSessionStore } from '@/app/session/store';
 
 const root = document.getElementById('root');
+const routerBase = import.meta.env.BASE_URL.replace(/\/$/, '') || '/';
 
 if (!root) {
   throw new Error('No se encontró el elemento raíz de la aplicación');
@@ -23,7 +24,7 @@ useSessionStore.subscribe((next, previous) => {
 createRoot(root).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <BrowserRouter basename="/compras">
+      <BrowserRouter basename={routerBase}>
         <AppRouter />
       </BrowserRouter>
     </QueryClientProvider>
