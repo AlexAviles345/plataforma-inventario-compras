@@ -184,6 +184,8 @@ test('un administrador inicia sesión una vez y ve todas sus secciones autorizad
   await expect(
     page.getByRole('link', { name: 'Usuarios', exact: true }),
   ).toBeVisible();
+  await expect(page.locator('header a[href="/inventario/"]')).toHaveCount(0);
+  await expect(page.locator('header a[href="/compras/"]')).toHaveCount(0);
   expect(unexpected).toEqual([]);
 });
 

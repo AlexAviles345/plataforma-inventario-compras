@@ -245,7 +245,7 @@ mantener la transición compatible.
 | 3C — COMPLETADA | Detalle, historial, envío y cancelación | Ciclo de vida completo, confirmaciones y conflictos controlados |
 | 3D — COMPLETADA | Resiliencia y cierre de la App de Compras | Reintentos de proyecciones, accesibilidad, E2E integral y documentación final |
 | 4 — COMPLETADA | App de Inventario | [Criterios de Inventario](inventory-app/README.md#criterios-de-aceptación) |
-| 5 — COMPLETADA | La consola publica accesos iniciales a las apps; documentación final | Las apps operativas mantienen navegación propia y este plan documenta el límite |
+| 5 — COMPLETADA | Delimitar la consola y las apps operativas; documentación final | Cada proyecto mantiene navegación y login propios, sin enlaces de cambio de sistema en sus cabeceras |
 
 Compras se implementó primero y usa E1 para buscar productos sin asignación de
 Inventario. La consola conserva por compatibilidad su selector anterior y su
@@ -278,7 +278,9 @@ alternativa de captura manual cuando falta ese sistema.
 
 1. **Rutas públicas:** `/inventario/` y `/compras/` bajo el origen de Nginx;
    en desarrollo cada app usa `/` en su puerto propio.
-2. **Consola:** conserva sus módulos y agrega enlaces a las aplicaciones operativas.
+2. **Consola:** conserva sus módulos administrativos y no ofrece accesos para
+   saltar a las aplicaciones operativas; cada sistema se abre e inicia por
+   separado.
 3. **Login:** propio por aplicación, con familia renovable independiente y
    retorno seguro.
 4. **Orden:** se implementó Compras primero e Inventario después.
