@@ -26,7 +26,7 @@ import org.springframework.web.util.UrlPathHelper;
  * {@code /swagger-config}). Decide sobre la ruta ya decodificada, sin parámetros
  * de matriz ({@code ;x=1}) ni barras repetidas, igual que la resuelve Spring MVC,
  * para que esas variantes no esquiven el filtro. Vuelve a validar
- * el JWT aunque el Gateway ya lo haya hecho y nunca confía en headers x-user-*.
+ * el JWT directamente y nunca confía en headers x-user-* de un proxy.
  * Solo ADMIN e INVENTORY_MANAGER con un token del sistema INVENTORY pasan, y el
  * usuario debe estar activo en la proyección local (ver {@link UserAccessVerifier}).
  */

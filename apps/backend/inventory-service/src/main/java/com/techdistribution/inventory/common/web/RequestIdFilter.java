@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
- * Propaga el {@code X-Request-Id} del Gateway o genera uno nuevo si falta o no es
+ * Propaga el {@code X-Request-Id} del proxy o genera uno nuevo si falta o no es
  * un UUID. Se devuelve siempre en la respuesta y se usa como correlationId.
  */
 @Component

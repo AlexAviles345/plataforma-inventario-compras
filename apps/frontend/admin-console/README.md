@@ -6,7 +6,7 @@ proyecto independiente con su propio `package.json`, lockfile, pruebas, PWA e
 imagen Docker. `inventory-app` y `purchases-app` también están implementadas como
 aplicaciones independientes.
 
-Aplicación web empresarial unificada (SPA monolítica modular) sobre **React 19, TypeScript 5, Vite 6, Tailwind CSS v4 y `shadcn/ui`**, diseñada para operar los dominios de **Administración (`auth`)**, **Inventario (`inventory`)** y **Compras (`purchases`)** a través del API Gateway (`http://localhost:3000` en desarrollo y `/` detrás de Nginx en despliegue).
+Aplicación web empresarial unificada (SPA monolítica modular) sobre **React 19, TypeScript 5, Vite 6, Tailwind CSS v4 y `shadcn/ui`**, diseñada para consultar los dominios de **Administración (`auth`)**, **Inventario (`inventory`)** y **Compras (`purchases`)**. En desarrollo Vite usa proxies directos por servicio; en despliegue Nginx publica las rutas bajo el mismo origen HTTPS.
 
 **Estado:** Fases 1 a 6 completadas. La aplicación incluye Compras, Inventario, Administración, sesión renovable, pruebas Vitest/MSW y Playwright, imagen Docker multi-stage, Nginx Edge y validación en GitHub Actions. Auth implementa login, refresh/logout y usuarios, e Inventory sus rutas de productos y estadísticas, por lo que los tres módulos funcionan extremo a extremo.
 
@@ -19,7 +19,7 @@ npm ci
 npm run dev
 ```
 
-La aplicación queda disponible en <http://localhost:5173>. En desarrollo, Vite reenvía las solicitudes a `/api/**` hacia `API_PROXY_TARGET` o, si no se define, hacia `http://localhost:3000`.
+La aplicación queda disponible en <http://localhost:5173>. En desarrollo, Vite reenvía `/api/auth/**`, `/api/inventory/**` y `/api/purchases/**` directamente a los servicios configurados mediante `AUTH_PROXY_TARGET`, `INVENTORY_PROXY_TARGET` y `PURCHASES_PROXY_TARGET`.
 
 El login por correo y contraseña es el flujo normal. El acceso manual mediante un JWT está oculto por defecto y se reserva para diagnosticar módulos aislados sin Auth. Para habilitarlo temporalmente, define `VITE_ENABLE_DEV_TOKEN_ACCESS=true` en `.env`; nunca se muestra en builds de producción.
 
@@ -50,13 +50,13 @@ Antes de la primera ejecución E2E instala Chromium con `npx playwright install 
 
 ## Docker y Nginx Edge
 
-`apps/frontend/admin-console/Dockerfile` genera el bundle con Node 24 y lo sirve desde Nginx sin privilegios en el puerto interno `8080`. Desde la raíz, con el Gateway ya disponible en `localhost:3000`:
+`apps/frontend/admin-console/Dockerfile` genera el bundle con Node 24 y lo sirve desde Nginx sin privilegios en el puerto interno `8080`. Desde la raíz, con Auth, Inventario y Compras disponibles:
 
 ```bash
 npm run dev:edge
 ```
 
-El edge queda en <http://localhost:8088>, entrega el frontend en `/` y reenvía `/api/**`, `/health/**` y `/docs` al Gateway. `npm run dev:edge:down` detiene el perfil.
+El edge queda en <http://localhost:8088>, entrega los tres frontends en sus rutas y reenvía cada prefijo `/api/{dominio}/**` al servicio correspondiente. `npm run dev:edge:down` detiene el perfil.
 
 ## Base compartida implementada
 
@@ -71,7 +71,7 @@ El edge queda en <http://localhost:8088>, entrega el frontend en `/` y reenvía 
 
 Desde `apps/frontend/admin-console`, ejecuta `npm run build` y después `npm run preview`. Abre la URL de localhost, entra una vez con conexión y espera a que se active el service worker. El registro se habilita en el build de producción. Para usar un teléfono, sirve la app bajo HTTPS. Instala la aplicación mediante el control o el menú nativo del navegador. En Safari para iPhone usa Compartir → Añadir a pantalla de inicio.
 
-Workbox precarga en Cache Storage los JS y CSS del build, los iconos y la página pública de recuperación. Las navegaciones consultan la red primero. Si falla la conexión, «Reintentar» vuelve a solicitar la ruta original. Las solicitudes al Gateway, las mutaciones y las peticiones con Authorization pasan directamente a la red. Los datos de negocio requieren sesión vigente y conexión. La PWA no guarda tokens ni datos de negocio en IndexedDB ni solicita permisos de notificaciones o ubicación.
+Workbox precarga en Cache Storage los JS y CSS del build, los iconos y la página pública de recuperación. Las navegaciones consultan la red primero. Si falla la conexión, «Reintentar» vuelve a solicitar la ruta original. Las solicitudes a las APIs, las mutaciones y las peticiones con Authorization pasan directamente a la red. Los datos de negocio requieren sesión vigente y conexión. La PWA no guarda tokens ni datos de negocio en IndexedDB ni solicita permisos de notificaciones o ubicación.
 
 El indicador permanece visible mientras el navegador está sin conexión. Al recuperar la red muestra «Conexión restablecida. Ya puedes continuar.» durante cuatro segundos y luego desaparece. Si vuelve a perderse la conexión en ese intervalo, el aviso sin conexión permanece visible. Este indicador refleja el estado de red del navegador, no la disponibilidad de los servicios.
 

@@ -22,7 +22,7 @@ cd apps/backend/inventory-service
 
 Spring lee `.env` del directorio del servicio (`spring.config.import`); las variables
 de entorno reales tienen prioridad. `npm run setup` lo genera desde `.env.example` con
-el mismo `JWT_SECRET` que Gateway, Auth y Purchases. El arranque falla si el secreto
+el mismo `JWT_SECRET` que Auth y Purchases. El arranque falla si el secreto
 falta, es el valor de ejemplo o mide menos de 32 bytes.
 
 | Variable | Defecto | Uso |
@@ -32,7 +32,7 @@ falta, es el valor de ejemplo o mide menos de 32 bytes.
 | `DB_URL` | — | URL JDBC completa (por ejemplo, con TLS en producción); si se define, reemplaza a `DB_HOST`, `DB_PORT` y `DB_NAME` |
 | `DB_HOST`, `DB_PORT`, `DB_NAME` | 127.0.0.1, 3306, inventory_db | MySQL propio |
 | `DB_USER`, `DB_PASSWORD`, `DB_POOL_MAX` | inventory_user, inventory_password, 10 | Credenciales y pool |
-| `JWT_SECRET` | — (obligatorio) | Mismo secreto que Auth, Gateway y Purchases |
+| `JWT_SECRET` | — (obligatorio) | Mismo secreto que Auth y Purchases |
 | `JWT_ISSUER`, `JWT_AUDIENCE`, `JWT_MAX_TTL_SECONDS` | techdistribution-auth, techdistribution-api, 900 | Deben coincidir con Auth |
 | `KAFKA_BOOTSTRAP_SERVERS` | 127.0.0.1:9092 | Broker de Kafka |
 | `OUTBOX_PUBLISHER_ENABLED` | true | Con `false` los eventos esperan en `outbox_events` |
@@ -58,8 +58,8 @@ archivo `V<n>__descripcion.sql` nuevo. Hibernate no genera ni valida el esquema
 ## Endpoints
 
 Todos exigen un access token del sistema `INVENTORY` con rol `ADMIN` o
-`INVENTORY_MANAGER`. El servicio vuelve a validar el JWT aunque el Gateway ya lo
-haya hecho y no confía en los headers `x-user-*`. Además, igual que Purchases, el
+`INVENTORY_MANAGER`. El servicio valida el JWT directamente y no confía en los
+headers `x-user-*`. Además, igual que Purchases, el
 usuario debe existir en la proyección local, estar activo y tener una asignación
 INVENTORY: si aún no llegó su evento responde `409 PROJECTION_NOT_READY` con
 `Retry-After: 2`; si está inactivo o sin asignación, `403 FORBIDDEN`. Una

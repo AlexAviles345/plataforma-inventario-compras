@@ -19,7 +19,7 @@ export interface AccessTokenClaims {
   aud: string;
 }
 
-/** Tolerancia de reloj para `iat`, la misma que aplica el Gateway. */
+/** Tolerancia de reloj para `iat`, compartida por los servicios de dominio. */
 export const IAT_CLOCK_SKEW_SECONDS = 30;
 
 const UUID_PATTERN =

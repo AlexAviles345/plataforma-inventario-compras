@@ -9,7 +9,7 @@ import { AuthDomainError, ErrorCode } from '../common/errors';
 import type { Principal } from './admin.guard';
 import { TokenService } from './token.service';
 
-/** Autenticación propia de Auth, independiente de los headers del Gateway. */
+/** Autenticación propia de Auth, independiente de los headers del proxy. */
 @Injectable()
 export class AccountGuard implements CanActivate {
   constructor(

@@ -31,7 +31,7 @@ const forbidden = () =>
 
 /**
  * Protege las rutas administrativas de Auth. No confía en los headers
- * `x-user-*` del Gateway: revalida el JWT del header Authorization y exige
+ * `x-user-*` de un proxy: valida el JWT del header Authorization y exige
  * `role: ADMIN` (de cualquiera de los dos sistemas). Como Auth es dueño de los
  * usuarios, además comprueba que el usuario siga activo y conserve el rol ADMIN
  * en ese sistema, así una desactivación surte efecto de inmediato aquí.

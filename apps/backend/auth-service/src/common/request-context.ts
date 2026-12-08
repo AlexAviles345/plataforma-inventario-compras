@@ -14,7 +14,7 @@ interface RequestContext {
 const storage = new AsyncLocalStorage<RequestContext>();
 
 /**
- * Conserva el X-Request-Id recibido (normalmente generado por el Gateway) si es
+ * Conserva el X-Request-Id recibido (normalmente generado por Nginx o el cliente) si es
  * un UUID canónico; en cualquier otro caso genera uno nuevo para no propagar
  * valores arbitrarios a logs, auditoría u outbox.
  */

@@ -57,7 +57,7 @@ presentes en el sistema); `.env.example` documenta las variables disponibles.
 - `DB_USER`: `purchases_user` por defecto.
 - `DB_PASSWORD`: contraseña de PostgreSQL (`purchases_password` en desarrollo local; obligatoria en producción).
 - `DB_CONN_MAX_AGE`: segundos de persistencia de conexión (`60` por defecto).
-- `JWT_SECRET`: secreto HS256 compartido con Auth, Gateway e Inventory (mínimo 32 bytes); obligatorio con las mismas excepciones que `DJANGO_SECRET_KEY`.
+- `JWT_SECRET`: secreto HS256 compartido con Auth e Inventory (mínimo 32 bytes); obligatorio con las mismas excepciones que `DJANGO_SECRET_KEY`.
 - `JWT_ISSUER`: emisor esperado (`techdistribution-auth` por defecto).
 - `JWT_AUDIENCE`: audiencia esperada (`techdistribution-api` por defecto).
 - `JWT_MAX_TTL_SECONDS`: vigencia máxima permitida del access token (`900` por defecto, hasta `3600`).

@@ -167,7 +167,7 @@ function databaseVariables(
   };
 }
 
-/** Mismas reglas que el Gateway: ambos deben compartir secreto, emisor y audiencia. */
+/** Reglas compartidas por Auth, Inventario y Compras. */
 function jwtVariables(env: Record<string, unknown>): Record<string, unknown> {
   const secret = env.JWT_SECRET;
   if (
@@ -176,7 +176,7 @@ function jwtVariables(env: Record<string, unknown>): Record<string, unknown> {
     /^(tu_|change|replace|generate)/i.test(secret)
   ) {
     throw new Error(
-      'JWT_SECRET debe ser un secreto aleatorio de al menos 32 bytes, igual al del Gateway',
+      'JWT_SECRET debe ser un secreto aleatorio de al menos 32 bytes, compartido con Inventario y Compras',
     );
   }
   const text = (key: string, fallback: string) => {

@@ -91,7 +91,7 @@ export function normalizeGatewayError(error: unknown): GatewayApiError {
   return new GatewayApiError(
     axiosError.response
       ? 'El servidor devolvió una respuesta no reconocida'
-      : 'No se pudo establecer comunicación con el API Gateway',
+      : 'No se pudo establecer comunicación con el servicio solicitado',
     {
       statusCode: axiosError.response?.status ?? 0,
       code: axiosError.response ? 'INVALID_API_RESPONSE' : 'NETWORK_ERROR',

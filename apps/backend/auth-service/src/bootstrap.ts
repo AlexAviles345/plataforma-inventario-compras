@@ -20,7 +20,7 @@ const SESSION_ROUTES = [
  * Express acepta por defecto barras finales y mayúsculas, y el adaptador de
  * Nest crea su router antes de que puedan cambiarse esas opciones. Responder
  * 404 a `/api/auth/login/` o `/api/auth/LOGIN` impide usarlas como alias que
- * eludan el limitador del Gateway, que solo cuenta la ruta exacta normalizada.
+ * eludan el limitador de Nginx, que solo cuenta la ruta exacta normalizada.
  */
 export function rejectNonCanonicalRoutes(
   request: Request,

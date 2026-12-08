@@ -4,7 +4,7 @@ import java.nio.charset.StandardCharsets;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * Configuración compartida con Auth y el Gateway. El arranque falla si el secreto
+ * Configuración compartida con Auth y Compras. El arranque falla si el secreto
  * falta, es el valor de ejemplo o tiene menos de 32 bytes.
  */
 @ConfigurationProperties(prefix = "inventory.jwt")

@@ -28,7 +28,7 @@ const invalidToken = () =>
 /**
  * Emite y valida access tokens HS256. El algoritmo, el emisor y la audiencia
  * nunca se toman del token: se fijan aquí desde la configuración compartida
- * con el Gateway.
+ * con los servicios de dominio.
  */
 @Injectable()
 export class TokenService {
