@@ -1,9 +1,8 @@
 # Plan: tres proyectos frontend independientes
 
 Estado: **MVP de los tres proyectos implementado**. Consola, Inventario y Compras
-tienen dependencias, lockfile, build, PWA e imagen propios. La sesión compartida
-se comprueba bajo un mismo origen. Los endpoints E1 a E7 están implementados y
-las mejoras opcionales ya se usan en las interfaces.
+tienen dependencias, lockfile, build, PWA e imagen propios. Los endpoints E1 a E7
+están implementados y las mejoras opcionales ya se usan en las interfaces.
 
 La SPA modular existente ya vive en `apps/frontend/admin-console` como proyecto
 independiente y todavía reúne Panel, Administración, Inventario y Compras. Este
@@ -95,32 +94,21 @@ dependencia npm compartida.
 
 ## Decisiones de arquitectura
 
-### 1. Un solo origen, una subruta por app
+### 1. Orígenes locales y subrutas de producción
 
-La cookie `td_refresh` es del host (sin atributo de dominio), usa
-`path=/api/auth` y `SameSite=Strict`, así que la comparten todas las apps
-servidas desde el mismo host. La renovación se serializa con Web Locks, pero los
-locks son por origen y el origen incluye el puerto. Dos apps en `localhost:5173`
-y `localhost:5174` comparten la cookie sin compartir el lock: dos refresh
-simultáneos llegarían a Auth con el mismo token, Auth lo trataría como
-reutilización y revocaría la sesión en todas las apps.
-
-Por eso las tres apps se sirven bajo un solo origen, también en desarrollo:
-
+- **Desarrollo.** Cada Vite responde desde la raíz de su propio origen: consola
+  en `http://localhost:5173/`, Inventario en `http://localhost:5174/` y Compras
+  en `http://localhost:5175/`. Sus logins son `/login`; ninguna aplicación hace
+  proxy de las rutas de interfaz de otra.
 - **Edge y producción.** Nginx enruta `/inventario/` y `/compras/` a sus
-  contenedores, y `/` a la consola.
-- **Desarrollo.** El navegador abre solo `http://localhost:5173`. El proyecto
-  `admin-console` hace proxy de `/inventario` hacia `5174` y de `/compras` hacia
-  `5175`, con WebSocket para HMR. Cada proyecto conserva su propio Vite y usa
-  `base: '/inventario/'` o `base: '/compras/'` y
-  `server.hmr.clientPort: 5173`.
+  contenedores, y `/` a la consola. Los builds de producción conservan esas bases
+  para assets, React Router, manifest y service worker.
+- **API común.** Cada servidor Vite reenvía solamente `/api` al Gateway. En
+  producción Nginx realiza el mismo enrutamiento desde el origen público.
 
-Descartados:
-
-- **Subdominios.** Cada app tendría su propio login y su propia sesión, y
-  requeriría CORS con credenciales.
-- **Puertos distintos abiertos en el navegador.** Reproduce el riesgo de
-  revocación descrito arriba.
+La base de Vite depende del modo: `/` durante `vite dev`, `/inventario/` o
+`/compras/` durante `vite build`. Nginx decide la URL pública; no convierte las
+dos aplicaciones en una sola SPA.
 
 ### 2. Sesión compartida
 
@@ -232,7 +220,7 @@ Cambios que esto exige en las herramientas:
 | [Nginx edge](../../infrastructure/nginx/default.conf.template) | Upstreams `FRONTEND_INVENTORY_UPSTREAM` y `FRONTEND_PURCHASES_UPSTREAM`; `location /inventario/` y `location /compras/` antes de `location /` |
 | Nginx de cada contenedor | Configuración propia en cada proyecto; `admin-console` conserva la [configuración actual](../../apps/frontend/admin-console/nginx.frontend.conf), e Inventario/Compras usan su subruta y `sw.js` sin caché |
 | [environments/development/compose.edge.yml](../../environments/development/compose.edge.yml) | Servicios `frontend-inventory` y `frontend-purchases` en el perfil `frontend` |
-| Vite | Puertos fijos `5174` y `5175` con `strictPort`; proxy desde `5173` |
+| Vite | Puertos fijos `5173`, `5174` y `5175` con `strictPort`; cada app responde desde `/` en desarrollo |
 | CI ([GitHub Actions y futuro Jenkins](../infrastructure/jenkins-github.md)) | Job, instalación, formato, lint, tipos, Vitest, Playwright e imagen independientes por proyecto |
 | `CORS_ORIGINS` del Gateway | Sin cambio: todo es mismo origen |
 
@@ -252,7 +240,7 @@ mantener la transición compatible.
 | 0 — COMPLETADA | Mover la SPA actual a `admin-console` y ajustar supervisor, CI, Compose y enlaces | La consola conserva comportamiento y pasa sus suites usando únicamente su `package.json` y lockfile |
 | 1A — COMPLETADA | Endpoint de catálogo para Compras ([E1](new-endpoints.md#e1-get-apipurchasesproducts)) | `GET /api/purchases/products` publicado en OpenAPI, documentado y cubierto por pruebas |
 | 1B — COMPLETADA | Historial de existencias de Inventory ([E3](new-endpoints.md#e3-get-apiinventoryproductsidstock-adjustments)) | Pruebas de servicio y contrato documentado |
-| 2A — COMPLETADA PARA COMPRAS | Base independiente de Compras, mismo origen, Nginx, proxy de Vite y exclusión en el worker de la consola | `purchases-app` instala y compila aislada, se publica bajo `/compras/` y prueba manifest, scope y recuperación offline |
+| 2A — COMPLETADA PARA COMPRAS | Base independiente de Compras, Nginx, Vite propio y exclusión en el worker de la consola | `purchases-app` instala y compila aislada, se desarrolla desde `/`, se publica bajo `/compras/` y prueba manifest, scope y recuperación offline |
 | 2B — COMPLETADA PARA COMPRAS | Login, sesión en memoria, refresh con Web Lock, guards y coordinación de logout con `BroadcastChannel` | Pruebas de contrato en consola y Compras; E2E con dos ventanas, refresh serializado y logout propagado |
 | 2C — COMPLETADA | Base independiente equivalente para Inventario | `inventory-app` instala, compila y se publica aisladamente bajo `/inventario/` |
 | 3A — COMPLETADA | Layout operativo, resumen de estadísticas y listado paginado/filtrado de órdenes | Consultas reales con TanStack Query/Table; filtro de solicitante exclusivo de ADMIN y pruebas unitarias/E2E |
@@ -291,7 +279,8 @@ alternativa de captura manual cuando falta ese sistema.
 
 ## Decisiones materializadas y mejoras posteriores
 
-1. **Rutas públicas:** `/inventario/` y `/compras/`, bajo el mismo origen.
+1. **Rutas públicas:** `/inventario/` y `/compras/` bajo el origen de Nginx;
+   en desarrollo cada app usa `/` en su puerto propio.
 2. **Consola:** conserva sus módulos y agrega enlaces a las aplicaciones operativas.
 3. **Login:** propio por aplicación, con la sesión compartida y retorno seguro.
 4. **Orden:** se implementó Compras primero e Inventario después.

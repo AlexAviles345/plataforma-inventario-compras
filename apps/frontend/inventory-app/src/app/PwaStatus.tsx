@@ -35,7 +35,9 @@ export function PwaStatus() {
   useEffect(() => {
     if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
     void navigator.serviceWorker
-      .register('/inventario/sw.js', { scope: '/inventario/' })
+      .register(`${import.meta.env.BASE_URL}sw.js`, {
+        scope: import.meta.env.BASE_URL,
+      })
       .catch(console.error);
   }, []);
 

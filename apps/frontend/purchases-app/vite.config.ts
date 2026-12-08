@@ -9,9 +9,10 @@ const fromSource = (relativePath: string) =>
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
+  const development = mode === 'development';
 
   return {
-    base: '/compras/',
+    base: development ? '/' : '/compras/',
     plugins: [react(), tailwindcss()],
     resolve: {
       alias: {
@@ -22,9 +23,6 @@ export default defineConfig(({ mode }) => {
       host: '127.0.0.1',
       port: 5175,
       strictPort: true,
-      hmr: {
-        clientPort: 5173,
-      },
       proxy: {
         '/api/auth': {
           target: env.AUTH_PROXY_TARGET || 'http://127.0.0.1:3001',

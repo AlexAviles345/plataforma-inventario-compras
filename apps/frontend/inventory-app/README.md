@@ -1,10 +1,12 @@
 # TechDistribution Inventario
 
-Aplicación independiente de almacén, bajo `/inventario/`. Requiere Node 24 y npm 11.
+Aplicación independiente de almacén. En producción Nginx la publica bajo
+`/inventario/`; en desarrollo Vite la sirve desde la raíz de su propio origen.
+Requiere Node 24 y npm 11.
 
 Desarrollo: `npm ci`, `npm run dev`. Desde la raíz, `npm run dev` inicia también
-los servicios. Abrir siempre `http://localhost:5173/inventario/` para compartir el
-origen, las cookies y el Web Lock con las otras aplicaciones. Vite escucha en 5174.
+los servicios. Abrir `http://localhost:5174/`; el login local responde en
+`http://localhost:5174/login`. Vite no depende de la consola ni de su puerto.
 
 La sesión usa JWT de INVENTORY en memoria, cookie HttpOnly de Auth, CSRF,
 Web Lock `techdistribution-auth-refresh` y BroadcastChannel
@@ -31,7 +33,8 @@ Los colores semánticos se declaran en `src/app/globals.css` dentro del proyecto
 - Mi cuenta: nombre, asignaciones y cambio de la contraseña central con cierre de las sesiones.
 - Errores de SKU y versión accionables; sin escrituras ni tokens persistidos offline.
 
-La PWA usa manifest y worker bajo `/inventario/`, con caché `td-inventory`.
+La PWA usa manifest y worker bajo `/inventario/` en producción y bajo `/` en
+desarrollo, con caché `td-inventory`.
 Para instalarla, abrir la app y usar la opción de instalación del navegador. Sin
 conexión se muestra recuperación offline; los ajustes requieren conexión.
 

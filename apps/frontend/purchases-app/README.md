@@ -1,8 +1,9 @@
 # TechDistribution Purchases App
 
 Frontend independiente para agentes y administradores del sistema de Compras.
-Se publica bajo `/compras/`, usa el puerto `5175` en desarrollo y mantiene sus
-propias dependencias, pruebas, PWA e imagen Docker.
+Nginx lo publica bajo `/compras/` en producción; Vite lo sirve desde `/` en el
+puerto `5175` durante el desarrollo. Mantiene sus propias dependencias, pruebas,
+PWA e imagen Docker.
 
 ## Identidad visual
 
@@ -46,9 +47,8 @@ npm install
 npm run dev
 ```
 
-Cuando se ejecuta junto con `admin-console`, se abre desde
-`http://localhost:5173/compras/`; la consola reenvía esa subruta al servidor de
-Vite de este proyecto para conservar un solo origen.
+En desarrollo se abre directamente en `http://localhost:5175/`; su login responde
+en `http://localhost:5175/login`. La consola no reenvía sus rutas.
 
 Validación local:
 
