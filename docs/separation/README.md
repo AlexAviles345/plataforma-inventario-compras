@@ -624,8 +624,9 @@ laboratorio requiera. No abrir rangos completos ni puertos 3001/8000/8081/517x.
 
 Preparación externa a los repositorios, a cargo del responsable de EC2:
 
-1. Agente Linux etiquetado **`techdistribution-deploy`**, con Git, Node 24 y
-   Docker Compose v2, apuntando al daemon de la EC2 de destino. Jenkins debe
+1. Nodo Linux predeterminado de Jenkins (`Built-In Node`), con Git, Node 24 y
+   Docker Compose v2, ejecutándose en la EC2 de destino. Los Jenkinsfiles usan
+   `agent any`, por lo que no requieren una etiqueta personalizada. Jenkins debe
    tener permiso para ejecutar Docker. Configurar **un ejecutor** si los recursos
    son limitados, para evitar builds simultáneos entre los seis jobs.
    No se instala Jenkins dentro de cada app.

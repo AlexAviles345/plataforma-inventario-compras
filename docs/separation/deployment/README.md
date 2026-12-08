@@ -323,8 +323,9 @@ al grupo y reiniciar el servicio.
 3. Instalar los plugins sugeridos.
 4. Crear un administrador distinto del usuario de las aplicaciones.
 5. Instalar o confirmar los plugins Pipeline, Git, GitHub y Credentials Binding.
-6. En **Administrar Jenkins → Nodes/Clouds**, asignar al nodo que desplegará la
-   etiqueta `techdistribution-deploy`.
+6. En **Administrar Jenkins → Nodes/Clouds**, comprobar que `Built-In Node` esté
+   conectado. No necesita una etiqueta personalizada: los Jenkinsfiles usan
+   `agent any` y Jenkins seleccionará el nodo disponible.
 7. Configurar un solo ejecutor si la instancia tiene recursos limitados.
 8. En **System → Jenkins Location**, registrar la URL estable terminada en `/`.
 
@@ -493,7 +494,7 @@ En cada job:
 3. Seleccionar la credencial GitHub.
 4. Configurar la rama y Script Path de la tabla.
 5. Activar **GitHub hook trigger for GITScm polling**.
-6. Confirmar que el job usa el nodo `techdistribution-deploy`.
+6. Confirmar que `Built-In Node` esté conectado y tenga un ejecutor disponible.
 7. No activar construcción de PR o forks con credenciales de despliegue.
 8. No agregar `cleanWs()`; Compose monta archivos desde el workspace persistente.
 

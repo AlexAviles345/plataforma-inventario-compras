@@ -1,6 +1,6 @@
 // Job dedicado: configurar en Jenkins la rama test y este Script Path.
 pipeline {
-    agent { label 'techdistribution-deploy' }
+    agent any
     options { disableConcurrentBuilds(); timestamps() }
     environment {
         TARGET_ENV = 'test'
