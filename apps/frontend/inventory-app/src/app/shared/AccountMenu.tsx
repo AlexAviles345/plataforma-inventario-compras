@@ -1,11 +1,21 @@
-import { ApiError as AccountApiError } from '@/app/api/error';
 import { useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronDown, CircleUserRound } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  ChevronDown,
+  CircleUserRound,
+  KeyRound,
+  Mail,
+  ShieldCheck,
+  X,
+} from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+
+import { ApiError as AccountApiError } from '@/app/api/error';
 import { apiRequest } from '@/app/api/client';
-import { useSessionStore } from '@/app/session/store';
 import { publishLogout } from '@/app/session/service';
+import { useSessionStore } from '@/app/session/store';
 import { AccessibleDialog } from '@/app/shared/AccessibleDialog';
 
 interface Profile {
@@ -14,9 +24,20 @@ interface Profile {
   displayName: string;
   assignments: { system: string; role: string }[];
 }
+
+type AccountView = 'profile' | 'security';
+
+const roleLabel = (role: string) =>
+  role === 'ADMIN'
+    ? 'Administrador'
+    : role === 'INVENTORY_MANAGER'
+      ? 'Gestor de inventario'
+      : 'Agente de compras';
+
 export function AccountMenu() {
   const session = useSessionStore((state) => state.sessions.INVENTORY);
   const [open, setOpen] = useState(false);
+  const [view, setView] = useState<AccountView>('profile');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const [currentPassword, setCurrentPassword] = useState('');
@@ -32,13 +53,25 @@ export function AccountMenu() {
     retry: false,
     staleTime: 60000,
   });
-  function close() {
-    setOpen(false);
+
+  function resetForm() {
     setError('');
     setCurrentPassword('');
     setNewPassword('');
     setConfirmation('');
   }
+
+  function close() {
+    setOpen(false);
+    setView('profile');
+    resetForm();
+  }
+
+  function showSecurity() {
+    resetForm();
+    setView('security');
+  }
+
   async function submit(event: FormEvent) {
     event.preventDefault();
     setError('');
@@ -70,12 +103,22 @@ export function AccountMenu() {
       setPending(false);
     }
   }
+
+  const displayName = profile.data?.displayName ?? 'Cuenta de inventario';
+  const email = profile.data?.email ?? session?.claims.email ?? '';
+  const accountRole = session
+    ? roleLabel(session.claims.role)
+    : 'Cuenta de inventario';
+
   return (
     <>
       <button
         type="button"
         className="account-trigger"
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          setView('profile');
+          setOpen(true);
+        }}
         aria-label="Mi cuenta"
       >
         <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand">
@@ -83,7 +126,7 @@ export function AccountMenu() {
         </span>
         <span className="hidden min-w-0 text-left md:block">
           <span className="block max-w-36 truncate text-xs font-semibold text-ink">
-            {profile.data?.displayName ?? session?.claims.email}
+            {accountRole}
           </span>
           <span className="block text-[10px] text-muted">Mi cuenta</span>
         </span>
@@ -97,111 +140,222 @@ export function AccountMenu() {
         labelledBy="account-title"
         onClose={close}
         closeDisabled={pending}
-        className="w-full max-w-lg rounded-xl border border-line bg-surface p-6 text-ink shadow-xl"
+        className="w-full max-w-xl overflow-hidden rounded-2xl border border-line bg-surface text-ink shadow-2xl"
       >
-        <h2 id="account-title" className="text-xl font-semibold">
-          Mi cuenta
-        </h2>
-        {profile.isPending && <p role="status">Cargando perfil…</p>}
-        {profile.error && (
-          <p role="alert">
-            No fue posible cargar el perfil.{' '}
-            <button type="button" onClick={() => void profile.refetch()}>
-              Reintentar
-            </button>
-          </p>
-        )}
-        {profile.data && (
-          <div className="my-4 text-sm">
-            <p>{profile.data.displayName}</p>
-            <p>{profile.data.email}</p>
-            <ul>
-              {profile.data.assignments.map((a) => (
-                <li key={a.system}>
-                  {a.system === 'INVENTORY' ? 'Inventario' : 'Compras'} ·{' '}
-                  {a.role === 'ADMIN'
-                    ? 'Administrador'
-                    : a.role === 'INVENTORY_MANAGER'
-                      ? 'Gestor de inventario'
-                      : 'Agente de compras'}
-                </li>
-              ))}
-            </ul>
+        {view === 'profile' ? (
+          <div>
+            <div className="relative border-b border-line bg-brand-soft p-6 pr-14">
+              <button
+                type="button"
+                className="absolute top-4 right-4 grid size-9 place-items-center rounded-lg text-muted hover:bg-surface hover:text-ink"
+                onClick={close}
+                aria-label="Cerrar mi cuenta"
+              >
+                <X className="size-5" aria-hidden="true" />
+              </button>
+              <div className="flex items-center gap-4">
+                <span className="grid size-16 shrink-0 place-items-center rounded-2xl bg-brand text-on-brand shadow-lg shadow-brand/20">
+                  <CircleUserRound className="size-8" aria-hidden="true" />
+                </span>
+                <div className="min-w-0">
+                  <p className="mb-1 text-xs font-bold tracking-[0.18em] text-brand uppercase">
+                    Perfil de almacén
+                  </p>
+                  <h2
+                    id="account-title"
+                    className="truncate text-2xl font-bold"
+                  >
+                    Mi cuenta
+                  </h2>
+                  <p className="mt-1 truncate text-sm font-semibold">
+                    {displayName}
+                  </p>
+                  <p className="mt-1 flex items-center gap-2 text-sm text-muted">
+                    <Mail className="size-4 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{email}</span>
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="grid gap-6 p-6">
+              {profile.isPending && (
+                <p role="status" className="text-sm text-muted">
+                  Cargando perfil…
+                </p>
+              )}
+              {profile.error && (
+                <div
+                  role="alert"
+                  className="rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-900"
+                >
+                  <p>No fue posible cargar el perfil.</p>
+                  <button
+                    type="button"
+                    className="mt-2 font-semibold underline"
+                    onClick={() => void profile.refetch()}
+                  >
+                    Reintentar
+                  </button>
+                </div>
+              )}
+              {session && (
+                <section aria-labelledby="inventory-account-access">
+                  <div className="mb-3 flex items-center gap-2">
+                    <ShieldCheck
+                      className="size-5 text-brand"
+                      aria-hidden="true"
+                    />
+                    <h3 id="inventory-account-access" className="font-semibold">
+                      Tu acceso en Inventario
+                    </h3>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <span className="rounded-full border border-line bg-canvas px-3 py-1.5 text-xs font-semibold">
+                      {accountRole}
+                    </span>
+                  </div>
+                </section>
+              )}
+
+              <button
+                type="button"
+                className="group flex w-full items-center gap-4 rounded-2xl border border-line bg-canvas p-4 text-left transition hover:border-brand/40 hover:bg-brand-soft"
+                onClick={showSecurity}
+              >
+                <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand">
+                  <KeyRound className="size-5" aria-hidden="true" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-semibold">Seguridad</span>
+                  <span className="block text-sm text-muted">
+                    Cambia la contraseña de tu cuenta central
+                  </span>
+                </span>
+                <ArrowRight
+                  className="size-5 text-muted transition-transform group-hover:translate-x-1"
+                  aria-hidden="true"
+                />
+              </button>
+            </div>
           </div>
+        ) : (
+          <form onSubmit={(event) => void submit(event)}>
+            <div className="relative border-b border-line bg-brand-soft p-6 pr-14">
+              <button
+                type="button"
+                className="absolute top-4 right-4 grid size-9 place-items-center rounded-lg text-muted hover:bg-surface hover:text-ink"
+                onClick={close}
+                disabled={pending}
+                aria-label="Cerrar cambio de contraseña"
+              >
+                <X className="size-5" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                className="mb-5 inline-flex items-center gap-2 text-sm font-semibold text-brand hover:underline"
+                onClick={() => {
+                  resetForm();
+                  setView('profile');
+                }}
+                disabled={pending}
+              >
+                <ArrowLeft className="size-4" aria-hidden="true" />
+                Volver a mi perfil
+              </button>
+              <div className="flex items-center gap-3">
+                <span className="grid size-12 place-items-center rounded-xl bg-brand text-on-brand">
+                  <KeyRound className="size-6" aria-hidden="true" />
+                </span>
+                <div>
+                  <h2 id="account-title" className="text-2xl font-bold">
+                    Cambiar contraseña
+                  </h2>
+                  <p className="mt-1 text-sm text-muted">
+                    Protege el acceso a todas tus aplicaciones.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="grid gap-4 p-6">
+              <div className="rounded-xl border border-line bg-canvas p-3 text-sm text-muted">
+                Al guardar, se cerrarán todas tus sesiones y deberás iniciar
+                sesión nuevamente.
+              </div>
+              <label className="grid gap-2 text-sm font-semibold">
+                Contraseña actual
+                <input
+                  data-autofocus
+                  className="rounded-xl border border-line bg-canvas px-3 py-2.5 font-normal outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
+                  type="password"
+                  autoComplete="current-password"
+                  required
+                  maxLength={128}
+                  value={currentPassword}
+                  onChange={(event) => setCurrentPassword(event.target.value)}
+                  disabled={pending}
+                />
+              </label>
+              <label className="grid gap-2 text-sm font-semibold">
+                Nueva contraseña
+                <input
+                  className="rounded-xl border border-line bg-canvas px-3 py-2.5 font-normal outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
+                  type="password"
+                  autoComplete="new-password"
+                  required
+                  minLength={8}
+                  maxLength={128}
+                  value={newPassword}
+                  onChange={(event) => setNewPassword(event.target.value)}
+                  disabled={pending}
+                />
+              </label>
+              <label className="grid gap-2 text-sm font-semibold">
+                Confirmar nueva contraseña
+                <input
+                  className="rounded-xl border border-line bg-canvas px-3 py-2.5 font-normal outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
+                  type="password"
+                  autoComplete="new-password"
+                  required
+                  minLength={8}
+                  maxLength={128}
+                  value={confirmation}
+                  onChange={(event) => setConfirmation(event.target.value)}
+                  disabled={pending}
+                />
+              </label>
+              {error && (
+                <p
+                  role="alert"
+                  className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800"
+                >
+                  {error}
+                </p>
+              )}
+              <div className="mt-2 flex justify-end gap-3">
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() => {
+                    resetForm();
+                    setView('profile');
+                  }}
+                  className="rounded-xl border border-line px-4 py-2.5 font-semibold hover:bg-canvas"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={pending}
+                  className="rounded-xl bg-brand px-4 py-2.5 font-semibold text-on-brand hover:brightness-95 disabled:opacity-60"
+                >
+                  {pending ? 'Guardando…' : 'Guardar contraseña'}
+                </button>
+              </div>
+            </div>
+          </form>
         )}
-        <form
-          onSubmit={(event) => void submit(event)}
-          className="mt-5 grid gap-4"
-        >
-          <h3 className="font-semibold">Cambiar contraseña</h3>
-          <p className="text-sm text-muted">
-            La contraseña es la misma para todos tus sistemas. Al cambiarla se
-            cerrarán tus sesiones y tendrás que iniciar sesión de nuevo.
-          </p>
-          <label className="grid gap-2 text-sm">
-            Contraseña actual
-            <input
-              className="rounded-lg border border-line bg-canvas px-3 py-2"
-              type="password"
-              autoComplete="current-password"
-              required
-              maxLength={128}
-              value={currentPassword}
-              onChange={(e) => setCurrentPassword(e.target.value)}
-              disabled={pending}
-            />
-          </label>
-          <label className="grid gap-2 text-sm">
-            Nueva contraseña
-            <input
-              className="rounded-lg border border-line bg-canvas px-3 py-2"
-              type="password"
-              autoComplete="new-password"
-              required
-              minLength={8}
-              maxLength={128}
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              disabled={pending}
-            />
-          </label>
-          <label className="grid gap-2 text-sm">
-            Confirmar nueva contraseña
-            <input
-              className="rounded-lg border border-line bg-canvas px-3 py-2"
-              type="password"
-              autoComplete="new-password"
-              required
-              minLength={8}
-              maxLength={128}
-              value={confirmation}
-              onChange={(e) => setConfirmation(e.target.value)}
-              disabled={pending}
-            />
-          </label>
-          {error && (
-            <p role="alert" className="text-sm text-red-800">
-              {error}
-            </p>
-          )}
-          <div className="flex justify-end gap-3">
-            <button
-              type="button"
-              disabled={pending}
-              onClick={close}
-              className="rounded-lg border border-line px-4 py-2"
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              disabled={pending}
-              className="rounded-lg bg-brand px-4 py-2 text-on-brand"
-            >
-              {pending ? 'Guardando…' : 'Cambiar contraseña'}
-            </button>
-          </div>
-        </form>
       </AccessibleDialog>
     </>
   );

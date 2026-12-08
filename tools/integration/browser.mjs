@@ -140,9 +140,7 @@ export async function verifyBrowser({
     const purchases = await context.newPage();
     await purchases.goto(base + "/compras/login");
     await purchases.getByLabel("Correo electrónico").fill(email);
-    await purchases
-      .getByLabel("Contraseña", { exact: true })
-      .fill(password);
+    await purchases.getByLabel("Contraseña", { exact: true }).fill(password);
     await purchases.locator('form button[type="submit"]').click();
     await purchases.goto(base + "/compras/ordenes/nueva");
     await expect(
@@ -222,6 +220,7 @@ export async function verifyBrowser({
     await expect(
       purchases.getByRole("heading", { name: "Mi cuenta", exact: true }),
     ).toBeVisible();
+    await purchases.getByRole("button", { name: /Seguridad/ }).click();
     await expect(
       purchases.getByLabel("Contraseña actual", { exact: true }),
     ).toBeVisible();
@@ -287,13 +286,12 @@ export async function verifyPasswordInBrowser({
     const purchases = await context.newPage();
     await purchases.goto(base + "/compras/login");
     await purchases.getByLabel("Correo electrónico").fill(email);
-    await purchases
-      .getByLabel("Contraseña", { exact: true })
-      .fill(password);
+    await purchases.getByLabel("Contraseña", { exact: true }).fill(password);
     await purchases.locator('form button[type="submit"]').click();
     await purchases
       .getByRole("button", { name: "Mi cuenta", exact: true })
       .click();
+    await purchases.getByRole("button", { name: /Seguridad/ }).click();
     await purchases
       .getByLabel("Contraseña actual", { exact: true })
       .fill(password);
@@ -304,7 +302,7 @@ export async function verifyPasswordInBrowser({
       .getByLabel("Confirmar nueva contraseña", { exact: true })
       .fill("Integration-Nueva-2026");
     await purchases
-      .getByRole("button", { name: "Cambiar contraseña", exact: true })
+      .getByRole("button", { name: "Guardar contraseña", exact: true })
       .click();
     await expect(purchases).toHaveURL(/\/compras\/login/);
     await inventory.reload();

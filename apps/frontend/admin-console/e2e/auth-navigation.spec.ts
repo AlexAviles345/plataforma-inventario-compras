@@ -184,6 +184,21 @@ test('un administrador inicia sesión una vez y ve todas sus secciones autorizad
   await expect(
     page.getByRole('link', { name: 'Usuarios', exact: true }),
   ).toBeVisible();
+  const accountTrigger = page.getByRole('button', { name: 'Mi cuenta' });
+  await expect(accountTrigger).toContainText('Administrador');
+  await accountTrigger.click();
+  const accountDialog = page.getByRole('dialog');
+  await expect(
+    accountDialog.getByRole('heading', { name: 'Mi cuenta' }),
+  ).toBeVisible();
+  await expect(accountDialog.getByLabel('Contraseña actual')).toHaveCount(0);
+  await accountDialog.getByRole('button', { name: /Seguridad/ }).click();
+  await expect(accountDialog.getByLabel('Contraseña actual')).toBeVisible();
+  await accountDialog
+    .getByRole('button', { name: 'Volver a mi perfil' })
+    .click();
+  await page.keyboard.press('Escape');
+  await expect(accountDialog).toHaveCount(0);
   await expect(page.locator('header a[href="/inventario/"]')).toHaveCount(0);
   await expect(page.locator('header a[href="/compras/"]')).toHaveCount(0);
   expect(unexpected).toEqual([]);
