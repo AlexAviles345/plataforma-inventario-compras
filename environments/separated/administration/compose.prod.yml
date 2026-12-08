@@ -43,10 +43,12 @@ services:
       # platform-web permite publicar puertos; td-ingress es interna.
       - platform-web
       - ingress
+    # El entrypoint de la imagen solo procesa templates/ si el comando empieza por
+    # nginx; por eso el ciclo de recarga lo vuelve a invocar con nginx.
     command:
       - /bin/sh
       - -c
-      - (while sleep 6h; do nginx -s reload; done) & exec nginx -g 'daemon off;'
+      - (while sleep 6h; do nginx -s reload; done) & exec /docker-entrypoint.sh nginx -g 'daemon off;'
   certbot:
     image: certbot/certbot:latest
     volumes:
