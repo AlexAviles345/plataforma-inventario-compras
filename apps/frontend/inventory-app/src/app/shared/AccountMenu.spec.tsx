@@ -10,7 +10,7 @@ import { useSessionStore } from '@/app/session/store';
 import { AccountMenu } from './AccountMenu';
 
 describe('Cuenta central desde la aplicación operativa', () => {
-  it('valida confirmación y al guardar cierra la sesión local y avisa a las demás apps', async () => {
+  it('separa perfil y seguridad, valida confirmación y cierra la sesión local', async () => {
     const broadcast = vi.fn();
     const originalChannel = globalThis.BroadcastChannel;
     class Channel {
@@ -56,7 +56,17 @@ describe('Cuenta central desde la aplicación operativa', () => {
         </QueryClientProvider>,
       );
       const user = userEvent.setup();
-      await user.click(screen.getByRole('button', { name: 'Mi cuenta' }));
+      const accountTrigger = screen.getByRole('button', { name: 'Mi cuenta' });
+      expect(accountTrigger).toHaveTextContent('Gestor de inventario');
+      await user.click(accountTrigger);
+      expect(
+        screen.getByRole('heading', { name: 'Tu acceso en Inventario' }),
+      ).toBeVisible();
+      expect(screen.queryByText(/Compras/)).not.toBeInTheDocument();
+      expect(
+        screen.queryByLabelText('Contraseña actual'),
+      ).not.toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: /Seguridad/ }));
       await user.type(
         screen.getByLabelText('Contraseña actual'),
         'Anterior-2026',
@@ -70,7 +80,7 @@ describe('Cuenta central desde la aplicación operativa', () => {
         'Otra-Segura-2026',
       );
       await user.click(
-        screen.getByRole('button', { name: 'Cambiar contraseña' }),
+        screen.getByRole('button', { name: 'Guardar contraseña' }),
       );
       expect(await screen.findByRole('alert')).toHaveTextContent(
         'no coinciden',
@@ -82,7 +92,7 @@ describe('Cuenta central desde la aplicación operativa', () => {
         'Nueva-Segura-2026',
       );
       await user.click(
-        screen.getByRole('button', { name: 'Cambiar contraseña' }),
+        screen.getByRole('button', { name: 'Guardar contraseña' }),
       );
       await waitFor(() =>
         expect(

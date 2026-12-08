@@ -132,6 +132,35 @@ test('gestor registra, edita, ajusta, consulta historial y desactiva con version
   await expect(
     page.getByRole('heading', { name: 'Resumen de Inventario' }),
   ).toBeVisible();
+  const accountTrigger = page.getByRole('button', { name: 'Mi cuenta' });
+  await expect(accountTrigger).toContainText('Gestor de inventario');
+  await accountTrigger.click();
+  const accountDialog = page.getByRole('dialog');
+  await expect(
+    accountDialog.getByRole('heading', { name: 'Mi cuenta' }),
+  ).toBeVisible();
+  await expect(
+    accountDialog.getByRole('heading', { name: 'Tu acceso en Inventario' }),
+  ).toBeVisible();
+  await expect(accountDialog.getByText('Gestor de inventario')).toBeVisible();
+  await expect(accountDialog.getByText(/Compras/)).toHaveCount(0);
+  await expect(accountDialog.getByLabel('Contraseña actual')).toHaveCount(0);
+  expect(
+    await accountDialog.evaluate(
+      (dialog) => dialog.parentElement?.parentElement === document.body,
+    ),
+  ).toBe(true);
+  expect(
+    await accountDialog.evaluate(
+      (dialog) => getComputedStyle(dialog.parentElement!).zIndex,
+    ),
+  ).toBe('100');
+  await accountDialog.getByRole('button', { name: /Seguridad/ }).click();
+  await expect(accountDialog.getByLabel('Contraseña actual')).toBeVisible();
+  await accountDialog
+    .getByRole('button', { name: 'Volver a mi perfil' })
+    .click();
+  await accountDialog.getByRole('button', { name: 'Cerrar mi cuenta' }).click();
   await page.getByRole('link', { name: 'Alta de producto' }).click();
   await page.getByLabel('SKU', { exact: true }).fill('LAP-1');
   await page.getByLabel('Nombre', { exact: true }).fill('Laptop');

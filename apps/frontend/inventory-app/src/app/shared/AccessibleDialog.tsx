@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 
 const FOCUSABLE_SELECTOR = [
   'button:not([disabled])',
@@ -95,9 +96,9 @@ export function AccessibleDialog({
   }, [closeDisabled, open]);
 
   if (!open) return null;
-  return (
+  return createPortal(
     <div
-      className={`fixed inset-0 z-50 bg-ink/40 ${PLACEMENT_CLASSES[placement]}`}
+      className={`fixed inset-0 z-[100] bg-ink/55 backdrop-blur-[2px] ${PLACEMENT_CLASSES[placement]}`}
       onMouseDown={(event) => {
         if (
           closeOnBackdrop &&
@@ -119,6 +120,7 @@ export function AccessibleDialog({
       >
         {children}
       </section>
-    </div>
+    </div>,
+    document.body,
   );
 }
