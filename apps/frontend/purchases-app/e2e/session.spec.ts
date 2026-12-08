@@ -34,14 +34,14 @@ function sessionEnvelope(
 }
 
 async function mockRefresh(page: Page) {
-  await page.route('**/api/auth/refresh', async (route) => {
+  await page.route('**/api-1/refresh', async (route) => {
     expect(route.request().headers()['x-csrf-token']).toBe('e2e-proof');
     await route.fulfill({ status: 200, json: sessionEnvelope() });
   });
 }
 
 async function mockPurchasesReads(page: Page) {
-  await page.route('**/api/purchases/orders/stats', (route) =>
+  await page.route('**/api-3/orders/stats', (route) =>
     route.fulfill({
       status: 200,
       json: {
@@ -61,7 +61,7 @@ async function mockPurchasesReads(page: Page) {
       },
     }),
   );
-  await page.route('**/api/purchases/orders?**', (route) =>
+  await page.route('**/api-3/orders?**', (route) =>
     route.fulfill({
       status: 200,
       json: {
@@ -79,7 +79,7 @@ test('inicia sesión solicitando explícitamente el sistema PURCHASES', async ({
   page,
 }) => {
   await mockPurchasesReads(page);
-  await page.route('**/api/auth/me', (route) =>
+  await page.route('**/api-1/me', (route) =>
     route.fulfill({
       status: 200,
       json: {
@@ -95,7 +95,7 @@ test('inicia sesión solicitando explícitamente el sistema PURCHASES', async ({
       },
     }),
   );
-  await page.route('**/api/auth/login', async (route) => {
+  await page.route('**/api-1/login', async (route) => {
     expect(route.request().postDataJSON()).toEqual({
       email: 'agent@techdistribution.test',
       password: 'secret',
@@ -167,7 +167,7 @@ test('restaura la sesión y propaga logout a otra ventana', async ({
   await mockRefresh(second);
   await mockPurchasesReads(first);
   await mockPurchasesReads(second);
-  await first.route('**/api/auth/logout', async (route) => {
+  await first.route('**/api-1/logout', async (route) => {
     expect(route.request().headers()['x-csrf-token']).toBe('e2e-proof');
     await route.fulfill({
       status: 200,

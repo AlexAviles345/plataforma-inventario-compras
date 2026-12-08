@@ -34,7 +34,7 @@ function mount(path: string, element: React.ReactNode, route: string) {
     .getState()
     .installBundle(createAccessToken({ role: 'INVENTORY_MANAGER' }));
   mockApiServer.use(
-    http.get(`/api/inventory/products/${id}`, () =>
+    http.get(`/api-2/products/${id}`, () =>
       HttpResponse.json(envelope(product)),
     ),
   );
@@ -56,7 +56,7 @@ describe('flujo de Inventario', () => {
   it('envía existencia absoluta, motivo y la versión leída al ajustar', async () => {
     let payload: unknown;
     mockApiServer.use(
-      http.put(`/api/inventory/products/${id}`, async ({ request }) => {
+      http.put(`/api-2/products/${id}`, async ({ request }) => {
         payload = await request.json();
         return HttpResponse.json(
           envelope({ ...product, version: 5, stockOnHand: 7 }),
@@ -90,7 +90,7 @@ describe('flujo de Inventario', () => {
   it('no envía una salida que dejaría stock negativo', async () => {
     let writes = 0;
     mockApiServer.use(
-      http.put(`/api/inventory/products/${id}`, () => {
+      http.put(`/api-2/products/${id}`, () => {
         writes++;
         return HttpResponse.json(envelope(product));
       }),
@@ -115,7 +115,7 @@ describe('flujo de Inventario', () => {
   });
   it('muestra conflicto y obliga a recargar antes de reenviar', async () => {
     mockApiServer.use(
-      http.put(`/api/inventory/products/${id}`, () =>
+      http.put(`/api-2/products/${id}`, () =>
         HttpResponse.json(
           {
             error: true,
@@ -146,7 +146,7 @@ describe('flujo de Inventario', () => {
   });
   it('mapea SKU duplicado al campo de alta', async () => {
     mockApiServer.use(
-      http.post('/api/inventory/products', () =>
+      http.post('/api-2/products', () =>
         HttpResponse.json(
           {
             error: true,
@@ -173,7 +173,7 @@ describe('flujo de Inventario', () => {
   });
   it('conserva historia y nombres nulos sin depender de Auth', async () => {
     mockApiServer.use(
-      http.get(`/api/inventory/products/${id}/stock-adjustments`, () =>
+      http.get(`/api-2/products/${id}/stock-adjustments`, () =>
         HttpResponse.json({
           ...envelope([
             {

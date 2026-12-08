@@ -12,7 +12,7 @@ import type {
   UpdatePurchaseOrderInput,
 } from '@/app/orders/types';
 
-const ORDERS_PATH = '/api/purchases/orders';
+const ORDERS_PATH = '/api-3/orders';
 
 export async function getOrdersStats(): Promise<OrdersStats> {
   const result = await apiRequest<OrdersStats>({
@@ -59,7 +59,7 @@ export async function listProducts(
 ): Promise<PaginatedProducts> {
   const result = await apiRequest<ProductCatalogItem[]>({
     method: 'GET',
-    url: '/api/purchases/products',
+    url: '/api-3/products',
     params: {
       page,
       limit,

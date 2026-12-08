@@ -25,7 +25,7 @@ function renderRouter(initialEntry: string) {
 
 function mockDashboard() {
   mockApiServer.use(
-    http.get('/api/purchases/orders/stats', () =>
+    http.get('/api-3/orders/stats', () =>
       HttpResponse.json({
         error: false,
         statusCode: 200,
@@ -42,7 +42,7 @@ function mockDashboard() {
         },
       }),
     ),
-    http.get('/api/purchases/orders', () =>
+    http.get('/api-3/orders', () =>
       HttpResponse.json({
         error: false,
         statusCode: 200,
@@ -81,7 +81,7 @@ describe('rutas de sesión', () => {
   it('inicia sesión y conserva el access token únicamente en el store', async () => {
     const token = createAccessToken({ role: 'PURCHASES_AGENT' });
     mockApiServer.use(
-      http.post('/api/auth/login', () =>
+      http.post('/api-1/login', () =>
         HttpResponse.json({
           error: false,
           statusCode: 200,

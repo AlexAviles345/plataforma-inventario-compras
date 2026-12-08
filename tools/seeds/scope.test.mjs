@@ -22,7 +22,7 @@ for (const scope of ["administration", "inventory", "purchases"]) {
       let body = { data: [], meta: { totalPages: 1 } };
       if (url.pathname.endsWith("openapi.json"))
         body = { info: { title: "TechDistribution Auth Service" } };
-      else if (url.pathname === "/api/auth/login")
+      else if (url.pathname === "/api-1/login")
         body = {
           data: {
             accessToken: token("INVENTORY"),
@@ -31,14 +31,14 @@ for (const scope of ["administration", "inventory", "purchases"]) {
         };
       else if (
         request.method === "GET" &&
-        url.pathname === "/api/purchases/products"
+        url.pathname === "/api-3/products"
       )
         body.data = projected;
-      else if (request.method === "GET" && url.pathname === "/api/auth/users")
+      else if (request.method === "GET" && url.pathname === "/api-1/users")
         body.data = created.users;
       else if (
         request.method === "POST" &&
-        url.pathname === "/api/auth/users"
+        url.pathname === "/api-1/users"
       ) {
         const user = {
           ...input,
@@ -49,14 +49,14 @@ for (const scope of ["administration", "inventory", "purchases"]) {
         body.data = user;
       } else if (
         request.method === "GET" &&
-        url.pathname === "/api/inventory/products"
+        url.pathname === "/api-2/products"
       ) {
         body.data = created.products.filter(
           (p) => p.sku === url.searchParams.get("sku"),
         );
       } else if (
         request.method === "POST" &&
-        url.pathname === "/api/inventory/products"
+        url.pathname === "/api-2/products"
       ) {
         const product = {
           ...input,
@@ -67,14 +67,14 @@ for (const scope of ["administration", "inventory", "purchases"]) {
         body.data = product;
       } else if (
         request.method === "GET" &&
-        url.pathname === "/api/purchases/orders"
+        url.pathname === "/api-3/orders"
       ) {
         body.data = created.orders.filter(
           (o) => o.supplierName === url.searchParams.get("search"),
         );
       } else if (
         request.method === "POST" &&
-        url.pathname === "/api/purchases/orders"
+        url.pathname === "/api-3/orders"
       ) {
         const order = {
           ...input,
@@ -118,10 +118,14 @@ for (const scope of ["administration", "inventory", "purchases"]) {
         Object.values(created).map((items) => items.length),
         before,
       );
-      const domain = scope === "administration" ? "auth" : scope;
+      const prefix = {
+        administration: "/api-1/",
+        inventory: "/api-2/",
+        purchases: "/api-3/",
+      }[scope];
       for (const [method, route] of requests)
-        if (method !== "GET" && route !== "/api/auth/login")
-          assert.ok(route.startsWith(`/api/${domain}/`), `${method} ${route}`);
+        if (method !== "GET" && route !== "/api-1/login")
+          assert.ok(route.startsWith(prefix), `${method} ${route}`);
     } finally {
       server.closeAllConnections();
       await new Promise((resolve) => server.close(resolve));

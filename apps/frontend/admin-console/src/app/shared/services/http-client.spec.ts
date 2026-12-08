@@ -14,7 +14,7 @@ describe('http-client', () => {
       .setAccessToken(createAccessToken({ system: 'PURCHASES' }));
 
     mockApiServer.use(
-      http.post(/\/api\/purchases\/orders$/, ({ request }) => {
+      http.post(/\/api-3\/orders$/, ({ request }) => {
         expect(request.headers.get('authorization')).toMatch(/^Bearer /);
         expect(request.headers.get('idempotency-key')).toBe(
           '11111111-1111-4111-8111-111111111111',
@@ -35,7 +35,7 @@ describe('http-client', () => {
 
     const result = await apiRequest<{ id: string }, { supplierName: string }>({
       method: 'POST',
-      url: '/api/purchases/orders',
+      url: '/api-3/orders',
       requiredSystem: 'PURCHASES',
       idempotencyKey: '11111111-1111-4111-8111-111111111111',
       data: { supplierName: 'Proveedor' },
@@ -50,7 +50,7 @@ describe('http-client', () => {
       .setAccessToken(createAccessToken({ system: 'PURCHASES' }));
 
     mockApiServer.use(
-      http.get(/\/api\/purchases\/orders$/, () =>
+      http.get(/\/api-3\/orders$/, () =>
         HttpResponse.json(
           {
             error: true,
@@ -67,7 +67,7 @@ describe('http-client', () => {
     await expect(
       apiRequest({
         method: 'GET',
-        url: '/api/purchases/orders',
+        url: '/api-3/orders',
         requiredSystem: 'PURCHASES',
       }),
     ).rejects.toEqual(
@@ -84,7 +84,7 @@ describe('http-client', () => {
       .setAccessToken(createAccessToken({ system: 'PURCHASES' }));
 
     mockApiServer.use(
-      http.get(/\/api\/purchases\/orders$/, () =>
+      http.get(/\/api-3\/orders$/, () =>
         HttpResponse.json(
           {
             error: true,
@@ -102,7 +102,7 @@ describe('http-client', () => {
     await expect(
       apiRequest({
         method: 'GET',
-        url: '/api/purchases/orders',
+        url: '/api-3/orders',
         requiredSystem: 'PURCHASES',
       }),
     ).rejects.toEqual(
@@ -118,7 +118,7 @@ describe('http-client', () => {
 
   it('normaliza el 429 del Gateway con su Retry-After', async () => {
     mockApiServer.use(
-      http.post(/\/api\/auth\/login$/, () =>
+      http.post(/\/api-1\/login$/, () =>
         HttpResponse.json(
           {
             error: true,
@@ -134,7 +134,7 @@ describe('http-client', () => {
     );
 
     await expect(
-      apiRequest({ method: 'POST', url: '/api/auth/login', anonymous: true }),
+      apiRequest({ method: 'POST', url: '/api-1/login', anonymous: true }),
     ).rejects.toEqual(
       expect.objectContaining<Partial<GatewayApiError>>({
         code: 'RATE_LIMITED',

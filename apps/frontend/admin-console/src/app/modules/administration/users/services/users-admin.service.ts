@@ -9,7 +9,7 @@ import type {
   UpdateAdminUserInput,
 } from '../types/users-admin.types';
 
-const USERS_PATH = '/api/auth/users';
+const USERS_PATH = '/api-1/users';
 
 export async function getAdminUsersStats(): Promise<AdminUsersStats> {
   const result = await apiRequest<AdminUsersStats>({

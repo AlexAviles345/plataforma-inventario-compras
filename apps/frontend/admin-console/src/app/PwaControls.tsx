@@ -54,7 +54,9 @@ export function PwaControls() {
     };
     workers.addEventListener('message', message);
     void workers
-      .register('/sw.js')
+      .register(`${import.meta.env.BASE_URL}sw.js`, {
+        scope: import.meta.env.BASE_URL,
+      })
       .then((result) => {
         if (disposed) return;
         registration = result;

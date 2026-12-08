@@ -75,7 +75,7 @@ test('crea y edita un borrador con catálogo, idempotencia y versión', async ({
   let createRequest: { body: unknown; key: string | undefined } | undefined;
   let updateBody: unknown;
 
-  await page.route('**/api/auth/login', (route) =>
+  await page.route('**/api-1/login', (route) =>
     route.fulfill({
       status: 200,
       json: {
@@ -90,7 +90,7 @@ test('crea y edita un borrador con catálogo, idempotencia y versión', async ({
       },
     }),
   );
-  await page.route('**/api/purchases/orders/stats', (route) =>
+  await page.route('**/api-3/orders/stats', (route) =>
     route.fulfill({
       status: 200,
       json: {
@@ -110,7 +110,7 @@ test('crea y edita un borrador con catálogo, idempotencia y versión', async ({
       },
     }),
   );
-  await page.route('**/api/purchases/suppliers?**', (route) =>
+  await page.route('**/api-3/suppliers?**', (route) =>
     route.fulfill({
       status: 200,
       json: {
@@ -121,7 +121,7 @@ test('crea y edita un borrador con catálogo, idempotencia y versión', async ({
       },
     }),
   );
-  await page.route('**/api/purchases/products?**', (route) =>
+  await page.route('**/api-3/products?**', (route) =>
     route.fulfill({
       status: 200,
       json: {
@@ -133,7 +133,7 @@ test('crea y edita un borrador con catálogo, idempotencia y versión', async ({
       },
     }),
   );
-  await page.route(`**/api/purchases/orders/${ORDER_ID}`, async (route) => {
+  await page.route(`**/api-3/orders/${ORDER_ID}`, async (route) => {
     if (route.request().method() === 'PUT') {
       updateBody = route.request().postDataJSON();
       listedOrder = {
@@ -161,11 +161,11 @@ test('crea y edita un borrador con catálogo, idempotencia y versión', async ({
       },
     });
   });
-  await page.route('**/api/purchases/orders?**', (route) => {
+  await page.route('**/api-3/orders?**', (route) => {
     const request = route.request();
     if (
       request.method() !== 'GET' ||
-      new URL(request.url()).pathname !== '/api/purchases/orders'
+      new URL(request.url()).pathname !== '/api-3/orders'
     ) {
       return route.fallback();
     }
@@ -180,7 +180,7 @@ test('crea y edita un borrador con catálogo, idempotencia y versión', async ({
       },
     });
   });
-  await page.route('**/api/purchases/orders', async (route) => {
+  await page.route('**/api-3/orders', async (route) => {
     if (route.request().method() !== 'POST') return route.fallback();
     createRequest = {
       body: route.request().postDataJSON(),

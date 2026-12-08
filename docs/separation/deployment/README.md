@@ -22,18 +22,21 @@ deben sustituirse antes de ejecutar los comandos.
 ```text
 Internet
    |
-   | 80/443
+   | 80/443 (dominio de prod y dominio de test)
    v
 IP elástica de EC2
    |
    v
-Nginx de Administración
-   |-- /                    -> frontend-admin:8080
-   |-- /inventario/         -> frontend-inventory:8080
-   |-- /compras/            -> frontend-purchases:8080
-   |-- /api/auth/           -> auth:3001
-   |-- /api/inventory/      -> inventory:8081
-   `-- /api/purchases/      -> purchases:8000
+Nginx de Administración prod
+   |-- [DOMINIO-TEST]       -> Nginx de Administración test por la red td-ingress,
+   |                           que aplica las mismas rutas con los servicios de test
+   |-- /                    -> redirección 308 a /front-1/
+   |-- /front-1/            -> frontend-admin:8080      (Administración)
+   |-- /front-2/            -> frontend-inventory:8080  (Inventario)
+   |-- /front-3/            -> frontend-purchases:8080  (Compras)
+   |-- /api-1/              -> auth:3001/api/auth/
+   |-- /api-2/              -> inventory:8081/api/inventory/
+   `-- /api-3/              -> purchases:8000/api/purchases/
 
 Redes privadas Docker
    |-- PostgreSQL compartido: auth_db + purchases_db
@@ -46,6 +49,19 @@ Jenkins :8080
    |-- Inventario test / prod
    `-- Compras test / prod
 ```
+
+Nginx traduce cada prefijo público a la ruta interna del servicio, así que las
+APIs conservan `/api/auth`, `/api/inventory` y `/api/purchases`. La cookie de
+renovación se reescribe de `/api/auth` a `/api-1` para que el navegador la envíe a
+`/api-1/refresh` y `/api-1/logout`. Las rutas internas `/api/...` responden 404
+desde fuera.
+
+Los dos ambientes se abren por `443` y sin puerto en la URL. Solo un proceso
+puede escuchar en `80/443` de la EC2: el Nginx de prod. Cuando la petición trae el
+dominio de test, ese Nginx la reenvía al Nginx de test por la red Docker
+compartida `td-ingress`. Test conserva su propio TLS, rutas, cookies, bases y
+secretos; ningún servicio de prod atiende peticiones de test. Si test no está
+desplegado, su dominio responde 503 sin afectar a prod.
 
 Los servicios internos se comunican por HTTP y nombres DNS de Docker. Eso no
 representa una exposición pública: desde Internet solo entra tráfico a Nginx por
@@ -100,7 +116,7 @@ No usar valores reales de secretos en esta tabla ni en capturas.
 | DuckDNS hacia EC2 | Los dominios resuelven a la IP elástica. |
 | Certbot y renovación SSL | Certificado SAN compartido, webroot persistente y comprobación periódica. |
 | Proxy inverso HTTPS | Nginx termina TLS y enruta los seis prefijos públicos. |
-| Acceso externo | `/`, `/inventario/` y `/compras/` responden por el dominio HTTPS. |
+| Acceso externo | `/front-1/`, `/front-2/` y `/front-3/` responden por el dominio HTTPS. |
 
 ### No funcionales
 
@@ -346,9 +362,9 @@ nslookup [DOMINIO-PROD].duckdns.org
 nslookup [DOMINIO-TEST].duckdns.org
 ```
 
-Ambos deben resolver a la misma IP elástica. Producción será pública en `443`;
-test usará `127.0.0.1:18443` en el host y se comprobará mediante SSH, sin abrir
-ese puerto en AWS.
+Ambos deben resolver a la misma IP elástica. Los dos se abren por `443`: el Nginx
+de prod recibe ambos dominios y reenvía el de test al Nginx de test. No se abre
+ningún puerto adicional en AWS.
 
 ## 10. Preparar Certbot y TLS
 
@@ -439,7 +455,8 @@ Nginx y TLS.
 | `DEPLOY_ENV` | `test` | `prod` |
 | `STACK_PREFIX` | `td-test` | `td-prod` |
 | `PUBLIC_HOST` | dominio test | dominio prod |
-| `PUBLIC_ORIGIN` | `https://dominio-test:18443` | `https://dominio-prod` |
+| `PUBLIC_ORIGIN` | `https://dominio-test` | `https://dominio-prod` |
+| `TEST_PUBLIC_HOST` | no aplica | dominio test; solo en `administration-prod-env` |
 | `JWT_SECRET` | mismo valor en los tres archivos de test | otro mismo valor en los tres de prod |
 | `SEED_ALLOW_INTERNAL` | `true` | `false` |
 | Datos demo | permitidos | prohibidos |
@@ -559,29 +576,34 @@ identificar SHA -> validar configuración -> construir -> desplegar/healthchecks
 
 Los seeds son idempotentes y se ejecutan por API. No se ejecutan en producción.
 
-## 16. Validar test sin abrir sus puertos
+## 16. Validar test
 
-Test escucha solo en loopback de EC2:
+Con Administración prod desplegada, test se abre desde cualquier computadora por
+`443`, igual que producción:
+
+```bash
+curl -sSI https://[DOMINIO-TEST].duckdns.org/front-1/
+curl -sSI https://[DOMINIO-TEST].duckdns.org/front-2/
+curl -sSI https://[DOMINIO-TEST].duckdns.org/front-3/
+```
+
+En navegador: `https://[DOMINIO-TEST].duckdns.org/front-1/`, `/front-2/` y
+`/front-3/`. Test queda público: usar solo datos de demostración y credenciales
+exclusivas de ese ambiente.
+
+En el primer despliegue, test existe antes que Administración prod y su dominio
+todavía no responde por `443`. Mientras tanto, o para descartar el Nginx de prod
+al diagnosticar, test sigue escuchando en loopback de EC2:
 
 ```bash
 curl --resolve [DOMINIO-TEST].duckdns.org:18443:127.0.0.1 \
-  https://[DOMINIO-TEST].duckdns.org:18443/
-curl --resolve [DOMINIO-TEST].duckdns.org:18443:127.0.0.1 \
-  https://[DOMINIO-TEST].duckdns.org:18443/inventario/
-curl --resolve [DOMINIO-TEST].duckdns.org:18443:127.0.0.1 \
-  https://[DOMINIO-TEST].duckdns.org:18443/compras/
+  https://[DOMINIO-TEST].duckdns.org:18443/front-1/
 ```
 
-Para probar en navegador, crear un túnel desde la computadora:
-
-```bash
-ssh -i techdistribution-deploy.pem \
-  -L 18443:127.0.0.1:18443 ubuntu@IP_ELÁSTICA
-```
-
-Resolver temporalmente el dominio de test a `127.0.0.1` en la computadora y
-abrir `https://[DOMINIO-TEST].duckdns.org:18443/`. No deshabilitar la validación
-TLS ni abrir `18443` en AWS.
+Para verlo en navegador sin prod, crear un túnel
+`ssh -i techdistribution-deploy.pem -L 18443:127.0.0.1:18443 ubuntu@IP_ELÁSTICA`
+y resolver temporalmente el dominio de test a `127.0.0.1` en la computadora. No
+deshabilitar la validación TLS ni abrir `18443` en AWS.
 
 Validar al menos:
 
@@ -629,9 +651,13 @@ La configuración correcta conserva:
 
 - HTTP `/.well-known/acme-challenge/` para Certbot;
 - redirección del resto de HTTP a HTTPS;
-- `/`, `/inventario/` y `/compras/` hacia sus clientes;
-- `/api/auth/`, `/api/inventory/` y `/api/purchases/` hacia sus APIs;
+- `/` redirigido a `/front-1/`;
+- `/front-1/`, `/front-2/` y `/front-3/` hacia sus clientes;
+- `/api-1/`, `/api-2/` y `/api-3/` hacia sus APIs, traducidos a la ruta interna;
+- la ruta de la cookie de renovación reescrita de `/api/auth` a `/api-1`;
 - cookies y cabeceras de proxy necesarias;
+- en el Nginx de prod, el dominio de test reenviado a `td-test-edge` por
+  `td-ingress` (archivo `test-ingress.conf`);
 - ningún API Gateway intermedio.
 
 ### Pruebas externas
@@ -641,12 +667,17 @@ Desde una computadora fuera de EC2:
 ```bash
 curl -sSI http://[DOMINIO-PROD].duckdns.org/
 curl -sSI https://[DOMINIO-PROD].duckdns.org/
-curl -sSI https://[DOMINIO-PROD].duckdns.org/inventario/
-curl -sSI https://[DOMINIO-PROD].duckdns.org/compras/
+curl -sSI https://[DOMINIO-PROD].duckdns.org/front-1/
+curl -sSI https://[DOMINIO-PROD].duckdns.org/front-2/
+curl -sSI https://[DOMINIO-PROD].duckdns.org/front-3/
+curl -sSI http://[DOMINIO-TEST].duckdns.org/
+curl -sSI https://[DOMINIO-TEST].duckdns.org/front-1/
 ```
 
-La primera respuesta debe redirigir a HTTPS. Las otras deben presentar un
-certificado válido y cargar la aplicación correspondiente.
+La primera respuesta debe redirigir a HTTPS y la segunda a `/front-1/`. Las
+otras deben presentar un certificado válido y cargar la aplicación
+correspondiente. El HTTP de test debe redirigir a `https://[DOMINIO-TEST]...`,
+sin puerto, y `/front-1/` de test debe cargar la aplicación de test.
 
 ### Comprobar puertos
 
@@ -661,7 +692,8 @@ Esperado:
 
 - públicos: `80`, `443` y el `8080` administrativo;
 - `22` restringido por Security Group;
-- test puede aparecer en `127.0.0.1:18080` y `127.0.0.1:18443`;
+- test puede aparecer en `127.0.0.1:18080` y `127.0.0.1:18443`, solo para
+  diagnóstico; su acceso público entra por el `443` de prod;
 - APIs, frontends, PostgreSQL, MySQL y Kafka sin publicación pública.
 
 Comprobar también desde otra red con un escáner de puertos autorizado. No probar
@@ -742,6 +774,8 @@ conservarse.
 | JWT rechazado por otro servicio | Mismo secreto/issuer/audience dentro del ambiente, no entre ambientes. |
 | Certbot falla | DNS, puerto 80, nombre SAN, webroot y ausencia de otro proceso ocupando 80. |
 | Nginx no inicia | `nginx -t`, rutas de certificados, permisos y upstreams de Docker. |
+| Dominio de test responde 503 | Administración test detenida o fuera de `td-ingress`: `docker network inspect td-ingress` debe listar ambos Nginx. |
+| Dominio de test muestra prod | Falta el `server` de test en el Nginx de prod: revisar `TEST_PUBLIC_HOST` en `administration-prod-env` y redesplegar prod. |
 | PWA no instala | HTTPS válido, manifest, service worker, scope/base y navegador compatible. |
 | EC2 se queda sin memoria | Un ejecutor, detener test, ampliar instancia y revisar límites de contenedores. |
 | Disco lleno | `df -h`, imágenes/build cache, logs, workspaces y snapshots antes de limpiar. |
@@ -779,7 +813,8 @@ No usar `docker system prune --volumes` como solución genérica.
 - [ ] Prod fue promovido por PR y desplegado en el mismo orden, sin seeds demo.
 - [ ] DuckDNS resuelve a la IP elástica.
 - [ ] HTTP redirige a HTTPS y el certificado cubre ambos dominios.
-- [ ] `/`, `/inventario/` y `/compras/` funcionan externamente.
+- [ ] `/front-1/`, `/front-2/` y `/front-3/` funcionan externamente en ambos
+  dominios, por `443` y sin puerto en la URL.
 - [ ] Login, roles, CRUD, persistencia y eventos fueron comprobados.
 - [ ] No hay secretos en Git, logs, imágenes ni evidencias.
 - [ ] Las PWA se instalan y muestran el estado offline.
@@ -809,6 +844,8 @@ Solo Administración incluye además la infraestructura compartida:
 infrastructure/nginx/
 infrastructure/kafka/
 environments/deployment/nginx.conf.template
+environments/deployment/compose.prod.yml          # solo prod: dominio de test en 443
+environments/deployment/test-ingress.conf.template
 environments/deployment/runtime/postgres-init.sh
 environments/deployment/runtime/postgres-init.sql
 ```

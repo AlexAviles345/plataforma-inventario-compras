@@ -58,7 +58,7 @@ test('recorrido integral del agente: crea, consulta, envía y cierra sesión', a
     | undefined;
   const createKeys: string[] = [];
 
-  await page.route('**/api/auth/login', (route) =>
+  await page.route('**/api-1/login', (route) =>
     route.fulfill({
       status: 200,
       json: envelope(
@@ -72,13 +72,13 @@ test('recorrido integral del agente: crea, consulta, envía y cierra sesión', a
       ),
     }),
   );
-  await page.route('**/api/auth/logout', (route) =>
+  await page.route('**/api-1/logout', (route) =>
     route.fulfill({
       status: 200,
       json: envelope(null, 200, 'Sesión cerrada exitosamente'),
     }),
   );
-  await page.route('**/api/purchases/orders/stats', (route) =>
+  await page.route('**/api-3/orders/stats', (route) =>
     route.fulfill({
       status: 200,
       json: envelope({
@@ -94,13 +94,13 @@ test('recorrido integral del agente: crea, consulta, envía y cierra sesión', a
       }),
     }),
   );
-  await page.route('**/api/purchases/suppliers?**', (route) =>
+  await page.route('**/api-3/suppliers?**', (route) =>
     route.fulfill({
       status: 200,
       json: envelope([], 200, 'Proveedores obtenidos'),
     }),
   );
-  await page.route('**/api/purchases/products?**', (route) =>
+  await page.route('**/api-3/products?**', (route) =>
     route.fulfill({
       status: 200,
       json: {
@@ -109,7 +109,7 @@ test('recorrido integral del agente: crea, consulta, envía y cierra sesión', a
       },
     }),
   );
-  await page.route('**/api/purchases/orders', (route) => {
+  await page.route('**/api-3/orders', (route) => {
     if (route.request().method() !== 'POST') return route.fallback();
     createKeys.push(route.request().headers()['idempotency-key'] ?? '');
     if (createKeys.length === 1) {
@@ -167,7 +167,7 @@ test('recorrido integral del agente: crea, consulta, envía y cierra sesión', a
       json: envelope(currentOrder, 201, 'Orden creada'),
     });
   });
-  await page.route(`**/api/purchases/orders/${ORDER_ID}/history`, (route) =>
+  await page.route(`**/api-3/orders/${ORDER_ID}/history`, (route) =>
     route.fulfill({
       status: 200,
       json: envelope([
@@ -186,7 +186,7 @@ test('recorrido integral del agente: crea, consulta, envía y cierra sesión', a
       ]),
     }),
   );
-  await page.route(`**/api/purchases/orders/${ORDER_ID}/submit`, (route) => {
+  await page.route(`**/api-3/orders/${ORDER_ID}/submit`, (route) => {
     currentOrder = {
       ...currentOrder!,
       status: 'SUBMITTED',
@@ -195,14 +195,14 @@ test('recorrido integral del agente: crea, consulta, envía y cierra sesión', a
     };
     return route.fulfill({ status: 200, json: envelope(currentOrder) });
   });
-  await page.route(`**/api/purchases/orders/${ORDER_ID}`, (route) =>
+  await page.route(`**/api-3/orders/${ORDER_ID}`, (route) =>
     route.fulfill({ status: 200, json: envelope(currentOrder) }),
   );
-  await page.route('**/api/purchases/orders?**', (route) => {
+  await page.route('**/api-3/orders?**', (route) => {
     const request = route.request();
     if (
       request.method() !== 'GET' ||
-      new URL(request.url()).pathname !== '/api/purchases/orders'
+      new URL(request.url()).pathname !== '/api-3/orders'
     ) {
       return route.fallback();
     }

@@ -164,6 +164,12 @@ sesión:
 Set-Cookie: td_refresh_inventory=<token>; HttpOnly; Secure; SameSite=Strict; Path=/api/auth; Max-Age=604800
 ```
 
+Auth emite `Path=/api/auth`, su ruta interna. El navegador llega a Auth por la
+ruta pública `/api-1`, así que Nginx (y el proxy de Vite en desarrollo) reescribe
+ese atributo a `Path=/api-1` con `proxy_cookie_path`; el resto de la cookie no
+cambia. Las rutas de esta sección son las internas de Auth: desde el navegador,
+`/api/auth/refresh` es `/api-1/refresh`.
+
 Los sufijos válidos son `inventory`, `purchases` y `console`. La protección CSRF
 usa double-submit con la cookie correspondiente `td_csrf_<sufijo>`, segura y
 legible por el frontend. El cliente copia su valor al header `X-CSRF-Token`;

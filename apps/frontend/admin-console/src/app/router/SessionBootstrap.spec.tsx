@@ -13,7 +13,7 @@ describe('SessionBootstrap', () => {
   it('restores the in-memory access token before rendering a protected route', async () => {
     document.cookie = 'td_csrf_console=restore-proof; Path=/';
     mockApiServer.use(
-      http.post(/\/api\/auth\/refresh$/, ({ request }) => {
+      http.post(/\/api-1\/refresh$/, ({ request }) => {
         expect(request.headers.get('x-csrf-token')).toBe('restore-proof');
         return HttpResponse.json({
           error: false,
@@ -46,7 +46,7 @@ describe('SessionBootstrap', () => {
   it('restores all assigned system tokens returned during refresh', async () => {
     document.cookie = 'td_csrf_console=restore-bundle; Path=/';
     mockApiServer.use(
-      http.post(/\/api\/auth\/refresh$/, ({ request }) => {
+      http.post(/\/api-1\/refresh$/, ({ request }) => {
         expect(request.headers.get('x-csrf-token')).toBe('restore-bundle');
         const invToken = createAccessToken({
           system: 'INVENTORY',
@@ -94,7 +94,7 @@ describe('SessionBootstrap', () => {
     let refreshCalls = 0;
 
     mockApiServer.use(
-      http.post(/\/api\/auth\/refresh$/, () => {
+      http.post(/\/api-1\/refresh$/, () => {
         refreshCalls += 1;
         return HttpResponse.json({
           error: false,

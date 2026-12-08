@@ -11,12 +11,10 @@ test('publica la base independiente de Inventario y su manifest', async ({
   ).toBeVisible();
   await expect(page.locator('link[rel="manifest"]')).toHaveAttribute(
     'href',
-    '/inventario/manifest.webmanifest',
+    '/front-2/manifest.webmanifest',
   );
 
-  const manifestResponse = await request.get(
-    '/inventario/manifest.webmanifest',
-  );
+  const manifestResponse = await request.get('/front-2/manifest.webmanifest');
   expect(manifestResponse.ok()).toBeTruthy();
   const manifest = (await manifestResponse.json()) as {
     id: string;
@@ -24,9 +22,9 @@ test('publica la base independiente de Inventario y su manifest', async ({
     start_url: string;
   };
   expect(manifest).toMatchObject({
-    id: '/inventario/',
-    scope: '/inventario/',
-    start_url: '/inventario/',
+    id: '/front-2/',
+    scope: '/front-2/',
+    start_url: '/front-2/',
   });
 });
 
@@ -53,10 +51,10 @@ test('el service worker limita su alcance y ofrece recuperación offline', async
       (registration) => registration.scope,
     ),
   );
-  expect(registrations).toEqual(['http://127.0.0.1:4174/inventario/']);
+  expect(registrations).toEqual(['http://127.0.0.1:4174/front-2/']);
 
   await context.setOffline(true);
-  await page.goto('/inventario/productos');
+  await page.goto('/front-2/productos');
   await expect(
     page.getByRole('heading', { name: 'Estás sin conexión' }),
   ).toBeVisible();

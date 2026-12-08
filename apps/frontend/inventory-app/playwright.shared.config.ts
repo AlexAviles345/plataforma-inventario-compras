@@ -8,7 +8,7 @@ export default defineConfig({
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
     command: 'node scripts/serve-shared.mjs',
-    url: 'http://127.0.0.1:4176/inventario/',
+    url: 'http://127.0.0.1:4176/front-2/',
     reuseExistingServer: false,
   },
 });

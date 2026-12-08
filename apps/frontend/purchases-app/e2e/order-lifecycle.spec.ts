@@ -67,7 +67,7 @@ test('consulta historial, envía y cancela una orden con control de versión', a
   let submitRequest: { body: unknown; key?: string } | undefined;
   let cancelRequest: { body: unknown; key?: string } | undefined;
 
-  await page.route('**/api/auth/login', (route) =>
+  await page.route('**/api-1/login', (route) =>
     route.fulfill({
       status: 200,
       json: envelope(
@@ -80,7 +80,7 @@ test('consulta historial, envía y cancela una orden con control de versión', a
       ),
     }),
   );
-  await page.route('**/api/purchases/orders/stats', (route) =>
+  await page.route('**/api-3/orders/stats', (route) =>
     route.fulfill({
       status: 200,
       json: envelope({
@@ -99,7 +99,7 @@ test('consulta historial, envía y cancela una orden con control de versión', a
       }),
     }),
   );
-  await page.route(`**/api/purchases/orders/${ORDER_ID}/history`, (route) =>
+  await page.route(`**/api-3/orders/${ORDER_ID}/history`, (route) =>
     route.fulfill({
       status: 200,
       json: envelope([
@@ -118,7 +118,7 @@ test('consulta historial, envía y cancela una orden con control de versión', a
       ]),
     }),
   );
-  await page.route(`**/api/purchases/orders/${ORDER_ID}/submit`, (route) => {
+  await page.route(`**/api-3/orders/${ORDER_ID}/submit`, (route) => {
     submitRequest = {
       body: route.request().postDataJSON(),
       key: route.request().headers()['idempotency-key'],
@@ -131,7 +131,7 @@ test('consulta historial, envía y cancela una orden con control de versión', a
     };
     return route.fulfill({ status: 200, json: envelope(currentOrder) });
   });
-  await page.route(`**/api/purchases/orders/${ORDER_ID}/cancel`, (route) => {
+  await page.route(`**/api-3/orders/${ORDER_ID}/cancel`, (route) => {
     cancelRequest = {
       body: route.request().postDataJSON(),
       key: route.request().headers()['idempotency-key'],
@@ -144,14 +144,14 @@ test('consulta historial, envía y cancela una orden con control de versión', a
     };
     return route.fulfill({ status: 200, json: envelope(currentOrder) });
   });
-  await page.route(`**/api/purchases/orders/${ORDER_ID}`, (route) =>
+  await page.route(`**/api-3/orders/${ORDER_ID}`, (route) =>
     route.fulfill({ status: 200, json: envelope(currentOrder) }),
   );
-  await page.route('**/api/purchases/orders?**', (route) => {
+  await page.route('**/api-3/orders?**', (route) => {
     const request = route.request();
     if (
       request.method() !== 'GET' ||
-      new URL(request.url()).pathname !== '/api/purchases/orders'
+      new URL(request.url()).pathname !== '/api-3/orders'
     ) {
       return route.fallback();
     }

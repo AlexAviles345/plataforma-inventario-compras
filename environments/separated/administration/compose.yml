@@ -222,7 +222,11 @@ services:
     init: true
     restart: unless-stopped
     networks:
-      - platform-web
+      platform-web: {}
+      # Red común a test y prod: el Nginx de prod llega a td-test-edge por aquí.
+      ingress:
+        aliases:
+          - ${STACK_PREFIX:?Configura STACK_PREFIX}-edge
     command:
       - /bin/sh
       - -c
@@ -279,6 +283,9 @@ networks:
   platform-postgres:
     name: ${STACK_PREFIX:?Configura STACK_PREFIX}-postgres-data
     internal: true
+  ingress:
+    name: td-ingress
+    external: true
 volumes:
   kafka_data: {}
   postgres_shared_data: {}

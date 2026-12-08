@@ -27,8 +27,8 @@ async function mockApi(context: BrowserContext) {
     updatedAt: '2026-12-05T12:00:00Z',
   };
   const writes: Record<string, unknown>[] = [];
-  await context.route('**/api/**', async (route) => {
-    if (new URL(route.request().url()).pathname === '/api/auth/me') {
+  await context.route('**/api-*/**', async (route) => {
+    if (new URL(route.request().url()).pathname === '/api-1/me') {
       await route.fulfill({
         json: {
           error: false,
@@ -49,10 +49,10 @@ async function mockApi(context: BrowserContext) {
     const url = new URL(request.url());
     const path = url.pathname;
     let data: unknown;
-    if (path === '/api/auth/login') {
+    if (path === '/api-1/login') {
       expect(request.postDataJSON().system).toBe('INVENTORY');
       data = { accessToken: token(), tokenType: 'Bearer', expiresIn: 900 };
-    } else if (path === '/api/auth/logout') data = null;
+    } else if (path === '/api-1/logout') data = null;
     else if (path.endsWith('/stats'))
       data = {
         totalProducts: 1,
@@ -90,16 +90,13 @@ async function mockApi(context: BrowserContext) {
       writes.push(input);
       product = { ...product, ...input, version: product.version + 1 };
       data = product;
-    } else if (path === `/api/inventory/products/${id}`) data = product;
-    else if (
-      path === '/api/inventory/products' &&
-      request.method() === 'POST'
-    ) {
+    } else if (path === `/api-2/products/${id}`) data = product;
+    else if (path === '/api-2/products' && request.method() === 'POST') {
       const input = request.postDataJSON();
       product = { ...product, ...input };
       writes.push(input);
       data = product;
-    } else if (path === '/api/inventory/products') {
+    } else if (path === '/api-2/products') {
       await route.fulfill({
         json: {
           ...envelope([product]),
@@ -218,11 +215,11 @@ test('un token de Compras muestra sin acceso y no consulta Inventario', async ({
     },
   ]);
   let inventoryCalls = 0;
-  await context.route('**/api/inventory/**', (route) => {
+  await context.route('**/api-2/**', (route) => {
     inventoryCalls++;
     return route.abort();
   });
-  await context.route('**/api/auth/refresh', (route) =>
+  await context.route('**/api-1/refresh', (route) =>
     route.fulfill({
       json: envelope({
         accessToken: token('PURCHASES', 'PURCHASES_AGENT'),
@@ -252,7 +249,7 @@ test('un cambio de rol lleva al login con el mensaje del servidor', async ({
   await expect(
     page.getByRole('heading', { name: 'Resumen de Inventario' }),
   ).toBeVisible();
-  await context.route('**/api/inventory/products?**', (route) =>
+  await context.route('**/api-2/products?**', (route) =>
     route.fulfill({
       status: 403,
       json: {

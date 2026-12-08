@@ -13,6 +13,7 @@ import { queryClient } from '@shared/config/query-client.config';
 import { ThemeProvider } from '@shared/contexts/ThemeProvider';
 
 const root = document.getElementById('root');
+const routerBase = import.meta.env.BASE_URL.replace(/\/$/, '') || '/';
 
 if (!root) {
   throw new Error('No se encontró el elemento raíz de la aplicación');
@@ -28,7 +29,7 @@ createRoot(root).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
-        <BrowserRouter>
+        <BrowserRouter basename={routerBase}>
           <TooltipProvider>
             <AppRouter />
             <PwaControls />

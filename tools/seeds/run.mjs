@@ -59,16 +59,39 @@ export function seedOrigin(
   return url.origin;
 }
 
-export async function requireDevelopmentAuth(origin) {
+// Nginx y Vite publican las APIs como /api-1 (Auth), /api-2 (Inventory) y
+// /api-3 (Purchases). Los seeds escriben la ruta interna del servicio y la
+// traducen solo cuando pasan por ese origen público.
+const PUBLIC_API_PREFIX = {
+  auth: "/api-1",
+  inventory: "/api-2",
+  purchases: "/api-3",
+};
+
+export function publicRoute(route) {
+  return route.replace(
+    /^\/api\/(auth|inventory|purchases)(?=\/|$)/,
+    (_, domain) => PUBLIC_API_PREFIX[domain],
+  );
+}
+
+export async function requireDevelopmentAuth(
+  origin,
+  { internal = false } = {},
+) {
   // Auth prohíbe DOCS_ENABLED=true en NODE_ENV=production. Comprobar antes de
   // ejecutar el bootstrap o cualquier escritura; no seguir redirecciones HTTPS.
   let schema;
   try {
-    const response = await fetch(`${origin}/api/auth/openapi.json`, {
-      redirect: "error",
-      signal: AbortSignal.timeout(15000),
-      headers: { Connection: "close" },
-    });
+    const route = "/api/auth/openapi.json";
+    const response = await fetch(
+      origin + (internal ? route : publicRoute(route)),
+      {
+        redirect: "error",
+        signal: AbortSignal.timeout(15000),
+        headers: { Connection: "close" },
+      },
+    );
     if (!response.ok) throw new Error();
     schema = await response.json();
   } catch {
@@ -187,7 +210,9 @@ export async function seedPlatform({
       seedOrigin(environment, value, { allowInternal }),
     ]),
   );
-  await requireDevelopmentAuth(origins.auth ?? origin);
+  await requireDevelopmentAuth(origins.auth ?? origin, {
+    internal: Boolean(origins.auth),
+  });
   adminEmail ??=
     process.env.SEED_ADMIN_EMAIL ??
     (environment === "testing"
@@ -205,7 +230,10 @@ export async function seedPlatform({
     const domain = /^\/api\/(auth|inventory|purchases)(?:\/|$)/.exec(
       route,
     )?.[1];
-    const response = await fetch((origins[domain] ?? origin) + route, {
+    const target = origins[domain]
+      ? origins[domain] + route
+      : origin + publicRoute(route);
+    const response = await fetch(target, {
       method,
       redirect: "error",
       signal: AbortSignal.timeout(20000),

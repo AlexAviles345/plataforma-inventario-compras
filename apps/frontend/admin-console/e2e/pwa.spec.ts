@@ -3,12 +3,12 @@ import { expect, test } from '@playwright/test';
 test('espera confirmación para activar un worker nuevo con un formulario abierto', async ({
   page,
 }) => {
-  await page.goto('/login');
+  await page.goto('./login');
   await page.waitForFunction(() => !!navigator.serviceWorker.controller);
   const email = page.getByLabel('Correo electrónico');
   await email.fill('prueba@example.com');
   await page.evaluate(async () => {
-    await navigator.serviceWorker.register('/sw.js?version=e2e');
+    await navigator.serviceWorker.register('/front-1/sw.js?version=e2e');
   });
   const update = page.getByRole('button', { name: 'Actualizar', exact: true });
   await expect(update).toBeVisible();
@@ -21,7 +21,7 @@ test('abre una ruta sin red, conserva solo recursos públicos y permite reintent
   page,
   context,
 }) => {
-  await page.goto('/login');
+  await page.goto('./login');
   await page.waitForFunction(() => !!navigator.serviceWorker.controller);
   const resources = await page.evaluate(async () => {
     const urls: string[] = [];
@@ -32,11 +32,13 @@ test('abre una ruta sin red, conserva solo recursos públicos y permite reintent
     }
     return urls;
   });
-  expect(resources).toContain('/offline.html');
+  expect(resources).toContain('/front-1/offline.html');
   expect(resources.some((path) => path.endsWith('.js'))).toBe(true);
   expect(
     resources.every((path) =>
-      /^(\/assets\/.*\.(js|css)|\/icons\/.*\.png|\/offline\.html)$/.test(path),
+      /^\/front-1\/(assets\/.*\.(js|css)|icons\/.*\.png|offline\.html)$/.test(
+        path,
+      ),
     ),
   ).toBe(true);
   await context.setOffline(true);
@@ -46,7 +48,7 @@ test('abre una ruta sin red, conserva solo recursos públicos y permite reintent
   for (const method of ['GET', 'POST']) {
     const failed = await page.evaluate(async (method) => {
       try {
-        await fetch('/api/purchases/orders', { method });
+        await fetch('/api-3/orders', { method });
         return false;
       } catch {
         return true;
@@ -54,7 +56,7 @@ test('abre una ruta sin red, conserva solo recursos públicos y permite reintent
     }, method);
     expect(failed).toBe(true);
   }
-  await page.goto('/inventory/products');
+  await page.goto('./inventory/products');
   await expect(
     page.getByRole('heading', { name: 'Sin conexión' }),
   ).toBeVisible();

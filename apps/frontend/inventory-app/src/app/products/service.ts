@@ -9,7 +9,7 @@ import type {
   ProductUpdate,
 } from './types';
 
-const PATH = '/api/inventory/products';
+const PATH = '/api-2/products';
 export async function listProducts(filters: Filters): Promise<Page<Product>> {
   const response = await apiRequest<Product[]>({
     method: 'GET',

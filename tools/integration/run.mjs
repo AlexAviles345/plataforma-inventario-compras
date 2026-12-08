@@ -217,7 +217,7 @@ try {
   await eventually(
     "OpenAPI de Compras a través de Nginx",
     async () => {
-      const response = await fetch(base + "/api/purchases/openapi.json", {
+      const response = await fetch(base + "/api-3/openapi.json", {
         headers: { Connection: "close" },
         signal: AbortSignal.timeout(20000),
       });
@@ -227,7 +227,7 @@ try {
     },
     120000,
   );
-  for (const route of ["/", "/inventario/", "/compras/"]) {
+  for (const route of ["/front-1/", "/front-2/", "/front-3/"]) {
     const response = await fetch(base + route, {
       headers: { Connection: "close" },
       signal: AbortSignal.timeout(20000),
@@ -235,6 +235,13 @@ try {
     assert.equal(response.status, 200);
     assert.match(await response.text(), /<html/);
   }
+  const root = await fetch(base + "/", {
+    redirect: "manual",
+    headers: { Connection: "close" },
+    signal: AbortSignal.timeout(20000),
+  });
+  assert.equal(root.status, 308);
+  assert.equal(root.headers.get("location"), "/front-1/");
   compose(
     [
       "exec",
@@ -252,17 +259,17 @@ try {
     { input: `${password}\n${password}\n` },
   );
   const admin = systemTokens(
-    await http("/api/auth/login", {
+    await http("/api-1/login", {
       method: "POST",
       data: { email: "integration-admin@example.com", password },
     }),
   );
-  const adminId = (await http("/api/auth/me", { token: admin.INVENTORY })).data
+  const adminId = (await http("/api-1/me", { token: admin.INVENTORY })).data
     .id;
   const suffix = randomUUID().slice(0, 8);
   const email = `integration-${suffix}@example.com`;
   const user = (
-    await http("/api/auth/users", {
+    await http("/api-1/users", {
       method: "POST",
       token: admin.INVENTORY,
       expected: 201,
@@ -278,21 +285,21 @@ try {
     })
   ).data;
   const operator = systemTokens(
-    await http("/api/auth/login", {
+    await http("/api-1/login", {
       method: "POST",
       data: { email, password },
     }),
   );
-  await http("/api/inventory/products", {
+  await http("/api-2/products", {
     token: operator.PURCHASES,
     expected: 403,
   });
-  await http("/api/purchases/orders", {
+  await http("/api-3/orders", {
     token: operator.INVENTORY,
     expected: 403,
   });
   assert.equal(
-    (await http("/api/auth/me", { token: operator.PURCHASES })).data
+    (await http("/api-1/me", { token: operator.PURCHASES })).data
       .displayName,
     "Integration Operator",
   );
@@ -302,7 +309,7 @@ try {
     "Usuario en Inventory y producto creado",
     async () =>
       (
-        await http("/api/inventory/products", {
+        await http("/api-2/products", {
           method: "POST",
           token: operator.INVENTORY,
           expected: 201,
@@ -317,7 +324,7 @@ try {
   assert.equal(product.createdBy, user.id);
   await eventually("Usuario en Purchases y proyección del producto", async () =>
     (
-      await http(`/api/purchases/products?search=INT-${suffix}`, {
+      await http(`/api-3/products?search=INT-${suffix}`, {
         token: operator.PURCHASES,
       })
     ).data.some((row) => row.productId === product.id),
@@ -325,7 +332,7 @@ try {
   assert.equal(
     (
       await http(
-        `/api/inventory/products?sku=INT-${suffix}&stockAtMost=12&sort=stockOnHand`,
+        `/api-2/products?sku=INT-${suffix}&stockAtMost=12&sort=stockOnHand`,
         { token: operator.INVENTORY },
       )
     ).meta.total,
@@ -340,7 +347,7 @@ try {
   const key = randomUUID();
   const orders = await Promise.all(
     [0, 1].map(() =>
-      http("/api/purchases/orders", {
+      http("/api-3/orders", {
         method: "POST",
         token: operator.PURCHASES,
         expected: 201,
@@ -355,7 +362,7 @@ try {
   const submitKey = randomUUID();
   const submitted = await Promise.all(
     [0, 1].map(() =>
-      http(`/api/purchases/orders/${order.id}/submit`, {
+      http(`/api-3/orders/${order.id}/submit`, {
         method: "POST",
         token: operator.PURCHASES,
         key: submitKey,
@@ -376,7 +383,7 @@ try {
 
   const updateProduct = async (changes) => {
     product = (
-      await http(`/api/inventory/products/${product.id}`, {
+      await http(`/api-2/products/${product.id}`, {
         method: "PUT",
         token: operator.INVENTORY,
         data: {
@@ -401,13 +408,13 @@ try {
     "Producto actualizado en Purchases",
     async () =>
       (
-        await http(`/api/purchases/products?search=INT-${suffix}`, {
+        await http(`/api-3/products?search=INT-${suffix}`, {
           token: operator.PURCHASES,
         })
       ).data[0]?.entityVersion === product.version,
   );
   const historical = (
-    await http(`/api/purchases/orders/${order.id}`, {
+    await http(`/api-3/orders/${order.id}`, {
       token: operator.PURCHASES,
     })
   ).data;
@@ -424,7 +431,7 @@ try {
   }
   assert.equal(
     (
-      await http(`/api/inventory/products/${product.id}`, {
+      await http(`/api-2/products/${product.id}`, {
         token: operator.INVENTORY,
       })
     ).data.stockOnHand,
@@ -432,7 +439,7 @@ try {
   );
   assert.equal(
     (
-      await http(`/api/inventory/products/${product.id}/stock-adjustments`, {
+      await http(`/api-2/products/${product.id}/stock-adjustments`, {
         token: operator.INVENTORY,
       })
     ).meta.total,
@@ -441,7 +448,7 @@ try {
   assert.equal(
     (
       await http(
-        `/api/purchases/orders?search=${suffix}&createdFrom=2020-01-01T00:00:00Z&createdTo=2100-01-01T00:00:00Z`,
+        `/api-3/orders?search=${suffix}&createdFrom=2020-01-01T00:00:00Z&createdTo=2100-01-01T00:00:00Z`,
         { token: operator.PURCHASES },
       )
     ).meta.total,
@@ -449,7 +456,7 @@ try {
   );
   assert.equal(
     (
-      await http(`/api/purchases/suppliers?search=${suffix}`, {
+      await http(`/api-3/suppliers?search=${suffix}`, {
         token: operator.PURCHASES,
       })
     ).data[0].orderCount,
@@ -471,7 +478,7 @@ try {
   compose(["stop", "kafka"]);
   await updateProduct({ name: "Guardado durante caída Kafka" });
   const changedUser = (
-    await http(`/api/auth/users/${user.id}`, {
+    await http(`/api-1/users/${user.id}`, {
       method: "PUT",
       token: admin.INVENTORY,
       data: {
@@ -499,7 +506,7 @@ try {
     "Outboxes y proyecciones tras reiniciar Kafka",
     async () => {
       const catalog = await http(
-        `/api/purchases/products?search=INT-${suffix}`,
+        `/api-3/products?search=INT-${suffix}`,
         {
           token: operator.PURCHASES,
         },
@@ -524,7 +531,7 @@ try {
     Object.assign(
       tokens,
       systemTokens(
-        await http("/api/auth/login", {
+        await http("/api-1/login", {
           method: "POST",
           data: { email: accountEmail, password },
         }),
@@ -569,12 +576,12 @@ try {
     ),
     "1",
   );
-  await http("/api/auth/login", {
+  await http("/api-1/login", {
     method: "POST",
     data: { email, password },
     expected: 401,
   });
-  await http("/api/auth/login", {
+  await http("/api-1/login", {
     method: "POST",
     data: { email, password: "Integration-Nueva-2026" },
   });

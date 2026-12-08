@@ -25,7 +25,7 @@ describe('users-admin.service', () => {
       .setAccessToken(createAccessToken({ role: 'ADMIN' }));
 
     mockApiServer.use(
-      http.get(/\/api\/auth\/users$/, ({ request }) => {
+      http.get(/\/api-1\/users$/, ({ request }) => {
         const url = new URL(request.url);
         expect(url.searchParams.get('page')).toBe('2');
         expect(url.searchParams.get('limit')).toBe('10');

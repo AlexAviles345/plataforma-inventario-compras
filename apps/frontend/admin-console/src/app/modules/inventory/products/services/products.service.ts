@@ -9,7 +9,7 @@ import type {
   UpdateProductInput,
 } from '../types/products.types';
 
-const PRODUCTS_PATH = '/api/inventory/products';
+const PRODUCTS_PATH = '/api-2/products';
 
 export async function getInventoryProductsStats(): Promise<InventoryProductsStats> {
   const result = await apiRequest<InventoryProductsStats>({

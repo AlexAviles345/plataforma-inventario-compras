@@ -1,18 +1,26 @@
 {
-  "id": "/",
+  "id": "/front-1/",
   "name": "TechDistribution — Inventario y Compras",
   "short_name": "TechDistribution",
   "lang": "es",
-  "start_url": "/",
-  "scope": "/",
+  "start_url": "/front-1/",
+  "scope": "/front-1/",
   "display": "standalone",
   "background_color": "#0f172a",
   "theme_color": "#0f172a",
   "icons": [
-    { "src": "/icons/app-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/icons/app-512.png", "sizes": "512x512", "type": "image/png" },
     {
-      "src": "/icons/maskable.png",
+      "src": "/front-1/icons/app-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/front-1/icons/app-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/front-1/icons/maskable.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

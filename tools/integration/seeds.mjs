@@ -52,12 +52,12 @@ export async function verifyDevelopmentSeeds({
     return true;
   });
   const product = (
-    await http("/api/inventory/products?sku=DEMO-MOUSE", {
+    await http("/api-2/products?sku=DEMO-MOUSE", {
       token: admin.INVENTORY,
     })
   ).data[0];
   const changed = (
-    await http(`/api/inventory/products/${product.id}`, {
+    await http(`/api-2/products/${product.id}`, {
       method: "PUT",
       token: admin.INVENTORY,
       data: {
@@ -93,7 +93,7 @@ export async function verifyDevelopmentSeeds({
   await seedPlatform({ environment: "testing", baseUrl: base });
   assert.deepEqual(snapshot(), before);
   const after = (
-    await http(`/api/inventory/products/${product.id}`, {
+    await http(`/api-2/products/${product.id}`, {
       token: admin.INVENTORY,
     })
   ).data;

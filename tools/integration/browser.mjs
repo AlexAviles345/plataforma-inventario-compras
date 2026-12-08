@@ -89,7 +89,7 @@ export async function verifyBrowser({
   );
   try {
     const inventory = await context.newPage();
-    await inventory.goto(base + "/inventario/login");
+    await inventory.goto(base + "/front-2/login");
     await inventory.getByLabel("Correo electrónico").fill(email);
     await inventory.getByLabel("Contraseña", { exact: true }).fill(password);
     await inventory.locator('form button[type="submit"]').click();
@@ -108,11 +108,11 @@ export async function verifyBrowser({
     await expect(
       inventory.getByRole("button", { name: "Mi cuenta", exact: true }),
     ).toContainText("Integration Operator");
-    await inventory.goto(base + "/inventario/productos");
+    await inventory.goto(base + "/front-2/productos");
     const skuResponse = inventory.waitForResponse((response) => {
       const url = new URL(response.url());
       return (
-        url.pathname === "/api/inventory/products" &&
+        url.pathname === "/api-2/products" &&
         url.searchParams.get("sku") === product.sku
       );
     });
@@ -138,17 +138,17 @@ export async function verifyBrowser({
     });
 
     const purchases = await context.newPage();
-    await purchases.goto(base + "/compras/login");
+    await purchases.goto(base + "/front-3/login");
     await purchases.getByLabel("Correo electrónico").fill(email);
     await purchases.getByLabel("Contraseña", { exact: true }).fill(password);
     await purchases.locator('form button[type="submit"]').click();
-    await purchases.goto(base + "/compras/ordenes/nueva");
+    await purchases.goto(base + "/front-3/ordenes/nueva");
     await expect(
       purchases.getByLabel("Proveedor", { exact: true }),
     ).toBeVisible();
     const suggestions = purchases.waitForResponse(
       (response) =>
-        new URL(response.url()).pathname === "/api/purchases/suppliers",
+        new URL(response.url()).pathname === "/api-3/suppliers",
     );
     await purchases
       .getByLabel("Proveedor", { exact: true })
@@ -172,7 +172,7 @@ export async function verifyBrowser({
     await purchases.getByLabel("Precio unitario").fill("12.50");
     const createdPromise = purchases.waitForResponse(
       (response) =>
-        new URL(response.url()).pathname === "/api/purchases/orders" &&
+        new URL(response.url()).pathname === "/api-3/orders" &&
         response.request().method() === "POST",
     );
     await purchases
@@ -185,7 +185,7 @@ export async function verifyBrowser({
     await expect(
       purchases.getByText(`Proveedor UI ${suffix}`, { exact: true }).first(),
     ).toBeVisible();
-    await purchases.goto(base + "/compras/ordenes");
+    await purchases.goto(base + "/front-3/ordenes");
     await purchases
       .getByLabel("Buscar proveedor", { exact: true })
       .fill(`Proveedor UI ${suffix}`);
@@ -196,7 +196,7 @@ export async function verifyBrowser({
     const filteredOrders = purchases.waitForResponse((response) => {
       const url = new URL(response.url());
       return (
-        url.pathname === "/api/purchases/orders" &&
+        url.pathname === "/api-3/orders" &&
         url.searchParams.get("search") === `Proveedor UI ${suffix}` &&
         url.searchParams.has("createdFrom") &&
         url.searchParams.has("createdTo")
@@ -227,7 +227,7 @@ export async function verifyBrowser({
 
     const adminContext = await browser.newContext();
     const admin = await adminContext.newPage();
-    await admin.goto(base + "/login");
+    await admin.goto(base + "/front-1/login");
     await admin
       .getByLabel("Correo electrónico")
       .fill("integration-admin@example.com");
@@ -276,7 +276,7 @@ export async function verifyPasswordInBrowser({
   context.setDefaultTimeout(60000);
   try {
     const inventory = await context.newPage();
-    await inventory.goto(base + "/inventario/login");
+    await inventory.goto(base + "/front-2/login");
     await inventory.getByLabel("Correo electrónico").fill(email);
     await inventory.getByLabel("Contraseña", { exact: true }).fill(password);
     await inventory.locator('form button[type="submit"]').click();
@@ -284,7 +284,7 @@ export async function verifyPasswordInBrowser({
       inventory.getByRole("heading", { name: "Resumen de Inventario" }),
     ).toBeVisible();
     const purchases = await context.newPage();
-    await purchases.goto(base + "/compras/login");
+    await purchases.goto(base + "/front-3/login");
     await purchases.getByLabel("Correo electrónico").fill(email);
     await purchases.getByLabel("Contraseña", { exact: true }).fill(password);
     await purchases.locator('form button[type="submit"]').click();
@@ -304,9 +304,9 @@ export async function verifyPasswordInBrowser({
     await purchases
       .getByRole("button", { name: "Guardar contraseña", exact: true })
       .click();
-    await expect(purchases).toHaveURL(/\/compras\/login/);
+    await expect(purchases).toHaveURL(/\/front-3\/login/);
     await inventory.reload();
-    await expect(inventory).toHaveURL(/\/inventario\/login/);
+    await expect(inventory).toHaveURL(/\/front-2\/login/);
     passed(
       "Contraseña desde la UI móvil y revocación de las sesiones independientes",
     );

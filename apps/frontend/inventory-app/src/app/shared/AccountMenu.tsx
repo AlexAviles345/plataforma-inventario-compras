@@ -48,7 +48,7 @@ export function AccountMenu() {
   const profile = useQuery({
     queryKey: ['account', session?.claims.sub],
     queryFn: async () =>
-      (await apiRequest<Profile>({ method: 'GET', url: '/api/auth/me' })).data,
+      (await apiRequest<Profile>({ method: 'GET', url: '/api-1/me' })).data,
     enabled: Boolean(session) && open,
     retry: false,
     staleTime: 60000,
@@ -83,7 +83,7 @@ export function AccountMenu() {
     try {
       await apiRequest<null>({
         method: 'PUT',
-        url: '/api/auth/me/password',
+        url: '/api-1/me/password',
         data: { currentPassword, newPassword },
       });
       close();

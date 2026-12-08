@@ -4,6 +4,7 @@ import { getManifest } from 'workbox-build';
 const { manifestEntries, warnings } = await getManifest({
   globDirectory: 'dist',
   globPatterns: ['assets/*.{js,css}', 'icons/*.png', 'offline.html'],
+  modifyURLPrefix: { '': '/front-1/' },
 });
 if (warnings.length) throw new Error(warnings.join('\n'));
 

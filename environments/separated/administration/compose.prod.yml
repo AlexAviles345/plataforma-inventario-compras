@@ -1,0 +1,8 @@
+# Solo prod: tools/deploy.mjs agrega este archivo. El Nginx de prod, dueño de
+# 80/443, también atiende el dominio de test y lo reenvía al Nginx de test.
+services:
+  nginx-edge:
+    environment:
+      TEST_PUBLIC_HOST: ${TEST_PUBLIC_HOST:?Configura TEST_PUBLIC_HOST}
+    volumes:
+      - ./test-ingress.conf.template:/etc/nginx/templates/test-ingress.conf.template:ro

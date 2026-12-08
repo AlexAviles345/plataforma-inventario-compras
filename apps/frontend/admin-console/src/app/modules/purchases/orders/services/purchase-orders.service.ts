@@ -11,7 +11,7 @@ import type {
   UpdatePurchaseOrderInput,
 } from '../types/purchase-orders.types';
 
-const ORDERS_PATH = '/api/purchases/orders';
+const ORDERS_PATH = '/api-3/orders';
 
 export async function getPurchaseOrdersStats(): Promise<PurchaseOrdersStats> {
   const result = await apiRequest<PurchaseOrdersStats>({

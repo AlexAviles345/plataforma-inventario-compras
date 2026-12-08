@@ -102,6 +102,9 @@ try {
     `${template}/compose.development.yml`,
     "environments/development/compose.yml",
   );
+  if (app === "administration")
+    for (const file of ["compose.prod.yml", "test-ingress.conf.template"])
+      copy(`${template}/${file}`, `environments/deployment/${file}`);
   for (const file of [
     "auth-init.sh",
     "retry-command.sh",

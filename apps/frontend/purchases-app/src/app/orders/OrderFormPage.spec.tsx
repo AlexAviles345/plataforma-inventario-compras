@@ -88,14 +88,14 @@ describe('captura y edición de órdenes', () => {
     const requests: Array<{ body: unknown; idempotencyKey: string | null }> =
       [];
     mockApiServer.use(
-      http.get('/api/purchases/products', ({ request }) => {
+      http.get('/api-3/products', ({ request }) => {
         expect(new URL(request.url).searchParams.get('active')).toBe('true');
         return HttpResponse.json({
           ...success([product]),
           meta: { page: 1, limit: 10, total: 1, totalPages: 1 },
         });
       }),
-      http.post('/api/purchases/orders', async ({ request }) => {
+      http.post('/api-3/orders', async ({ request }) => {
         requests.push({
           body: await request.json(),
           idempotencyKey: request.headers.get('Idempotency-Key'),
@@ -135,10 +135,10 @@ describe('captura y edición de órdenes', () => {
   it('carga un borrador y envía la versión leída al editar', async () => {
     let updateBody: unknown;
     mockApiServer.use(
-      http.get(`/api/purchases/orders/${ORDER_ID}`, () =>
+      http.get(`/api-3/orders/${ORDER_ID}`, () =>
         HttpResponse.json(success(order)),
       ),
-      http.put(`/api/purchases/orders/${ORDER_ID}`, async ({ request }) => {
+      http.put(`/api-3/orders/${ORDER_ID}`, async ({ request }) => {
         updateBody = await request.json();
         return HttpResponse.json(
           success({ ...order, supplierName: 'Proveedor actualizado' }),
@@ -165,10 +165,10 @@ describe('captura y edición de órdenes', () => {
   it('no sobrescribe un conflicto de versión y permite recargar la orden', async () => {
     let currentOrder = order;
     mockApiServer.use(
-      http.get(`/api/purchases/orders/${ORDER_ID}`, () =>
+      http.get(`/api-3/orders/${ORDER_ID}`, () =>
         HttpResponse.json(success(currentOrder)),
       ),
-      http.put(`/api/purchases/orders/${ORDER_ID}`, () => {
+      http.put(`/api-3/orders/${ORDER_ID}`, () => {
         currentOrder = {
           ...order,
           supplierName: 'Cambio de otro usuario',
@@ -211,13 +211,13 @@ describe('captura y edición de órdenes', () => {
   it('reintenta una proyección pendiente con la misma clave de idempotencia', async () => {
     const keys: Array<string | null> = [];
     mockApiServer.use(
-      http.get('/api/purchases/products', () =>
+      http.get('/api-3/products', () =>
         HttpResponse.json({
           ...success([product]),
           meta: { page: 1, limit: 10, total: 1, totalPages: 1 },
         }),
       ),
-      http.post('/api/purchases/orders', ({ request }) => {
+      http.post('/api-3/orders', ({ request }) => {
         keys.push(request.headers.get('Idempotency-Key'));
         if (keys.length === 1) {
           return HttpResponse.json(
@@ -255,13 +255,13 @@ describe('captura y edición de órdenes', () => {
   it('marca la línea exacta cuando el producto quedó inactivo', async () => {
     let requests = 0;
     mockApiServer.use(
-      http.get('/api/purchases/products', () =>
+      http.get('/api-3/products', () =>
         HttpResponse.json({
           ...success([product]),
           meta: { page: 1, limit: 10, total: 1, totalPages: 1 },
         }),
       ),
-      http.post('/api/purchases/orders', () => {
+      http.post('/api-3/orders', () => {
         requests += 1;
         return HttpResponse.json(
           {

@@ -181,11 +181,14 @@ try {
   passed(
     "Toda la plataforma arranca con secretos, migraciones, redes privadas y HTTPS",
   );
-  for (const route of ["/", "/inventario/", "/compras/"]) {
+  for (const route of ["/front-1/", "/front-2/", "/front-3/"]) {
     const response = await request(route);
     assert.equal(response.status, 200);
     assert.match(response.body, /<html/);
   }
+  const root = await request("/");
+  assert.equal(root.status, 308);
+  assert.equal(root.headers.location, "/front-1/");
   const redirected = await fetch("http://127.0.0.1:18089/", {
     redirect: "manual",
   });
@@ -196,9 +199,9 @@ try {
   );
   for (const route of [
     "/docs",
-    "/api/auth/openapi.json",
-    "/api/inventory/openapi.json",
-    "/api/purchases/openapi.json",
+    "/api-1/openapi.json",
+    "/api-2/openapi.json",
+    "/api-3/openapi.json",
   ])
     assert.equal((await request(route)).status, 404);
   passed(
@@ -207,7 +210,7 @@ try {
 
   const password = readEnvFile(envFile).BOOTSTRAP_ADMIN_PASSWORD;
   async function login(value, status = 200) {
-    const response = await request("/api/auth/login", {
+    const response = await request("/api-1/login", {
       method: "POST",
       data: { email: "admin@localhost.test", password: value },
     });
@@ -225,7 +228,7 @@ try {
       Boolean,
     ),
   )) {
-    const response = await request("/api/auth/login", {
+    const response = await request("/api-1/login", {
       method: "POST",
       data: { email: "admin@localhost.test", password: candidate },
     });
@@ -262,14 +265,14 @@ try {
       entry.accessToken,
     ]),
   );
-  const stats = await request("/api/auth/users/stats", {
+  const stats = await request("/api-1/users/stats", {
     token: tokens.INVENTORY,
   });
   assert.equal(stats.status, 200);
   assert.equal(stats.body.data.totalUsers, 1);
   for (const [route, token] of [
-    ["/api/inventory/products", tokens.INVENTORY],
-    ["/api/purchases/orders", tokens.PURCHASES],
+    ["/api-2/products", tokens.INVENTORY],
+    ["/api-3/orders", tokens.PURCHASES],
   ])
     await eventually("proyección del único administrador", async () => {
       const response = await request(route, { token });
@@ -298,7 +301,7 @@ try {
   );
   assert.equal(
     (
-      await request("/api/auth/me/password", {
+      await request("/api-1/me/password", {
         method: "PUT",
         token: tokens.INVENTORY,
         data: { currentPassword, newPassword: changed },
@@ -311,7 +314,7 @@ try {
   session = await login(changed);
   assert.equal(
     (
-      await request("/api/auth/users/stats", {
+      await request("/api-1/users/stats", {
         token: session.body.data.accessToken,
       })
     ).body.data.totalUsers,
@@ -331,7 +334,7 @@ try {
   await eventually(
     "persistencia de Auth tras recrear su contenedor de base de datos",
     async () => {
-      const response = await request("/api/auth/login", {
+      const response = await request("/api-1/login", {
         method: "POST",
         data: { email: "admin@localhost.test", password: changed },
       });

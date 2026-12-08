@@ -55,7 +55,7 @@ export function refreshSession(): Promise<RenewableAccessToken> {
       if (!csrfToken) throw new Error('No hay sesión renovable');
       const result = await apiRequest<RenewableAccessToken, SessionRequest>({
         method: 'POST',
-        url: '/api/auth/refresh',
+        url: '/api-1/refresh',
         anonymous: true,
         data: { system: 'INVENTORY' },
         headers: { 'X-CSRF-Token': csrfToken },
@@ -74,7 +74,7 @@ export async function loginSession(
 ): Promise<RenewableAccessToken> {
   const result = await apiRequest<RenewableAccessToken, LoginRequest>({
     method: 'POST',
-    url: '/api/auth/login',
+    url: '/api-1/login',
     anonymous: true,
     data: { email, password, system: 'INVENTORY' },
   });
@@ -102,7 +102,7 @@ export async function logoutSession(): Promise<void> {
   const csrfToken = readCsrfToken();
   await apiRequest<null, SessionRequest>({
     method: 'POST',
-    url: '/api/auth/logout',
+    url: '/api-1/logout',
     anonymous: true,
     data: { system: 'INVENTORY' },
     ...(csrfToken ? { headers: { 'X-CSRF-Token': csrfToken } } : {}),

@@ -56,7 +56,7 @@ describe('ProtectedRouteGuard', () => {
     const nextToken = createAccessToken({ expiresIn: 900 });
     let refreshes = 0;
     mockApiServer.use(
-      http.post(/\/api\/auth\/refresh$/, () => {
+      http.post(/\/api-1\/refresh$/, () => {
         refreshes += 1;
         return renewed(nextToken);
       }),
@@ -103,7 +103,7 @@ describe('ProtectedRouteGuard', () => {
   it('termina la sesión cuando Auth rechaza el refresh', async () => {
     installExpiringRenewableSession();
     mockApiServer.use(
-      http.post(/\/api\/auth\/refresh$/, () =>
+      http.post(/\/api-1\/refresh$/, () =>
         HttpResponse.json(
           {
             error: true,
