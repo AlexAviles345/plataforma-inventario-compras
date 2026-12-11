@@ -151,6 +151,9 @@ export async function verifyBrowser({
     await purchases.getByLabel("Correo electrónico").fill(email);
     await purchases.getByLabel("Contraseña", { exact: true }).fill(password);
     await purchases.locator('form button[type="submit"]').click();
+    // Navegar antes de que termine el login cancela la petición y deja la app
+    // sin sesión; la app sale de /login solo cuando el login se confirmó.
+    await purchases.waitForURL((url) => !url.pathname.endsWith("/login"));
     await purchases.goto(base + "/compras/ordenes/nueva");
     await expect(
       purchases.getByLabel("Proveedor", { exact: true }),
