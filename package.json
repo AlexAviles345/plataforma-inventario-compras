@@ -1,0 +1,37 @@
+{
+  "name": "inventory-purchases-platform",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Orquestación local de TechDistribution",
+  "engines": {
+    "node": ">=24.9 <25",
+    "npm": ">=11 <12"
+  },
+  "scripts": {
+    "test:integration": "node tools/integration/run.mjs",
+    "seed:dev": "node tools/seeds/run.mjs --environment development",
+    "seed:test": "node tools/seeds/run.mjs --environment testing",
+    "test:tools": "node --test tools/seeds/run.test.mjs tools/production.test.mjs",
+    "test:production": "node tools/production-smoke.mjs",
+    "prod:setup": "node tools/production.mjs setup",
+    "prod:build": "node tools/production.mjs build",
+    "prod:up": "node tools/production.mjs up",
+    "prod:down": "node tools/production.mjs down",
+    "prod:status": "node tools/production.mjs status",
+    "prod:logs": "node tools/production.mjs logs",
+    "prod:config": "node tools/production.mjs config",
+    "dev": "node tools/dev.mjs --with-infra",
+    "dev:apps": "node tools/dev.mjs",
+    "dev:check": "node tools/doctor.mjs",
+    "setup": "node tools/setup.mjs",
+    "dev:infra": "node tools/infra.mjs up",
+    "dev:status": "node tools/infra.mjs status",
+    "dev:logs": "node tools/infra.mjs logs",
+    "dev:down": "node tools/infra.mjs down",
+    "dev:edge": "docker compose -f environments/development/compose.edge.yml --profile frontend --profile edge up --build",
+    "dev:edge:down": "docker compose -f environments/development/compose.edge.yml --profile frontend --profile edge down"
+  },
+  "devDependencies": {
+    "concurrently": "10.0.1"
+  }
+}

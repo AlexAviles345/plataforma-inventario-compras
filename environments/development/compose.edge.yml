@@ -1,0 +1,60 @@
+name: plataforma-inventario-compras
+
+services:
+  frontend-inventory:
+    build:
+      context: ../../apps/frontend/inventory-app
+    image: techdistribution/inventory-app:local
+    profiles: [frontend]
+    expose:
+      - "8080"
+    restart: unless-stopped
+    networks: [edge]
+
+  frontend-admin:
+    build:
+      context: ../../apps/frontend/admin-console
+    image: techdistribution/admin-console:local
+    profiles: [frontend]
+    expose:
+      - "8080"
+    restart: unless-stopped
+    networks: [edge]
+
+  frontend-purchases:
+    build:
+      context: ../../apps/frontend/purchases-app
+    image: techdistribution/purchases-app:local
+    profiles: [frontend]
+    expose:
+      - "8080"
+    restart: unless-stopped
+    networks: [edge]
+
+  nginx-edge:
+    build:
+      context: ../../infrastructure/nginx
+    image: techdistribution/nginx-edge:local
+    profiles: [edge]
+    depends_on:
+      frontend-inventory:
+        condition: service_healthy
+      frontend-admin:
+        condition: service_healthy
+      frontend-purchases:
+        condition: service_healthy
+    environment:
+      FRONTEND_UPSTREAM: frontend-admin:8080
+      FRONTEND_INVENTORY_UPSTREAM: frontend-inventory:8080
+      FRONTEND_PURCHASES_UPSTREAM: frontend-purchases:8080
+      GATEWAY_UPSTREAM: host.docker.internal:3000
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:${EDGE_PORT:-8088}:8080"
+    restart: unless-stopped
+    networks: [edge]
+
+networks:
+  edge:
+    driver: bridge

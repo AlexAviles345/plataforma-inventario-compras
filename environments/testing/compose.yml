@@ -1,0 +1,308 @@
+# Exclusivo de integración local; datos desechables y credenciales de prueba.
+name: inventory-integration
+
+services:
+  postgres-auth:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: auth_db
+      POSTGRES_USER: auth_user
+      POSTGRES_PASSWORD: auth_password
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - PGPASSWORD=$$POSTGRES_PASSWORD psql -h 127.0.0.1 -U$$POSTGRES_USER -d$$POSTGRES_DB -Atqc 'SELECT 1'
+      interval: 3s
+      timeout: 5s
+      retries: 60
+    ports:
+      - 127.0.0.1:15432:5432
+    tmpfs:
+      - /var/lib/postgresql/data
+    command:
+      - postgres
+      - -c
+      - shared_buffers=32MB
+      - -c
+      - max_connections=30
+    mem_limit: 192m
+  postgres-purchases:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: purchases_db
+      POSTGRES_USER: purchases_user
+      POSTGRES_PASSWORD: purchases_password
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - PGPASSWORD=$$POSTGRES_PASSWORD psql -h 127.0.0.1 -U$$POSTGRES_USER -d$$POSTGRES_DB -Atqc 'SELECT 1'
+      interval: 3s
+      timeout: 5s
+      retries: 60
+    ports:
+      - 127.0.0.1:15433:5432
+    tmpfs:
+      - /var/lib/postgresql/data
+    command:
+      - postgres
+      - -c
+      - shared_buffers=32MB
+      - -c
+      - max_connections=30
+    mem_limit: 192m
+  mysql-inventory:
+    image: mysql:8.0
+    environment:
+      MYSQL_DATABASE: inventory_db
+      MYSQL_USER: inventory_user
+      MYSQL_PASSWORD: inventory_password
+      MYSQL_ROOT_PASSWORD: root_password
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - MYSQL_PWD=$$MYSQL_PASSWORD mysql -h 127.0.0.1 -u$$MYSQL_USER -D$$MYSQL_DATABASE
+          -e 'SELECT 1'
+      interval: 3s
+      timeout: 5s
+      retries: 60
+      start_period: 30s
+    tmpfs:
+      - /var/lib/mysql
+    command:
+      - --innodb-buffer-pool-size=64M
+      - --performance-schema=OFF
+      - --max-connections=40
+    mem_limit: 512m
+  kafka:
+    image: confluentinc/cp-kafka:7.4.0
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://127.0.0.1:9092
+      KAFKA_LISTENERS: PLAINTEXT://kafka:29092,CONTROLLER://kafka:29093,PLAINTEXT_HOST://0.0.0.0:9092
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:29093
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
+      KAFKA_HEAP_OPTS: -Xms128M -Xmx512M
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - KAFKA_HEAP_OPTS='-Xms16M -Xmx64M' kafka-topics --bootstrap-server kafka:29092 --list
+      interval: 10s
+      timeout: 30s
+      retries: 60
+      start_period: 60s
+    volumes:
+      - integration_kafka:/var/lib/kafka/data
+    mem_limit: 1g
+  kafka-init:
+    image: confluentinc/cp-kafka:7.4.0
+    depends_on:
+      kafka:
+        condition: service_healthy
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      KAFKA_HEAP_OPTS: -Xms16M -Xmx64M
+    entrypoint:
+      - /bin/bash
+      - /scripts/init-topics.sh
+    volumes:
+      - ../../infrastructure/kafka/init-topics.sh:/scripts/init-topics.sh:ro
+  auth:
+    build:
+      context: ../../apps/backend/auth-service
+    environment:
+      JWT_SECRET: integration-only-shared-secret-0123456789-abcdef
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      JWT_MAX_TTL_SECONDS: "900"
+      NODE_ENV: development
+      DOCS_ENABLED: "true"
+      REFRESH_COOKIE_SECURE: "false"
+      DB_HOST: postgres-auth
+      DB_PORT: "5432"
+      DB_NAME: auth_db
+      DB_USER: auth_user
+      DB_PASSWORD: auth_password
+      OUTBOX_POLL_INTERVAL_MS: "250"
+      NODE_OPTIONS: --max-old-space-size=256
+    depends_on:
+      postgres-auth:
+        condition: service_healthy
+      kafka-init: &kafka_initialized
+        condition: service_completed_successfully
+    init: true
+    command:
+      - sh
+      - -c
+      - node dist/database/migrate.js run && exec node dist/main.js
+    mem_limit: 768m
+    healthcheck:
+      interval: 30s
+      timeout: 30s
+      start_period: 60s
+  inventory:
+    build:
+      context: ../../apps/backend/inventory-service
+    environment:
+      JWT_SECRET: integration-only-shared-secret-0123456789-abcdef
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      JWT_MAX_TTL_SECONDS: "900"
+      DB_HOST: mysql-inventory
+      DB_PORT: "3306"
+      DB_NAME: inventory_db
+      DB_USER: inventory_user
+      DB_PASSWORD: inventory_password
+      DOCS_ENABLED: "true"
+      JAVA_TOOL_OPTIONS:
+        -Xms64m -Xmx256m -XX:MaxMetaspaceSize=192m -XX:ReservedCodeCacheSize=64m
+        -XX:MaxDirectMemorySize=64m
+    depends_on:
+      mysql-inventory:
+        condition: service_healthy
+      kafka-init: *kafka_initialized
+      recovery-init:
+        condition: service_completed_successfully
+    init: true
+    mem_limit: 640m
+    volumes:
+      - integration_recovery:/recovery
+  purchases-migrate:
+    environment: &purchases_environment
+      JWT_SECRET: integration-only-shared-secret-0123456789-abcdef
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      JWT_MAX_TTL_SECONDS: "900"
+      DJANGO_DEBUG: "false"
+      DJANGO_SECRET_KEY: integration-only-django-secret-0123456789
+      DOCS_ENABLED: "true"
+      DJANGO_ALLOWED_HOSTS: "*"
+      DB_ENGINE: postgresql
+      DB_HOST: postgres-purchases
+      DB_PORT: "5432"
+      DB_NAME: purchases_db
+      DB_USER: purchases_user
+      DB_PASSWORD: purchases_password
+      WEB_CONCURRENCY: "1"
+    depends_on:
+      postgres-purchases:
+        condition: service_healthy
+    init: true
+    command:
+      - python
+      - manage.py
+      - migrate
+      - --noinput
+    mem_limit: 256m
+    image: techdistribution/purchases-integration:local
+  purchases:
+    build:
+      context: ../../apps/backend/purchases-service
+    environment: *purchases_environment
+    depends_on:
+      purchases-migrate: &purchases_migrated
+        condition: service_completed_successfully
+      kafka-init: *kafka_initialized
+    init: true
+    mem_limit: 256m
+    image: techdistribution/purchases-integration:local
+    volumes:
+      - integration_recovery:/recovery
+  purchases-user:
+    environment: *purchases_environment
+    depends_on:
+      purchases-migrate: *purchases_migrated
+      kafka-init: *kafka_initialized
+    init: true
+    command:
+      - python
+      - run_consumer.py
+      - --domain
+      - user
+    mem_limit: 256m
+    image: techdistribution/purchases-integration:local
+  purchases-product:
+    environment: *purchases_environment
+    depends_on:
+      purchases-migrate: *purchases_migrated
+      kafka-init: *kafka_initialized
+    init: true
+    command:
+      - python
+      - run_consumer.py
+      - --domain
+      - product
+    mem_limit: 256m
+    image: techdistribution/purchases-integration:local
+    volumes:
+      - ../../tools/integration:/checks:ro
+  gateway:
+    build:
+      context: ../../apps/backend/api-gateway
+    environment:
+      JWT_SECRET: integration-only-shared-secret-0123456789-abcdef
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      JWT_MAX_TTL_SECONDS: "900"
+      NODE_ENV: development
+      AUTH_SERVICE_URL: http://auth:3001
+      INVENTORY_SERVICE_URL: http://inventory:8081
+      PURCHASES_SERVICE_URL: http://purchases:8000
+      CORS_ORIGINS: http://127.0.0.1:${INTEGRATION_PORT:-18088}
+      DOCS_ENABLED: "true"
+      NODE_OPTIONS: --max-old-space-size=192
+    init: true
+    mem_limit: 384m
+    healthcheck:
+      interval: 30s
+      timeout: 30s
+      start_period: 60s
+  frontend-admin:
+    build:
+      context: ../../apps/frontend/admin-console
+    init: true
+  frontend-inventory:
+    build:
+      context: ../../apps/frontend/inventory-app
+    init: true
+  frontend-purchases:
+    build:
+      context: ../../apps/frontend/purchases-app
+    init: true
+  edge:
+    build:
+      context: ../../infrastructure/nginx
+    environment:
+      FRONTEND_UPSTREAM: frontend-admin:8080
+      FRONTEND_INVENTORY_UPSTREAM: frontend-inventory:8080
+      FRONTEND_PURCHASES_UPSTREAM: frontend-purchases:8080
+      GATEWAY_UPSTREAM: gateway:3000
+    depends_on:
+      gateway:
+        condition: service_started
+      frontend-admin:
+        condition: service_started
+      frontend-inventory:
+        condition: service_started
+      frontend-purchases:
+        condition: service_started
+    init: true
+    ports:
+      - 127.0.0.1:${INTEGRATION_PORT:-18088}:8080
+  recovery-init:
+    image: python:3.14-slim
+    user: "0"
+    command:
+      - python
+      - -c
+      - import os; os.chown("/recovery", 10001, 10001)
+    volumes:
+      - integration_recovery:/recovery
+volumes:
+  integration_kafka: {}
+  integration_recovery: {}

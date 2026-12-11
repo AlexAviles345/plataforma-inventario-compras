@@ -1,0 +1,12 @@
+.env
+.git
+.gitattributes
+.gitignore
+.venv
+__pycache__
+*.py[cod]
+*.sqlite3
+.coverage
+.ruff_cache
+Dockerfile
+README.md

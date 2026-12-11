@@ -1,0 +1,204 @@
+import { useState } from 'react';
+import {
+  Boxes,
+  LayoutDashboard,
+  LogOut,
+  Package,
+  PackagePlus,
+  ScanLine,
+  Search,
+  TriangleAlert,
+} from 'lucide-react';
+import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+
+import { logoutSession } from '@/app/session/service';
+import { useSessionStore } from '@/app/session/store';
+import { AccessibleDialog } from '@/app/shared/AccessibleDialog';
+import { AccountMenu } from '@/app/shared/AccountMenu';
+
+const navigation = [
+  { to: '/', label: 'Resumen', icon: LayoutDashboard },
+  { to: '/productos', label: 'Catálogo', icon: Package },
+  { to: '/productos/nuevo', label: 'Alta de producto', icon: PackagePlus },
+  { to: '/reabastecer', label: 'Por reabastecer', icon: TriangleAlert },
+];
+
+export function OperationalLayout() {
+  const clear = useSessionStore((state) => state.clear);
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState('');
+  const [search, setSearch] = useState('');
+
+  async function logout() {
+    setPending(true);
+    setError('');
+    try {
+      await logoutSession();
+      clear();
+      navigate('/login', { replace: true });
+    } catch (cause) {
+      setError(
+        cause instanceof Error ? cause.message : 'No fue posible cerrar sesión',
+      );
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <div className="min-h-screen bg-canvas text-ink">
+      <a href="#main-content" className="skip-link">
+        Saltar al contenido
+      </a>
+
+      <header className="warehouse-header sticky top-0 z-30">
+        <div className="mx-auto flex max-w-7xl items-center gap-4 px-4 py-4 sm:px-8">
+          <NavLink
+            to="/"
+            aria-label="TechDistribution Inventario"
+            className="flex min-w-0 items-center gap-3"
+          >
+            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand text-on-brand shadow-sm ring-1 ring-brand-strong/10">
+              <Boxes aria-hidden="true" className="size-5" />
+            </span>
+            <span className="min-w-0">
+              <span className="block truncate text-lg font-bold tracking-tight">
+                Inventario<span className="text-amber-600">.</span>
+              </span>
+              <span className="block truncate text-[11px] font-medium tracking-wide text-muted">
+                TechDistribution · Almacén
+              </span>
+            </span>
+          </NavLink>
+
+          <div className="ml-auto flex items-center gap-2">
+            <AccountMenu />
+            <button
+              className="warehouse-icon-button"
+              aria-label="Cerrar sesión"
+              title="Cerrar sesión"
+              onClick={() => setOpen(true)}
+            >
+              <LogOut className="size-5" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+
+        <div className="border-t border-line bg-surface/80 px-4 sm:px-8">
+          <div className="mx-auto grid max-w-7xl items-center gap-3 py-3 lg:grid-cols-[minmax(0,1fr)_23rem]">
+            <nav
+              aria-label="Navegación de Inventario"
+              className="flex min-w-0 gap-1 overflow-x-auto pb-1 lg:pb-0"
+            >
+              {navigation.map(({ to, label, icon: Icon }) => (
+                <NavLink
+                  key={to}
+                  to={to}
+                  end
+                  className={({ isActive }) =>
+                    `warehouse-tab ${isActive ? 'warehouse-tab-active' : ''}`
+                  }
+                >
+                  <Icon aria-hidden="true" className="size-4" />
+                  {label}
+                </NavLink>
+              ))}
+            </nav>
+
+            <form
+              role="search"
+              className="flex min-w-0 gap-2"
+              onSubmit={(event) => {
+                event.preventDefault();
+                navigate(
+                  `/productos?search=${encodeURIComponent(search.trim())}`,
+                );
+              }}
+            >
+              <label htmlFor="global-search" className="sr-only">
+                Buscar en catálogo
+              </label>
+              <div className="relative min-w-0 flex-1">
+                <ScanLine
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-3 left-3 size-5 text-muted"
+                />
+                <input
+                  id="global-search"
+                  type="search"
+                  className="field min-w-0 bg-canvas/70 pl-11"
+                  placeholder="SKU o nombre"
+                  maxLength={200}
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                />
+              </div>
+              <button
+                type="submit"
+                className="primary px-4"
+                aria-label="Buscar"
+              >
+                <Search aria-hidden="true" className="size-5" />
+                <span className="hidden sm:inline">Buscar</span>
+              </button>
+            </form>
+          </div>
+        </div>
+      </header>
+
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="mx-auto max-w-7xl p-4 sm:p-8"
+      >
+        <Outlet />
+      </main>
+
+      <AccessibleDialog
+        open={open}
+        labelledBy="logout-title"
+        describedBy="logout-description"
+        onClose={() => setOpen(false)}
+        closeDisabled={pending}
+        className="panel w-full max-w-md shadow-2xl"
+      >
+        <div className="grid size-11 place-items-center rounded-xl bg-brand-soft text-brand">
+          <LogOut aria-hidden="true" className="size-5" />
+        </div>
+        <h2 id="logout-title" className="mt-4">
+          ¿Cerrar sesión?
+        </h2>
+        <p id="logout-description" className="mt-3 text-muted">
+          Se cerrará tu sesión en todas las aplicaciones de TechDistribution.
+        </p>
+        {error && (
+          <p
+            role="alert"
+            className="mt-3 rounded-lg bg-red-50 p-3 text-red-800"
+          >
+            {error}
+          </p>
+        )}
+        <div className="mt-6 flex justify-end gap-3">
+          <button
+            data-autofocus
+            className="secondary"
+            disabled={pending}
+            onClick={() => setOpen(false)}
+          >
+            Cancelar
+          </button>
+          <button
+            className="primary"
+            disabled={pending}
+            onClick={() => void logout()}
+          >
+            {pending ? 'Cerrando…' : 'Cerrar sesión'}
+          </button>
+        </div>
+      </AccessibleDialog>
+    </div>
+  );
+}
