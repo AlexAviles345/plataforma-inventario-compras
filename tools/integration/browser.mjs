@@ -105,9 +105,18 @@ export async function verifyBrowser({
     // Recorrer la recuperación visible una vez; un fallo persistente no se acepta.
     if (await retry.isVisible()) await retry.click();
     await expect(summary).toBeVisible();
-    await expect(
-      inventory.getByRole("button", { name: "Mi cuenta", exact: true }),
-    ).toContainText("Integration Operator");
+    // El botón muestra el rol de esta app; el nombre real del perfil de Auth
+    // aparece dentro del diálogo "Mi cuenta".
+    const inventoryAccount = inventory.getByRole("button", {
+      name: "Mi cuenta",
+      exact: true,
+    });
+    await expect(inventoryAccount).toContainText("Gestor de inventario");
+    await inventoryAccount.click();
+    await expect(inventory.getByRole("dialog")).toContainText(
+      "Integration Operator",
+    );
+    await inventory.keyboard.press("Escape");
     await inventory.goto(base + "/inventario/productos");
     const skuResponse = inventory.waitForResponse((response) => {
       const url = new URL(response.url());
@@ -233,9 +242,15 @@ export async function verifyBrowser({
       .fill("integration-admin@example.com");
     await admin.getByLabel("Contraseña", { exact: true }).fill(password);
     await admin.locator('form button[type="submit"]').click();
-    await expect(
-      admin.getByRole("button", { name: "Mi cuenta", exact: true }),
-    ).toContainText("Integration Admin");
+    const adminAccount = admin.getByRole("button", {
+      name: "Mi cuenta",
+      exact: true,
+    });
+    await expect(adminAccount).toContainText("Administrador");
+    await adminAccount.click();
+    await expect(admin.getByRole("dialog")).toContainText("Integration Admin");
+    await admin.keyboard.press("Escape");
+    await expect(admin.getByRole("dialog")).toHaveCount(0);
     await admin.screenshot({
       path: path.join(artifacts, "admin-real.png"),
       fullPage: true,
