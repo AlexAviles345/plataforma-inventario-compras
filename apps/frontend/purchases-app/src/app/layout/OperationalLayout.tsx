@@ -4,6 +4,7 @@ import {
   Menu,
   ShoppingBag,
   ShoppingCart,
+  UsersRound,
   X,
 } from 'lucide-react';
 import { useState } from 'react';
@@ -18,11 +19,18 @@ const navigation = [
   { to: '/', label: 'Resumen', icon: LayoutDashboard, end: true },
   { to: '/ordenes', label: 'Órdenes', icon: ShoppingCart, end: false },
 ];
+const adminNavigation = [
+  { to: '/usuarios', label: 'Usuarios', icon: UsersRound, end: false },
+];
 
 function Navigation({ onNavigate }: { onNavigate?: () => void }) {
+  const isAdmin = useSessionStore(
+    (state) => state.sessions.PURCHASES?.claims.role === 'ADMIN',
+  );
+  const items = isAdmin ? [...navigation, ...adminNavigation] : navigation;
   return (
     <nav aria-label="Navegación principal" className="grid gap-1.5 px-4 py-5">
-      {navigation.map(({ to, label, icon: Icon, end }) => (
+      {items.map(({ to, label, icon: Icon, end }) => (
         <NavLink
           key={to}
           to={to}

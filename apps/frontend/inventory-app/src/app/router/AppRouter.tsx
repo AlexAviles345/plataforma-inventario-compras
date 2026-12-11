@@ -31,6 +31,11 @@ const AdjustmentPage = lazy(() =>
     default: module.AdjustmentPage,
   })),
 );
+const UsersPage = lazy(() =>
+  import('@/app/users/UsersPage').then((module) => ({
+    default: module.UsersPage,
+  })),
+);
 const HistoryPage = lazy(() =>
   import('@/app/products/HistoryPage').then((module) => ({
     default: module.HistoryPage,
@@ -75,6 +80,7 @@ export function AppRouter() {
                 path="/reabastecer"
                 element={<ProductsPage replenishment />}
               />
+              <Route path="/usuarios" element={<UsersPage />} />
               <Route
                 path="*"
                 element={

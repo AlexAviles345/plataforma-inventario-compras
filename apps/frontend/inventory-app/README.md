@@ -33,6 +33,7 @@ Los colores semánticos se declaran en `src/app/globals.css` dentro del proyecto
 - Historial paginado con actor, stock anterior/nuevo, diferencia y requestId.
 - Reabastecimiento: catálogo paginado por umbral de stock, SKU exacto y orden configurable.
 - Mi cuenta: nombre, asignaciones y cambio de la contraseña central con cierre de las sesiones.
+- Usuarios (solo ADMIN de Inventario): lista quién tiene acceso a Inventario, da acceso a una cuenta existente buscándola por correo o crea una nueva, cambia su rol o le retira el acceso. Nombre, contraseña y estado solo se editan en cuentas que usan únicamente Inventario; las demás se administran desde la consola.
 - Errores de SKU y versión accionables; sin escrituras ni tokens persistidos offline.
 
 La PWA usa manifest y worker bajo `/inventario/` en producción y bajo `/` en

@@ -11,6 +11,11 @@ import { getValidSession, useSessionStore } from '@/app/session/store';
 interface RequestMetadata {
   anonymous?: boolean;
   idempotencyKey?: string;
+  /**
+   * El 403 es una regla de negocio de la operación (por ejemplo, un sistema
+   * que el ADMIN no administra) y no una pérdida del acceso a Inventario.
+   */
+  keepSessionOnForbidden?: boolean;
 }
 
 type InternalRequestConfig = InternalAxiosRequestConfig & RequestMetadata;
@@ -72,8 +77,11 @@ client.interceptors.response.use(
   (response) => response,
   (error: unknown) => {
     const normalized = normalizeApiError(error);
+    const config = axios.isAxiosError(error)
+      ? (error.config as InternalRequestConfig | undefined)
+      : undefined;
     if (
-      (normalized.statusCode === 403 ||
+      ((normalized.statusCode === 403 && !config?.keepSessionOnForbidden) ||
         (normalized.statusCode === 401 &&
           (normalized.code === 'AUTHENTICATION_REQUIRED' ||
             normalized.code === 'INVALID_TOKEN'))) &&

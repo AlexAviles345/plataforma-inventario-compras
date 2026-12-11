@@ -8,6 +8,7 @@ import {
   ScanLine,
   Search,
   TriangleAlert,
+  UsersRound,
 } from 'lucide-react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 
@@ -22,9 +23,15 @@ const navigation = [
   { to: '/productos/nuevo', label: 'Alta de producto', icon: PackagePlus },
   { to: '/reabastecer', label: 'Por reabastecer', icon: TriangleAlert },
 ];
+const adminNavigation = [
+  { to: '/usuarios', label: 'Usuarios', icon: UsersRound },
+];
 
 export function OperationalLayout() {
   const clear = useSessionStore((state) => state.clear);
+  const isAdmin = useSessionStore(
+    (state) => state.sessions.INVENTORY?.claims.role === 'ADMIN',
+  );
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
@@ -92,19 +99,21 @@ export function OperationalLayout() {
               aria-label="Navegación de Inventario"
               className="flex min-w-0 gap-1 overflow-x-auto pb-1 lg:pb-0"
             >
-              {navigation.map(({ to, label, icon: Icon }) => (
-                <NavLink
-                  key={to}
-                  to={to}
-                  end
-                  className={({ isActive }) =>
-                    `warehouse-tab ${isActive ? 'warehouse-tab-active' : ''}`
-                  }
-                >
-                  <Icon aria-hidden="true" className="size-4" />
-                  {label}
-                </NavLink>
-              ))}
+              {[...navigation, ...(isAdmin ? adminNavigation : [])].map(
+                ({ to, label, icon: Icon }) => (
+                  <NavLink
+                    key={to}
+                    to={to}
+                    end
+                    className={({ isActive }) =>
+                      `warehouse-tab ${isActive ? 'warehouse-tab-active' : ''}`
+                    }
+                  >
+                    <Icon aria-hidden="true" className="size-4" />
+                    {label}
+                  </NavLink>
+                ),
+              )}
             </nav>
 
             <form

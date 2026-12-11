@@ -1,0 +1,215 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Lock, UserRoundPen } from 'lucide-react';
+import { useState, type FormEvent } from 'react';
+import { ApiError } from '@/app/api/error';
+import { AccessibleDialog } from '@/app/shared/AccessibleDialog';
+import { ApiErrorPanel } from '@/app/shared/ApiErrorPanel';
+import {
+  canManageAccount,
+  detailFor,
+  roleInSystem,
+  withSystemRole,
+} from './access';
+import { DEFAULT_ROLE, SYSTEM_NAME, type SystemRole } from './config';
+import { FieldMessage, PasswordInput, RoleSelect } from './fields';
+import { userKeys } from './queries';
+import { updateSystemUser } from './service';
+import type { ManagedUser, UpdateUserInput } from './types';
+
+/**
+ * Cambia el rol de la cuenta en este sistema o le retira el acceso. Nombre,
+ * contraseña y estado solo se editan aquí si la cuenta pertenece únicamente a
+ * este sistema; si no, los administra la consola.
+ */
+export function EditAccessDialog({
+  user,
+  onClose,
+}: {
+  user: ManagedUser;
+  onClose: () => void;
+}) {
+  const client = useQueryClient();
+  const initialRole = (roleInSystem(user) ?? DEFAULT_ROLE) as SystemRole;
+  const manageable = canManageAccount(user);
+  const [role, setRole] = useState<SystemRole>(initialRole);
+  const [displayName, setDisplayName] = useState(user.displayName);
+  const [active, setActive] = useState(user.active);
+  const [password, setPassword] = useState('');
+  const [confirmRemoval, setConfirmRemoval] = useState(false);
+  const [localError, setLocalError] = useState<string>();
+
+  const mutation = useMutation({
+    mutationFn: (input: UpdateUserInput) => updateSystemUser(user.id, input),
+    onSuccess: async () => {
+      await client.invalidateQueries({ queryKey: userKeys.all });
+      onClose();
+    },
+    onError: (error) => {
+      if (error instanceof ApiError && error.code === 'VERSION_CONFLICT')
+        void client.invalidateQueries({ queryKey: userKeys.all });
+    },
+  });
+  const pending = mutation.isPending;
+  const conflict =
+    mutation.error instanceof ApiError &&
+    mutation.error.code === 'VERSION_CONFLICT';
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    const input: UpdateUserInput = { expectedVersion: user.version };
+    if (role !== initialRole)
+      input.assignments = withSystemRole(user.assignments, role);
+    if (manageable) {
+      if (displayName.trim() !== user.displayName) {
+        if (!displayName.trim()) {
+          setLocalError('Ingresa el nombre');
+          return;
+        }
+        input.displayName = displayName.trim();
+      }
+      if (active !== user.active) input.active = active;
+      if (password) {
+        if (password.length < 12) {
+          setLocalError(
+            'La nueva contraseña debe tener al menos 12 caracteres',
+          );
+          return;
+        }
+        input.password = password;
+      }
+    }
+    setLocalError(undefined);
+    if (Object.keys(input).length === 1) {
+      onClose();
+      return;
+    }
+    mutation.mutate(input);
+  }
+
+  function removeAccess() {
+    if (!confirmRemoval) {
+      setConfirmRemoval(true);
+      return;
+    }
+    mutation.mutate({
+      expectedVersion: user.version,
+      assignments: withSystemRole(user.assignments, null),
+    });
+  }
+
+  return (
+    <AccessibleDialog
+      open
+      labelledBy="edit-access-title"
+      describedBy="edit-access-description"
+      onClose={onClose}
+      closeDisabled={pending}
+      className="purchase-panel max-h-[92vh] w-full max-w-lg overflow-y-auto shadow-2xl"
+    >
+      <div className="grid size-11 place-items-center rounded-xl bg-brand-soft text-brand">
+        <UserRoundPen aria-hidden="true" className="size-5" />
+      </div>
+      <h2 id="edit-access-title" className="mt-4">
+        Editar acceso
+      </h2>
+      <p id="edit-access-description" className="mt-2 text-sm text-muted">
+        {user.displayName} · {user.email}
+      </p>
+
+      <form className="mt-5 grid gap-4" onSubmit={submit} noValidate>
+        <RoleSelect id="edit-role" value={role} onChange={setRole} />
+
+        {manageable ? (
+          <>
+            <div className="grid gap-2 text-sm font-medium">
+              <label htmlFor="edit-name">Nombre visible</label>
+              <input
+                id="edit-name"
+                maxLength={200}
+                className="purchase-field"
+                aria-invalid={Boolean(detailFor(mutation.error, 'displayName'))}
+                value={displayName}
+                onChange={(event) => setDisplayName(event.target.value)}
+              />
+              <FieldMessage
+                message={detailFor(mutation.error, 'displayName')}
+              />
+            </div>
+            <PasswordInput
+              id="edit-password"
+              label="Restablecer contraseña (opcional)"
+              value={password}
+              onChange={setPassword}
+              hint="Déjala en blanco para conservar la actual. Al cambiarla se cierran sus sesiones."
+              error={detailFor(mutation.error, 'password')}
+            />
+            <label className="flex cursor-pointer items-center justify-between gap-4 rounded-lg border border-line p-4">
+              <span>
+                <span className="block text-sm font-medium">Cuenta activa</span>
+                <span className="block text-xs text-muted">
+                  Una cuenta inactiva no puede iniciar sesión.
+                </span>
+              </span>
+              <input
+                type="checkbox"
+                className="size-5 accent-brand"
+                checked={active}
+                onChange={(event) => setActive(event.target.checked)}
+              />
+            </label>
+          </>
+        ) : (
+          <p className="flex gap-3 rounded-lg border border-line bg-surface-muted p-4 text-sm text-muted">
+            <Lock aria-hidden="true" className="size-5 shrink-0" />
+            Esta cuenta también usa otros sistemas o la consola. Aquí solo
+            cambias su acceso a {SYSTEM_NAME}; su nombre, contraseña y estado se
+            administran desde la consola.
+          </p>
+        )}
+
+        {localError && <FieldMessage message={localError} />}
+        {conflict ? (
+          <p
+            role="alert"
+            className="rounded-lg bg-amber-50 p-4 text-sm text-amber-900"
+          >
+            La cuenta cambió en otra sesión. Cierra este cuadro y vuelve a
+            abrirlo para ver sus datos actuales.
+          </p>
+        ) : (
+          mutation.error && <ApiErrorPanel error={mutation.error} />
+        )}
+
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <button
+            type="button"
+            className="purchase-secondary text-red-800"
+            disabled={pending}
+            onClick={removeAccess}
+          >
+            {confirmRemoval
+              ? `Confirmar: retirar acceso a ${SYSTEM_NAME}`
+              : `Retirar acceso a ${SYSTEM_NAME}`}
+          </button>
+          <div className="flex gap-3">
+            <button
+              type="button"
+              className="purchase-secondary"
+              disabled={pending}
+              onClick={onClose}
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              className="purchase-primary"
+              disabled={pending}
+            >
+              {pending ? 'Guardando…' : 'Guardar'}
+            </button>
+          </div>
+        </div>
+      </form>
+    </AccessibleDialog>
+  );
+}

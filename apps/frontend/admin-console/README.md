@@ -21,7 +21,7 @@ npm run dev
 
 La aplicación queda disponible en <http://localhost:5173>. En desarrollo, Vite reenvía las solicitudes a `/api/**` hacia `API_PROXY_TARGET` o, si no se define, hacia `http://localhost:3000`.
 
-El login por correo y contraseña es el flujo normal. El acceso manual mediante un JWT está oculto por defecto y se reserva para diagnosticar módulos aislados sin Auth. Para habilitarlo temporalmente, define `VITE_ENABLE_DEV_TOKEN_ACCESS=true` en `.env`; nunca se muestra en builds de producción.
+El login por correo y contraseña es el flujo normal y solo admite cuentas con el permiso explícito «Acceso a la consola», que se otorga desde Administración. Quien no lo tiene trabaja desde la app de su sistema; los ADMIN de Inventario o Compras administran ahí los accesos de ese sistema. El acceso manual mediante un JWT está oculto por defecto y se reserva para diagnosticar módulos aislados sin Auth. Para habilitarlo temporalmente, define `VITE_ENABLE_DEV_TOKEN_ACCESS=true` en `.env`; nunca se muestra en builds de producción.
 
 Los access tokens viven únicamente en memoria. Auth entrega el refresh opaco de la consola en `td_refresh_console` (`HttpOnly`); al recargar, la SPA usa `td_csrf_console` para rotarlo y reconstruir el bundle sin guardar tokens en `localStorage` o `sessionStorage`. Cerrar sesión revoca sólo la familia de la consola antes de limpiar el estado local. Una renovación fallida por falta de red, 5xx o 429 conserva la sesión y se reintenta al reconectar; las renovaciones se serializan entre sus pestañas con `techdistribution-auth-refresh-console`.
 

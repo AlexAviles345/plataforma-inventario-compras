@@ -138,7 +138,9 @@ Rutas de negocio bajo `/api/auth`:
 | `GET /users/{id}`         | ADMIN   | 200; 404 si no existe                                                       |
 | `PUT /users/{id}`         | ADMIN   | Parcial con `expectedVersion`; 409 `VERSION_CONFLICT` o `LAST_ACTIVE_ADMIN` |
 
-Las rutas ADMIN aceptan un token ADMIN de cualquiera de los dos sistemas, pero la escritura queda limitada a los sistemas que el actor administra: solo puede crear o cambiar asignaciones de esos sistemas (`403 FORBIDDEN` con detalle `SYSTEM_NOT_ADMINISTERED`) y solo cambia email, nombre, contraseña o estado de usuarios cuyas asignaciones estén todas en su alcance (`USER_OUTSIDE_ADMIN_SCOPE`). La consulta del catálogo sigue abierta a cualquier ADMIN. Swagger documenta la envoltura completa y un ejemplo por cada código de error; se rechaza en producción cuando `NODE_ENV=production`.
+Las rutas ADMIN aceptan un token ADMIN de cualquiera de los dos sistemas, pero la escritura queda limitada a los sistemas que el actor administra: solo puede crear o cambiar asignaciones de esos sistemas (`403 FORBIDDEN` con detalle `SYSTEM_NOT_ADMINISTERED`) y solo cambia email, nombre, contraseña o estado de usuarios cuyas asignaciones estén todas en su alcance (`USER_OUTSIDE_ADMIN_SCOPE`).
+
+El acceso a la consola de administración es un permiso explícito (`users.console_access`): el login y la renovación sin `system` lo exigen, y solo quien lo tiene lo otorga, lo retira (`CONSOLE_NOT_ADMINISTERED`) o cambia la cuenta de otro usuario de consola. La migración `AddUserConsoleAccess` lo concede a los usuarios activos que ya eran ADMIN en todos los sistemas y el bootstrap lo otorga al primer ADMIN. Sin acceso a la consola, `GET /api/auth/users` lista solo a los usuarios del sistema del token (los módulos Usuarios de Inventario y Compras) y `?email=` busca una cuenta exacta para darle acceso; con él, `?system=` filtra opcionalmente. Swagger documenta la envoltura completa y un ejemplo por cada código de error; se rechaza en producción cuando `NODE_ENV=production`.
 
 ## Validación
 
