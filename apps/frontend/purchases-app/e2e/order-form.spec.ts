@@ -201,7 +201,7 @@ test('crea y edita un borrador con catálogo, idempotencia y versión', async ({
   await page
     .getByLabel('Correo electrónico')
     .fill('admin@techdistribution.test');
-  await page.getByLabel('Contraseña').fill('secret');
+  await page.getByLabel('Contraseña', { exact: true }).fill('secret');
   await page.getByRole('button', { name: 'Continuar' }).click();
   await page.getByRole('link', { name: 'Órdenes' }).click();
   await page.getByRole('link', { name: 'Nueva orden' }).click();

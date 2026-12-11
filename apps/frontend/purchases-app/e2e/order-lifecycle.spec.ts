@@ -168,7 +168,7 @@ test('consulta historial, envía y cancela una orden con control de versión', a
   await page
     .getByLabel('Correo electrónico')
     .fill('admin@techdistribution.test');
-  await page.getByLabel('Contraseña').fill('secret');
+  await page.getByLabel('Contraseña', { exact: true }).fill('secret');
   await page.getByRole('button', { name: 'Continuar' }).click();
   await page.getByRole('link', { name: 'Órdenes' }).click();
   await expect(

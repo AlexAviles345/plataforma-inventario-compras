@@ -1,6 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
   ArrowRight,
+  Eye,
+  EyeOff,
   LoaderCircle,
   LockKeyhole,
   ShoppingCart,
@@ -28,6 +30,7 @@ export function LoginPage() {
   const [searchParams] = useSearchParams();
   const installBundle = useSessionStore((state) => state.installBundle);
   const [error, setError] = useState<string>();
+  const [showPassword, setShowPassword] = useState(false);
   const form = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
     defaultValues: { email: '', password: '' },
@@ -109,25 +112,38 @@ export function LoginPage() {
                 </span>
               )}
             </label>
-            <label
-              className="grid gap-2 text-sm font-medium"
-              htmlFor="password"
-            >
-              Contraseña
-              <input
-                id="password"
-                type="password"
-                autoComplete="current-password"
-                className="rounded-lg border border-line bg-canvas px-4 py-3 outline-none focus:border-brand"
-                aria-invalid={Boolean(form.formState.errors.password)}
-                {...form.register('password')}
-              />
+            <div className="grid gap-2 text-sm font-medium">
+              <label htmlFor="password">Contraseña</label>
+              <div className="relative">
+                <input
+                  id="password"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  className="w-full rounded-lg border border-line bg-canvas py-3 pr-12 pl-4 outline-none focus:border-brand"
+                  aria-invalid={Boolean(form.formState.errors.password)}
+                  {...form.register('password')}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((visible) => !visible)}
+                  className="absolute inset-y-0 right-0 grid w-12 place-items-center rounded-r-lg text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-brand"
+                  aria-label={
+                    showPassword ? 'Ocultar contraseña' : 'Ver contraseña'
+                  }
+                >
+                  {showPassword ? (
+                    <EyeOff className="size-4" aria-hidden="true" />
+                  ) : (
+                    <Eye className="size-4" aria-hidden="true" />
+                  )}
+                </button>
+              </div>
               {form.formState.errors.password && (
                 <span className="text-red-800">
                   {form.formState.errors.password.message}
                 </span>
               )}
-            </label>
+            </div>
 
             {error && (
               <div

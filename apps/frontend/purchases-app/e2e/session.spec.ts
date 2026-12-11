@@ -108,7 +108,7 @@ test('inicia sesión solicitando explícitamente el sistema PURCHASES', async ({
   await page
     .getByLabel('Correo electrónico')
     .fill('agent@techdistribution.test');
-  await page.getByLabel('Contraseña').fill('secret');
+  await page.getByLabel('Contraseña', { exact: true }).fill('secret');
   await page.getByRole('button', { name: 'Continuar' }).click();
 
   await expect(page.getByRole('heading', { name: 'Resumen' })).toBeVisible();

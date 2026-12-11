@@ -127,7 +127,7 @@ test('gestor registra, edita, ajusta, consulta historial y desactiva con version
   await page
     .getByLabel('Correo electrónico')
     .fill('gestor@techdistribution.test');
-  await page.getByLabel('Contraseña').fill('secret');
+  await page.getByLabel('Contraseña', { exact: true }).fill('secret');
   await page.getByRole('button', { name: 'Continuar' }).click();
   await expect(
     page.getByRole('heading', { name: 'Resumen de Inventario' }),
@@ -247,7 +247,7 @@ test('un cambio de rol lleva al login con el mensaje del servidor', async ({
   await page
     .getByLabel('Correo electrónico')
     .fill('gestor@techdistribution.test');
-  await page.getByLabel('Contraseña').fill('secret');
+  await page.getByLabel('Contraseña', { exact: true }).fill('secret');
   await page.getByRole('button', { name: 'Continuar' }).click();
   await expect(
     page.getByRole('heading', { name: 'Resumen de Inventario' }),
@@ -283,7 +283,7 @@ test('catálogo funciona en teléfono y conserva filtros al navegar', async ({
   await page
     .getByLabel('Correo electrónico')
     .fill('gestor@techdistribution.test');
-  await page.getByLabel('Contraseña').fill('secret');
+  await page.getByLabel('Contraseña', { exact: true }).fill('secret');
   await page.getByRole('button', { name: 'Continuar' }).click();
   await page.getByRole('link', { name: 'Catálogo', exact: true }).click();
   await page.getByLabel('Buscar por nombre o SKU').fill('LAP');
