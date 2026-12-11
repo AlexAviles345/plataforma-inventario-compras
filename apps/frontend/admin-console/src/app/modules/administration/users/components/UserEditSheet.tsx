@@ -3,6 +3,7 @@ import { useWatch } from 'react-hook-form';
 import {
   AlertTriangle,
   Eye,
+  Lock,
   EyeOff,
   LoaderCircle,
   Save,
@@ -23,6 +24,10 @@ import {
 } from '@shared/components/ui/sheet';
 import { GatewayApiError } from '@shared/services/gateway-api-error';
 
+import {
+  canManageAccount,
+  useAdministeredSystems,
+} from '../hooks/useAdministeredSystems';
 import { useUpdateUser } from '../hooks/useUpdateUser';
 import type { AdminUser } from '../types/users-admin.types';
 import { UserSystemAssignmentsField } from './UserSystemAssignmentsField';
@@ -42,7 +47,13 @@ function UserEditForm({
 }) {
   const [showPassword, setShowPassword] = useState(false);
   const { form, mutation, submit } = useUpdateUser(user, close);
+  const administeredSystems = useAdministeredSystems();
   const disabled = mutation.isPending;
+  // Auth rechaza estos cambios si el usuario pertenece a un sistema que el
+  // administrador actual no gestiona (USER_OUTSIDE_ADMIN_SCOPE).
+  const accountLocked =
+    !!user && !canManageAccount(user.assignments, administeredSystems);
+  const accountDisabled = disabled || accountLocked;
   const active = useWatch({ control: form.control, name: 'active' });
   const inventoryRole = useWatch({
     control: form.control,
@@ -61,6 +72,15 @@ function UserEditForm({
     <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col" noValidate>
       <div className="flex-1 space-y-5 overflow-y-auto px-4">
         <input type="hidden" {...form.register('userId')} />
+        {accountLocked && (
+          <div className="flex gap-3 rounded-xl border bg-muted/40 p-4 text-sm text-muted-foreground">
+            <Lock className="size-5 shrink-0" aria-hidden="true" />
+            Este usuario también pertenece a un sistema que no administras. Solo
+            puedes cambiar su acceso a tus sistemas; su correo, nombre,
+            contraseña y estado los gestiona un administrador de todos sus
+            sistemas.
+          </div>
+        )}
         <input
           type="hidden"
           {...form.register('expectedVersion', { valueAsNumber: true })}
@@ -71,7 +91,7 @@ function UserEditForm({
           <Input
             id="editUserEmail"
             type="email"
-            disabled={disabled}
+            disabled={accountDisabled}
             aria-invalid={Boolean(form.formState.errors.email)}
             {...form.register('email')}
           />
@@ -86,7 +106,7 @@ function UserEditForm({
           <Input
             id="editUserDisplayName"
             maxLength={200}
-            disabled={disabled}
+            disabled={accountDisabled}
             aria-invalid={Boolean(form.formState.errors.displayName)}
             {...form.register('displayName')}
           />
@@ -108,7 +128,7 @@ function UserEditForm({
               autoComplete="new-password"
               placeholder="Dejar en blanco para conservar la actual"
               maxLength={128}
-              disabled={disabled}
+              disabled={accountDisabled}
               className="pr-10"
               aria-invalid={Boolean(form.formState.errors.password)}
               {...form.register('password')}
@@ -120,7 +140,7 @@ function UserEditForm({
               aria-label={
                 showPassword ? 'Ocultar contraseña' : 'Ver contraseña'
               }
-              disabled={disabled}
+              disabled={accountDisabled}
             >
               {showPassword ? (
                 <EyeOff className="size-4" aria-hidden="true" />
@@ -154,6 +174,7 @@ function UserEditForm({
             form.formState.errors.inventoryRole?.message ??
             form.formState.errors.purchasesRole?.message
           }
+          administeredSystems={administeredSystems}
           disabled={disabled}
         />
 
@@ -167,7 +188,7 @@ function UserEditForm({
           <input
             type="checkbox"
             className="size-5 accent-indigo-600"
-            disabled={disabled}
+            disabled={accountDisabled}
             {...form.register('active')}
           />
         </label>

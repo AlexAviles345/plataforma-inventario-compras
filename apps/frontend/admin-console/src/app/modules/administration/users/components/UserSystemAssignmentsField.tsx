@@ -10,6 +10,8 @@ import {
   SelectValue,
 } from '@shared/components/ui/select';
 
+import type { SystemCode } from '@shared/types/auth-session.types';
+
 import type {
   InventoryAssignmentRole,
   PurchasesAssignmentRole,
@@ -18,20 +20,25 @@ import type {
 const INVENTORY_ROLE_HINTS: Record<InventoryAssignmentRole, string> = {
   NONE: 'No podrá consultar ni operar el inventario.',
   INVENTORY_MANAGER: 'Opera el catálogo de productos y ajustes de stock.',
-  ADMIN: 'Control total en inventario y administración de usuarios.',
+  ADMIN: 'Control total en inventario y administra las cuentas de inventario.',
 };
 
 const PURCHASES_ROLE_HINTS: Record<PurchasesAssignmentRole, string> = {
   NONE: 'No podrá consultar ni operar compras.',
   PURCHASES_AGENT: 'Crea y gestiona únicamente sus propias órdenes de compra.',
-  ADMIN: 'Supervisa órdenes de todos los usuarios y administra cuentas.',
+  ADMIN:
+    'Supervisa órdenes de todos los usuarios y administra las cuentas de compras.',
 };
+
+const NOT_ADMINISTERED_HINT =
+  'Solo un administrador de este sistema puede cambiar este acceso.';
 
 export function UserSystemAssignmentsField({
   inventoryRole,
   purchasesRole,
   onInventoryRoleChange,
   onPurchasesRoleChange,
+  administeredSystems,
   error,
   disabled,
 }: {
@@ -39,9 +46,13 @@ export function UserSystemAssignmentsField({
   purchasesRole: PurchasesAssignmentRole;
   onInventoryRoleChange: (role: InventoryAssignmentRole) => void;
   onPurchasesRoleChange: (role: PurchasesAssignmentRole) => void;
+  /** Sistemas cuyo acceso puede cambiar el administrador actual. */
+  administeredSystems: readonly SystemCode[];
   error?: string;
   disabled?: boolean;
 }) {
+  const managesInventory = administeredSystems.includes('INVENTORY');
+  const managesPurchases = administeredSystems.includes('PURCHASES');
   const hasInventory = inventoryRole !== 'NONE';
   const hasPurchases = purchasesRole !== 'NONE';
   const isAdmin = inventoryRole === 'ADMIN' || purchasesRole === 'ADMIN';
@@ -72,9 +83,13 @@ export function UserSystemAssignmentsField({
             onValueChange={(value) =>
               onInventoryRoleChange(value as InventoryAssignmentRole)
             }
-            disabled={disabled}
+            disabled={disabled || !managesInventory}
           >
-            <SelectTrigger className="w-full" aria-invalid={Boolean(error)}>
+            <SelectTrigger
+              className="w-full"
+              aria-label="Acceso a Inventario"
+              aria-invalid={Boolean(error)}
+            >
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -86,7 +101,9 @@ export function UserSystemAssignmentsField({
             </SelectContent>
           </Select>
           <p className="text-[11px] leading-4 text-muted-foreground">
-            {INVENTORY_ROLE_HINTS[inventoryRole]}
+            {managesInventory
+              ? INVENTORY_ROLE_HINTS[inventoryRole]
+              : NOT_ADMINISTERED_HINT}
           </p>
         </div>
         <div className="space-y-2 rounded-xl border p-4">
@@ -98,9 +115,13 @@ export function UserSystemAssignmentsField({
             onValueChange={(value) =>
               onPurchasesRoleChange(value as PurchasesAssignmentRole)
             }
-            disabled={disabled}
+            disabled={disabled || !managesPurchases}
           >
-            <SelectTrigger className="w-full" aria-invalid={Boolean(error)}>
+            <SelectTrigger
+              className="w-full"
+              aria-label="Acceso a Compras"
+              aria-invalid={Boolean(error)}
+            >
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -110,7 +131,9 @@ export function UserSystemAssignmentsField({
             </SelectContent>
           </Select>
           <p className="text-[11px] leading-4 text-muted-foreground">
-            {PURCHASES_ROLE_HINTS[purchasesRole]}
+            {managesPurchases
+              ? PURCHASES_ROLE_HINTS[purchasesRole]
+              : NOT_ADMINISTERED_HINT}
           </p>
         </div>
       </div>

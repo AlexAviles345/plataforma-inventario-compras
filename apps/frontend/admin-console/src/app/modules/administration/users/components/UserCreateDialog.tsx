@@ -15,6 +15,7 @@ import {
 import { Input } from '@shared/components/ui/input';
 import { Label } from '@shared/components/ui/label';
 
+import { useAdministeredSystems } from '../hooks/useAdministeredSystems';
 import { useCreateUser } from '../hooks/useCreateUser';
 import { UserSystemAssignmentsField } from './UserSystemAssignmentsField';
 
@@ -22,6 +23,7 @@ export function UserCreateDialog() {
   const [open, setOpen] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const { form, mutation, submit } = useCreateUser(() => setOpen(false));
+  const administeredSystems = useAdministeredSystems();
   const disabled = mutation.isPending;
 
   return (
@@ -125,6 +127,7 @@ export function UserCreateDialog() {
               form.formState.errors.inventoryRole?.message ??
               form.formState.errors.purchasesRole?.message
             }
+            administeredSystems={administeredSystems}
             disabled={disabled}
           />
           {mutation.error && <ApiErrorAlert error={mutation.error} />}
