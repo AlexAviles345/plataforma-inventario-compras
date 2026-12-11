@@ -1,5 +1,6 @@
 import { AuthDomainError } from '../common/errors';
 import {
+  adminScopeViolations,
   displayNameViolations,
   emailViolations,
   normalizeDisplayName,
@@ -7,7 +8,9 @@ import {
   passwordViolations,
   sameAssignments,
   throwIfInvalid,
+  throwIfOutsideAdminScope,
   validateAssignments,
+  type Assignment,
 } from './user-rules';
 
 describe('email', () => {
@@ -148,5 +151,133 @@ describe('throwIfInvalid', () => {
       }) as AuthDomainError,
     );
     expect(() => throwIfInvalid([])).not.toThrow();
+  });
+});
+
+describe('admin scope', () => {
+  const purchasesAdmin = ['PURCHASES'] as const;
+  const both = ['INVENTORY', 'PURCHASES'] as const;
+  const inventoryManager: Assignment = {
+    system: 'INVENTORY',
+    role: 'INVENTORY_MANAGER',
+  };
+  const inventoryAdmin: Assignment = { system: 'INVENTORY', role: 'ADMIN' };
+  const purchasesAgent: Assignment = {
+    system: 'PURCHASES',
+    role: 'PURCHASES_AGENT',
+  };
+  const purchasesAdminRole: Assignment = { system: 'PURCHASES', role: 'ADMIN' };
+  const codes = (details: { code: string }[]) => details.map((d) => d.code);
+
+  it('lets a full admin change anything', () => {
+    expect(
+      adminScopeViolations({
+        scope: both,
+        current: [inventoryManager],
+        next: [inventoryAdmin, purchasesAdminRole],
+        accountFieldsChanged: true,
+      }),
+    ).toEqual([]);
+  });
+
+  it('rejects creating assignments in a system the actor does not administer', () => {
+    expect(
+      codes(
+        adminScopeViolations({
+          scope: purchasesAdmin,
+          current: [],
+          next: [inventoryAdmin, purchasesAgent],
+          accountFieldsChanged: false,
+        }),
+      ),
+    ).toEqual(['SYSTEM_NOT_ADMINISTERED']);
+  });
+
+  it('allows changing only the administered system and keeps the other intact', () => {
+    expect(
+      adminScopeViolations({
+        scope: purchasesAdmin,
+        current: [inventoryManager, purchasesAgent],
+        next: [inventoryManager, purchasesAdminRole],
+        accountFieldsChanged: false,
+      }),
+    ).toEqual([]);
+    expect(
+      adminScopeViolations({
+        scope: purchasesAdmin,
+        current: [inventoryManager],
+        next: [inventoryManager, purchasesAgent],
+        accountFieldsChanged: false,
+      }),
+    ).toEqual([]);
+  });
+
+  it.each([
+    ['promoting', [inventoryManager], [inventoryAdmin]],
+    ['removing', [inventoryManager, purchasesAgent], [purchasesAgent]],
+    ['adding', [purchasesAgent], [inventoryManager, purchasesAgent]],
+  ])('rejects %s an assignment outside the scope', (_label, current, next) => {
+    expect(
+      adminScopeViolations({
+        scope: purchasesAdmin,
+        current,
+        next,
+        accountFieldsChanged: false,
+      }),
+    ).toEqual([
+      {
+        field: 'assignments',
+        code: 'SYSTEM_NOT_ADMINISTERED',
+        message: 'No administras el sistema INVENTORY',
+      },
+    ]);
+  });
+
+  it('protects account fields of users that belong to other systems', () => {
+    expect(
+      codes(
+        adminScopeViolations({
+          scope: purchasesAdmin,
+          current: [inventoryManager, purchasesAgent],
+          next: [inventoryManager, purchasesAgent],
+          accountFieldsChanged: true,
+        }),
+      ),
+    ).toEqual(['USER_OUTSIDE_ADMIN_SCOPE']);
+    expect(
+      adminScopeViolations({
+        scope: purchasesAdmin,
+        current: [purchasesAgent],
+        next: [purchasesAgent],
+        accountFieldsChanged: true,
+      }),
+    ).toEqual([]);
+  });
+
+  it('denies everything with an empty scope', () => {
+    expect(
+      codes(
+        adminScopeViolations({
+          scope: [],
+          current: [],
+          next: [purchasesAgent],
+          accountFieldsChanged: false,
+        }),
+      ),
+    ).toEqual(['SYSTEM_NOT_ADMINISTERED']);
+  });
+
+  it('throws 403 FORBIDDEN only when there are violations', () => {
+    expect(() =>
+      throwIfOutsideAdminScope([
+        { field: 'account', code: 'USER_OUTSIDE_ADMIN_SCOPE', message: 'x' },
+      ]),
+    ).toThrow(
+      expect.objectContaining({
+        statusCode: 403,
+        code: 'FORBIDDEN',
+      }) as AuthDomainError,
+    );
+    expect(() => throwIfOutsideAdminScope([])).not.toThrow();
   });
 });

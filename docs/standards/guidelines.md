@@ -29,7 +29,7 @@ Payload de acceso obligatorio, además de `iss` y `aud`:
 
 | Operación | ADMIN | INVENTORY_MANAGER | PURCHASES_AGENT |
 | --- | --- | --- | --- |
-| Administrar usuarios y sistemas en Auth | Sí | No | No |
+| Administrar usuarios y sistemas en Auth | Sí, en los sistemas donde es ADMIN | No | No |
 | Consultar/crear/editar productos con token INVENTORY | Sí | Sí | No |
 | Consultar/crear/editar/enviar/cancelar órdenes con token PURCHASES | Sí, todas | No | Sí, solo propias |
 

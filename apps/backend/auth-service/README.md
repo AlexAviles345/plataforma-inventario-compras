@@ -138,7 +138,7 @@ Rutas de negocio bajo `/api/auth`:
 | `GET /users/{id}`         | ADMIN   | 200; 404 si no existe                                                       |
 | `PUT /users/{id}`         | ADMIN   | Parcial con `expectedVersion`; 409 `VERSION_CONFLICT` o `LAST_ACTIVE_ADMIN` |
 
-Las rutas ADMIN aceptan un token ADMIN de cualquiera de los dos sistemas. Swagger documenta la envoltura completa y un ejemplo por cada código de error; se rechaza en producción cuando `NODE_ENV=production`.
+Las rutas ADMIN aceptan un token ADMIN de cualquiera de los dos sistemas, pero la escritura queda limitada a los sistemas que el actor administra: solo puede crear o cambiar asignaciones de esos sistemas (`403 FORBIDDEN` con detalle `SYSTEM_NOT_ADMINISTERED`) y solo cambia email, nombre, contraseña o estado de usuarios cuyas asignaciones estén todas en su alcance (`USER_OUTSIDE_ADMIN_SCOPE`). La consulta del catálogo sigue abierta a cualquier ADMIN. Swagger documenta la envoltura completa y un ejemplo por cada código de error; se rechaza en producción cuando `NODE_ENV=production`.
 
 ## Validación
 

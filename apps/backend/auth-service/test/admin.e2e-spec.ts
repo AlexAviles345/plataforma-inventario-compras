@@ -409,6 +409,131 @@ describe('Admin endpoints (HTTP)', () => {
     });
   });
 
+  describe('alcance por sistema', () => {
+    let purchasesAdminToken: string;
+
+    const userRow = async (email: string) => {
+      const [row] = await dataSource.query<{ id: string; version: string }[]>(
+        'SELECT id, version FROM users WHERE email = $1',
+        [email],
+      );
+      // version es bigint: el driver de PostgreSQL lo devuelve como texto.
+      return row && { id: row.id, version: Number(row.version) };
+    };
+
+    beforeEach(async () => {
+      await users.createUser(
+        {
+          email: 'compras-admin@techdistribution.com',
+          displayName: 'Admin de Compras',
+          password: PASSWORD,
+          assignments: [
+            { system: 'INVENTORY', role: 'INVENTORY_MANAGER' },
+            { system: 'PURCHASES', role: 'ADMIN' },
+          ],
+        },
+        { actorUserId: null },
+      );
+      purchasesAdminToken = await login(
+        'compras-admin@techdistribution.com',
+        'PURCHASES',
+      );
+    });
+
+    it('lists users and creates accounts only for the administered system', async () => {
+      expect(
+        (await as(purchasesAdminToken).get('/api/auth/users')).status,
+      ).toBe(200);
+
+      const outside = await as(purchasesAdminToken)
+        .post('/api/auth/users')
+        .send(
+          newUser({
+            assignments: [
+              { system: 'INVENTORY', role: 'ADMIN' },
+              { system: 'PURCHASES', role: 'PURCHASES_AGENT' },
+            ],
+          }),
+        );
+      expect(outside.status).toBe(403);
+      expect(body(outside).code).toBe('FORBIDDEN');
+      expect(fields(outside)).toEqual(['assignments:SYSTEM_NOT_ADMINISTERED']);
+      expect(await userRow('nuevo@techdistribution.com')).toBeUndefined();
+
+      const inside = await as(purchasesAdminToken)
+        .post('/api/auth/users')
+        .send(newUser());
+      expect(inside.status).toBe(201);
+    });
+
+    it('changes only the administered assignments of a user from another system', async () => {
+      const gestor = await userRow('gestor@techdistribution.com');
+      const keepInventory = { system: 'INVENTORY', role: 'INVENTORY_MANAGER' };
+
+      const promote = await as(purchasesAdminToken)
+        .put(`/api/auth/users/${gestor.id}`)
+        .send({
+          expectedVersion: gestor.version,
+          assignments: [{ system: 'INVENTORY', role: 'ADMIN' }],
+        });
+      expect(promote.status).toBe(403);
+      expect(fields(promote)).toEqual(['assignments:SYSTEM_NOT_ADMINISTERED']);
+
+      const takeover = await as(purchasesAdminToken)
+        .put(`/api/auth/users/${gestor.id}`)
+        .send({
+          expectedVersion: gestor.version,
+          password: 'Nueva-Clave-2026',
+        });
+      expect(takeover.status).toBe(403);
+      expect(fields(takeover)).toEqual(['account:USER_OUTSIDE_ADMIN_SCOPE']);
+
+      const grant = await as(purchasesAdminToken)
+        .put(`/api/auth/users/${gestor.id}`)
+        .send({
+          expectedVersion: gestor.version,
+          assignments: [
+            keepInventory,
+            { system: 'PURCHASES', role: 'PURCHASES_AGENT' },
+          ],
+        });
+      expect(grant.status).toBe(200);
+      expect(body<UserBody>(grant).data.assignments).toEqual([
+        keepInventory,
+        { system: 'PURCHASES', role: 'PURCHASES_AGENT' },
+      ]);
+    });
+
+    it('manages the account of users that only belong to the administered system', async () => {
+      const created = await as(purchasesAdminToken)
+        .post('/api/auth/users')
+        .send(newUser());
+      const user = body<UserBody>(created).data;
+      const updated = await as(purchasesAdminToken)
+        .put(`/api/auth/users/${user.id}`)
+        .send({
+          expectedVersion: user.version,
+          displayName: 'Agente renombrado',
+          password: 'Nueva-Clave-2026',
+          active: false,
+        });
+      expect(updated.status).toBe(200);
+      expect(body<UserBody>(updated).data.active).toBe(false);
+    });
+
+    it('keeps full admins unrestricted', async () => {
+      const gestor = await userRow('gestor@techdistribution.com');
+      const response = await as(adminToken)
+        .put(`/api/auth/users/${gestor.id}`)
+        .send({
+          expectedVersion: gestor.version,
+          password: 'Nueva-Clave-2026',
+          assignments: [{ system: 'INVENTORY', role: 'ADMIN' }],
+        });
+      expect(response.status).toBe(200);
+    });
+  });
+
   describe('OpenAPI', () => {
     it('documents every admin path with the envelope and error examples', async () => {
       const response = await request(server).get('/api/auth/openapi.json');

@@ -16,6 +16,11 @@ export interface Principal {
   email: string;
   role: Role;
   system: SystemCode;
+  /**
+   * Solo AdminGuard lo establece: sistemas donde el actor es ADMIN según la
+   * base, no según el token. Acota qué asignaciones y cuentas puede gestionar.
+   */
+  adminSystems?: readonly SystemCode[];
 }
 
 type AuthenticatedRequest = Request & { principal?: Principal };
@@ -34,7 +39,9 @@ const forbidden = () =>
  * `x-user-*` del Gateway: revalida el JWT del header Authorization y exige
  * `role: ADMIN` (de cualquiera de los dos sistemas). Como Auth es dueño de los
  * usuarios, además comprueba que el usuario siga activo y conserve el rol ADMIN
- * en ese sistema, así una desactivación surte efecto de inmediato aquí.
+ * en ese sistema, así una desactivación surte efecto de inmediato aquí. Deja en
+ * `adminSystems` todos los sistemas donde es ADMIN: UsersService limita a ellos
+ * las asignaciones y cuentas que puede modificar.
  */
 @Injectable()
 export class AdminGuard implements CanActivate {
@@ -68,14 +75,19 @@ export class AdminGuard implements CanActivate {
     if (claims.role !== 'ADMIN') throw forbidden();
 
     const [state] = await this.dataSource.query<
-      { active: boolean; admin: boolean }[]
+      { active: boolean; admin_systems: SystemCode[] }[]
     >(
-      `SELECT u.active, EXISTS (
-         SELECT 1 FROM user_systems us
-          WHERE us.user_id = u.id AND us.system_code = $2 AND us.role = 'ADMIN'
-       ) AS admin
-         FROM users u WHERE u.id = $1`,
-      [claims.sub, claims.system],
+      `SELECT u.active,
+              COALESCE(
+                json_agg(us.system_code ORDER BY us.system_code)
+                  FILTER (WHERE us.role = 'ADMIN'),
+                '[]'::json
+              ) AS admin_systems
+         FROM users u
+         LEFT JOIN user_systems us ON us.user_id = u.id
+        WHERE u.id = $1
+        GROUP BY u.id`,
+      [claims.sub],
     );
     if (!state?.active)
       throw new AuthDomainError(
@@ -85,13 +97,14 @@ export class AdminGuard implements CanActivate {
         [],
         { 'WWW-Authenticate': 'Bearer error="invalid_token"' },
       );
-    if (!state.admin) throw forbidden();
+    if (!state.admin_systems.includes(claims.system)) throw forbidden();
 
     request.principal = {
       userId: claims.sub,
       email: claims.email,
       role: claims.role,
       system: claims.system,
+      adminSystems: state.admin_systems,
     };
     return true;
   }

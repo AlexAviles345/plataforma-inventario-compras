@@ -370,6 +370,7 @@ describe('Login and admin authorization (HTTP)', () => {
           email: 'admin@techdistribution.com',
           role: 'ADMIN',
           system,
+          adminSystems: ['INVENTORY', 'PURCHASES'],
         });
       }
     });

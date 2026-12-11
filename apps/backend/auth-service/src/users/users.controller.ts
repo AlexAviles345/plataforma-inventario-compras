@@ -77,7 +77,8 @@ export class UsersController {
   @ResponseMessage('Usuario creado exitosamente')
   @ApiOperation({
     summary: 'Crea un usuario con sus asignaciones',
-    description: 'Solo ADMIN. Publica UserCreated mediante el outbox.',
+    description:
+      'Solo ADMIN. Las asignaciones se limitan a los sistemas que administra el actor (403 FORBIDDEN, SYSTEM_NOT_ADMINISTERED). Publica UserCreated mediante el outbox.',
   })
   @ApiSuccess({
     status: 201,
@@ -92,6 +93,7 @@ export class UsersController {
   ) {
     const user = await this.users.createUser(body, {
       actorUserId: principal.userId,
+      adminScope: principal.adminSystems ?? [],
     });
     response.location(`/api/auth/users/${user.id}`);
     return user;
@@ -161,7 +163,7 @@ export class UsersController {
   @ApiOperation({
     summary: 'Actualiza un usuario con control optimista',
     description:
-      'Solo ADMIN. Parcial: conserva los campos omitidos; assignments reemplaza la lista. active:false desactiva. Publica UserUpdated si cambia el snapshot público.',
+      'Solo ADMIN. Parcial: conserva los campos omitidos; assignments reemplaza la lista. active:false desactiva. Un ADMIN de un solo sistema solo cambia asignaciones de ese sistema (SYSTEM_NOT_ADMINISTERED) y solo cambia email, nombre, contraseña o estado de usuarios sin asignaciones en otros sistemas (USER_OUTSIDE_ADMIN_SCOPE); ambos responden 403 FORBIDDEN. Publica UserUpdated si cambia el snapshot público.',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiSuccess({
@@ -186,6 +188,9 @@ export class UsersController {
     @Body() body: UpdateUserDto,
     @CurrentPrincipal() principal: Principal,
   ) {
-    return this.users.updateUser(id, body, { actorUserId: principal.userId });
+    return this.users.updateUser(id, body, {
+      actorUserId: principal.userId,
+      adminScope: principal.adminSystems ?? [],
+    });
   }
 }

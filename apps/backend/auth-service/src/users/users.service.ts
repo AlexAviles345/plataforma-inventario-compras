@@ -12,6 +12,7 @@ import { enqueueUserEvent } from '../events/outbox';
 import { buildUserEvent, type PublicUserSnapshot } from '../events/user-event';
 import { PasswordHasher } from './password-hasher';
 import {
+  adminScopeViolations,
   displayNameViolations,
   emailViolations,
   hasAdminRole,
@@ -21,7 +22,9 @@ import {
   sameAssignments,
   sortAssignments,
   throwIfInvalid,
+  throwIfOutsideAdminScope,
   validateAssignments,
+  type AdminScope,
   type Assignment,
   type AssignmentInput,
 } from './user-rules';
@@ -70,6 +73,12 @@ export interface ActorContext {
   /** Nulo solo para el bootstrap inicial. */
   actorUserId: string | null;
   auditAction?: AuditAction;
+  /**
+   * Sistemas que administra el actor. Las rutas HTTP siempre lo envían; solo
+   * las llamadas internas de confianza (bootstrap, pruebas) lo omiten y no
+   * quedan acotadas.
+   */
+  adminScope?: AdminScope;
 }
 
 /** Vista de lectura de un usuario: nunca contiene el hash. */
@@ -321,6 +330,15 @@ export class UsersService {
     actor: ActorContext,
   ): Promise<UserView> {
     const user = await this.prepareNewUser(input);
+    if (actor.adminScope)
+      throwIfOutsideAdminScope(
+        adminScopeViolations({
+          scope: actor.adminScope,
+          current: [],
+          next: user.assignments,
+          accountFieldsChanged: false,
+        }),
+      );
     const correlationId = currentRequestId() ?? randomUUID();
     try {
       return await this.dataSource.transaction((manager) =>
@@ -500,6 +518,18 @@ export class UsersService {
         if (!sameAssignments(next.assignments, current))
           changes.push('assignments');
         if (changes.length === 0) return toView(user, current);
+
+        if (actor.adminScope)
+          throwIfOutsideAdminScope(
+            adminScopeViolations({
+              scope: actor.adminScope,
+              current,
+              next: next.assignments,
+              accountFieldsChanged: changes.some(
+                (change) => change !== 'assignments',
+              ),
+            }),
+          );
 
         const wasActiveAdmin = user.active && hasAdminRole(current);
         const staysActiveAdmin = next.active && hasAdminRole(next.assignments);

@@ -173,6 +173,59 @@ export function sameAssignments(
 export const hasAdminRole = (assignments: readonly Assignment[]) =>
   assignments.some((assignment) => assignment.role === 'ADMIN');
 
+/**
+ * Alcance administrativo: sistemas en los que el actor es ADMIN. Un ADMIN de un
+ * solo sistema gestiona únicamente las asignaciones de ese sistema y solo
+ * modifica los datos de cuenta (email, nombre, contraseña, estado) de usuarios
+ * cuyas asignaciones administra por completo; si no, podría tomar el control de
+ * cuentas del otro sistema (por ejemplo, restableciendo su contraseña).
+ */
+export type AdminScope = readonly SystemCode[];
+
+const roleIn = (assignments: readonly Assignment[], system: SystemCode) =>
+  assignments.find((item) => item.system === system)?.role;
+
+/**
+ * Para una creación `current` es la lista vacía. Cada usuario tiene como mucho
+ * una asignación por sistema, así que basta comparar el rol de cada sistema
+ * ajeno al alcance antes y después del cambio.
+ */
+export function adminScopeViolations(input: {
+  scope: AdminScope;
+  current: readonly Assignment[];
+  next: readonly Assignment[];
+  accountFieldsChanged: boolean;
+}): ErrorDetail[] {
+  const { scope, current, next } = input;
+  const foreign = SYSTEM_CODES.filter((system) => !scope.includes(system));
+  const details: ErrorDetail[] = foreign
+    .filter((system) => roleIn(current, system) !== roleIn(next, system))
+    .map((system) => ({
+      field: 'assignments',
+      code: 'SYSTEM_NOT_ADMINISTERED',
+      message: `No administras el sistema ${system}`,
+    }));
+  const managedElsewhere = foreign.some((system) => roleIn(current, system));
+  if (input.accountFieldsChanged && managedElsewhere)
+    details.push({
+      field: 'account',
+      code: 'USER_OUTSIDE_ADMIN_SCOPE',
+      message:
+        'Solo quien administra todos los sistemas del usuario puede cambiar su email, nombre, contraseña o estado',
+    });
+  return details;
+}
+
+export function throwIfOutsideAdminScope(details: ErrorDetail[]): void {
+  if (details.length > 0)
+    throw new AuthDomainError(
+      403,
+      ErrorCode.FORBIDDEN,
+      'La operación incluye sistemas que no administras',
+      details,
+    );
+}
+
 export function throwIfInvalid(details: ErrorDetail[]): void {
   if (details.length > 0)
     throw new AuthDomainError(

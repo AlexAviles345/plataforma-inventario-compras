@@ -107,6 +107,7 @@ Este documento detalla el plan técnico secuencial para implementar el microserv
 - `src/auth/admin.guard.ts`:
   - Revalida el JWT del header `Authorization` y no confía en `x-user-*`. Acepta solo `role: ADMIN`, de cualquiera de los dos sistemas.
   - Además consulta la base: un usuario inactivo responde `401 INVALID_TOKEN` y uno sin ADMIN en ese sistema responde `403 FORBIDDEN`.
+  - El principal incluye `adminSystems`, los sistemas donde el actor es ADMIN; `UsersService` limita con ellos qué asignaciones y qué cuentas puede escribir.
   - `@CurrentPrincipal()` entrega la identidad para usarla como actor en la fase 5.
 - OpenAPI declara `bearer` y documenta el login.
 - Pruebas:
