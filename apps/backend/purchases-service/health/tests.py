@@ -77,6 +77,7 @@ class FoundationTests(SimpleTestCase):
             {"status": "ok", "service": "purchases-service"},
         )
 
+    @override_settings(DOCS_ENABLED=True)
     def test_development_documentation(self):
         schema_response = self.client.get("/api/purchases/openapi.json")
         swagger_response = self.client.get("/docs")
@@ -176,6 +177,7 @@ class FoundationTests(SimpleTestCase):
         self.assertEqual(response.status_code, 401)
         self.assertEqual(response["Content-Type"], "application/json")
 
+    @override_settings(DOCS_ENABLED=True)
     def test_runserver_displays_swagger_and_openapi_links_on_bind(self):
         stdout = StringIO()
         cmd = RunserverCommand(stdout=stdout)

@@ -3,7 +3,7 @@ import uuid
 from datetime import UTC, datetime
 
 from django.conf import settings
-from django.test import TestCase
+from django.test import TestCase, override_settings
 
 from core.authentication import encode_hs256_jwt
 from projections.models import ProductProjection, ProjectionProductUnit, UserProjection
@@ -291,6 +291,7 @@ class ProductCatalogEndpointsTests(TestCase):
         self.assertEqual(response.status_code, 405)
         self.assertEqual(response.json()["code"], "METHOD_NOT_ALLOWED")
 
+    @override_settings(DOCS_ENABLED=True)
     def test_openapi_includes_product_catalog_contract(self) -> None:
         response = self.client.get(
             "/api/purchases/openapi.json",
