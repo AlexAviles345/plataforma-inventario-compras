@@ -54,6 +54,7 @@ interface RefreshRow {
   replaced_by_id: string | null;
   email: string;
   active: boolean;
+  console_access: boolean;
   role: Role | null;
   ttl: number;
 }
@@ -195,7 +196,8 @@ export class RefreshSessionService {
         const [row] = await manager.query<RefreshRow[]>(
           `SELECT rs.id, rs.family_id, rs.user_id, rs.system_code,
                   rs.csrf_hash, rs.expires_at, rs.revoked_at,
-                  rs.replaced_by_id, u.email, u.active, us.role,
+                  rs.replaced_by_id, u.email, u.active, u.console_access,
+                  us.role,
                   s.access_token_ttl_seconds AS ttl
              FROM refresh_sessions rs
              JOIN users u ON u.id = rs.user_id
@@ -229,7 +231,9 @@ export class RefreshSessionService {
           return { status: 'invalid' };
         }
 
-        if (row.expires_at <= now || !row.active || !row.role) {
+        // Sin `system` la sesión es de la consola: perder ese acceso la cierra.
+        const lostConsole = !input.system && !row.console_access;
+        if (row.expires_at <= now || !row.active || !row.role || lostConsole) {
           await this.revokeFamily(manager, row.family_id, now);
           return { status: 'invalid' };
         }

@@ -29,6 +29,7 @@ export function useUpdateUser(
       displayName: user?.displayName ?? '',
       password: '',
       active: user?.active ?? true,
+      consoleAccess: user?.consoleAccess ?? false,
       ...assignments,
     },
   });
@@ -40,6 +41,7 @@ export function useUpdateUser(
         displayName: values.displayName.trim(),
         ...(values.password.length > 0 ? { password: values.password } : {}),
         active: values.active,
+        consoleAccess: values.consoleAccess,
         assignments: toAssignments(values.inventoryRole, values.purchasesRole),
       }),
     onSuccess: async () => {

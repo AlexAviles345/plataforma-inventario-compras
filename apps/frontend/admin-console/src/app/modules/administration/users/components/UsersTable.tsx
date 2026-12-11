@@ -1,4 +1,4 @@
-import { Pencil, ShieldCheck, UserRoundX } from 'lucide-react';
+import { MonitorCog, Pencil, ShieldCheck, UserRoundX } from 'lucide-react';
 
 import { Badge } from '@shared/components/ui/badge';
 import { Button } from '@shared/components/ui/button';
@@ -60,6 +60,11 @@ export function UsersTable({
                         · {ROLE_LABELS[assignment.role]}
                       </Badge>
                     ))}
+                    {user.consoleAccess && (
+                      <Badge className="bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200">
+                        <MonitorCog /> Consola
+                      </Badge>
+                    )}
                   </div>
                 </TableCell>
                 <TableCell>

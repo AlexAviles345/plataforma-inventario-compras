@@ -278,6 +278,8 @@ try {
           { system: "INVENTORY", role: "INVENTORY_MANAGER" },
           { system: "PURCHASES", role: "PURCHASES_AGENT" },
         ],
+        // El login sin sistema (consola) entrega los tokens de ambos sistemas.
+        consoleAccess: true,
       },
     })
   ).data;

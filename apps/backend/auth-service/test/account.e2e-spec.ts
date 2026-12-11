@@ -37,6 +37,8 @@ describe('Cuenta central (HTTP)', () => {
           { system: 'INVENTORY', role: 'INVENTORY_MANAGER' },
           { system: 'PURCHASES', role: 'PURCHASES_AGENT' },
         ],
+        // El login sin sistema abre una sesión de consola.
+        consoleAccess: true,
       },
       { actorUserId: null },
     );

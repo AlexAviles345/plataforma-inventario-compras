@@ -21,6 +21,8 @@ export interface Principal {
    * base, no según el token. Acota qué asignaciones y cuentas puede gestionar.
    */
   adminSystems?: readonly SystemCode[];
+  /** Solo AdminGuard lo establece: si el actor entra a la consola. */
+  consoleAccess?: boolean;
 }
 
 type AuthenticatedRequest = Request & { principal?: Principal };
@@ -41,7 +43,8 @@ const forbidden = () =>
  * usuarios, además comprueba que el usuario siga activo y conserve el rol ADMIN
  * en ese sistema, así una desactivación surte efecto de inmediato aquí. Deja en
  * `adminSystems` todos los sistemas donde es ADMIN: UsersService limita a ellos
- * las asignaciones y cuentas que puede modificar.
+ * las asignaciones y cuentas que puede modificar. `consoleAccess` distingue a
+ * quien administra desde la consola de quien lo hace desde la app de un sistema.
  */
 @Injectable()
 export class AdminGuard implements CanActivate {
@@ -75,9 +78,13 @@ export class AdminGuard implements CanActivate {
     if (claims.role !== 'ADMIN') throw forbidden();
 
     const [state] = await this.dataSource.query<
-      { active: boolean; admin_systems: SystemCode[] }[]
+      {
+        active: boolean;
+        console_access: boolean;
+        admin_systems: SystemCode[];
+      }[]
     >(
-      `SELECT u.active,
+      `SELECT u.active, u.console_access,
               COALESCE(
                 json_agg(us.system_code ORDER BY us.system_code)
                   FILTER (WHERE us.role = 'ADMIN'),
@@ -105,6 +112,7 @@ export class AdminGuard implements CanActivate {
       role: claims.role,
       system: claims.system,
       adminSystems: state.admin_systems,
+      consoleAccess: state.console_access,
     };
     return true;
   }

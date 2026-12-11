@@ -186,15 +186,28 @@ const roleIn = (assignments: readonly Assignment[], system: SystemCode) =>
   assignments.find((item) => item.system === system)?.role;
 
 /**
+ * Acceso a la consola de administración: `actor` indica si quien opera lo
+ * tiene; `current` y `next`, el valor del usuario afectado antes y después.
+ */
+export interface ConsoleAccessChange {
+  actor: boolean;
+  current: boolean;
+  next: boolean;
+}
+
+/**
  * Para una creación `current` es la lista vacía. Cada usuario tiene como mucho
  * una asignación por sistema, así que basta comparar el rol de cada sistema
- * ajeno al alcance antes y después del cambio.
+ * ajeno al alcance antes y después del cambio. Solo quien entra a la consola
+ * otorga o retira ese acceso y cambia la cuenta de otro usuario de consola; si
+ * no, un ADMIN de un sistema podría restablecer su contraseña y entrar.
  */
 export function adminScopeViolations(input: {
   scope: AdminScope;
   current: readonly Assignment[];
   next: readonly Assignment[];
   accountFieldsChanged: boolean;
+  console?: ConsoleAccessChange;
 }): ErrorDetail[] {
   const { scope, current, next } = input;
   const foreign = SYSTEM_CODES.filter((system) => !scope.includes(system));
@@ -205,13 +218,26 @@ export function adminScopeViolations(input: {
       code: 'SYSTEM_NOT_ADMINISTERED',
       message: `No administras el sistema ${system}`,
     }));
+  const access = input.console ?? {
+    actor: false,
+    current: false,
+    next: false,
+  };
+  if (access.current !== access.next && !access.actor)
+    details.push({
+      field: 'consoleAccess',
+      code: 'CONSOLE_NOT_ADMINISTERED',
+      message:
+        'Solo quien tiene acceso a la consola puede otorgarlo o retirarlo',
+    });
   const managedElsewhere = foreign.some((system) => roleIn(current, system));
-  if (input.accountFieldsChanged && managedElsewhere)
+  const protectedConsoleUser = access.current && !access.actor;
+  if (input.accountFieldsChanged && (managedElsewhere || protectedConsoleUser))
     details.push({
       field: 'account',
       code: 'USER_OUTSIDE_ADMIN_SCOPE',
       message:
-        'Solo quien administra todos los sistemas del usuario puede cambiar su email, nombre, contraseña o estado',
+        'Solo quien administra todos los sistemas del usuario y, si entra a la consola, tiene ese acceso puede cambiar su email, nombre, contraseña o estado',
     });
   return details;
 }

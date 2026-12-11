@@ -34,6 +34,7 @@ export const userCreateSchema = z
       .string()
       .min(12, 'La contraseña inicial debe tener al menos 12 caracteres')
       .max(128, 'La contraseña no puede exceder 128 caracteres'),
+    consoleAccess: z.boolean(),
     ...assignmentFields,
   })
   .refine(hasAssignment, assignmentError);
@@ -55,6 +56,7 @@ export const userEditSchema = z
         'La nueva contraseña debe tener al menos 12 caracteres',
       ),
     active: z.boolean(),
+    consoleAccess: z.boolean(),
     ...assignmentFields,
   })
   .refine(hasAssignment, assignmentError);

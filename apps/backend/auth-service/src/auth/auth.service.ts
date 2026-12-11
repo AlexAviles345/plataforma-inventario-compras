@@ -22,6 +22,7 @@ interface LoginRow {
   email: string;
   password_hash: string;
   active: boolean;
+  console_access: boolean;
   system_code: SystemCode | null;
   role: Role | null;
   ttl: number | null;
@@ -53,13 +54,14 @@ export class AuthService implements OnModuleInit {
 
   /**
    * Verifica contraseña, usuario activo y sus asignaciones de sistema.
-   * Si se especifica `system`, exige asignación explícita a ese sistema.
+   * Si se especifica `system`, exige asignación explícita a ese sistema; sin
+   * `system` la sesión es de la consola y exige el acceso explícito a ella.
    * Siempre ejecuta exactamente una verificación Argon2 (contra un hash
    * simulado si el email no existe) para no distinguir los casos por tiempo.
    */
   async login(input: LoginInput): Promise<RenewableSession> {
     const rows = await this.dataSource.query<LoginRow[]>(
-      `SELECT u.id, u.email, u.password_hash, u.active,
+      `SELECT u.id, u.email, u.password_hash, u.active, u.console_access,
               us.system_code, us.role, s.access_token_ttl_seconds AS ttl
          FROM users u
          LEFT JOIN user_systems us ON us.user_id = u.id
@@ -85,7 +87,13 @@ export class AuthService implements OnModuleInit {
       ? assignments.find((item) => item.system === input.system)
       : assignments[0];
 
-    if (!userRow || !passwordMatches || !userRow.active || !primaryAssignment)
+    if (
+      !userRow ||
+      !passwordMatches ||
+      !userRow.active ||
+      !primaryAssignment ||
+      (!input.system && !userRow.console_access)
+    )
       throw invalidCredentials();
 
     return this.sessions.start(

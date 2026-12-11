@@ -148,6 +148,7 @@ describe('Login and admin authorization (HTTP)', () => {
         { system: 'INVENTORY', role: 'ADMIN' },
         { system: 'PURCHASES', role: 'ADMIN' },
       ],
+      consoleAccess: true,
     });
     manager = await createUser({
       email: 'gestor@techdistribution.com',
@@ -249,6 +250,15 @@ describe('Login and admin authorization (HTTP)', () => {
         ]),
       );
 
+      // Sin acceso a la consola el login sin sistema falla como cualquier otro.
+      await login({
+        email: 'gestor@techdistribution.com',
+        password: PASSWORD,
+      }).expect(401);
+      await dataSource.query(
+        `UPDATE users SET console_access = true WHERE id = $1`,
+        [manager.id],
+      );
       const managerResponse = await login({
         email: 'gestor@techdistribution.com',
         password: PASSWORD,
@@ -371,6 +381,7 @@ describe('Login and admin authorization (HTTP)', () => {
           role: 'ADMIN',
           system,
           adminSystems: ['INVENTORY', 'PURCHASES'],
+          consoleAccess: true,
         });
       }
     });

@@ -24,6 +24,7 @@ interface UserBody {
   email: string;
   displayName: string;
   active: boolean;
+  consoleAccess: boolean;
   version: number;
   assignments: { system: string; role: string }[];
   createdAt: string;
@@ -88,6 +89,7 @@ describe('Admin endpoints (HTTP)', () => {
           { system: 'INVENTORY', role: 'ADMIN' },
           { system: 'PURCHASES', role: 'ADMIN' },
         ],
+        consoleAccess: true,
       },
       { actorUserId: null },
     );
@@ -173,6 +175,7 @@ describe('Admin endpoints (HTTP)', () => {
       expect(Object.keys(created.data).sort()).toEqual([
         'active',
         'assignments',
+        'consoleAccess',
         'createdAt',
         'displayName',
         'email',
@@ -464,6 +467,102 @@ describe('Admin endpoints (HTTP)', () => {
         .post('/api/auth/users')
         .send(newUser());
       expect(inside.status).toBe(201);
+    });
+
+    it('without console access sees only its system, except an exact email lookup', async () => {
+      await users.createUser(newUser(), { actorUserId: null });
+      const emails = async (url: string) =>
+        body<UserBody[]>(await as(purchasesAdminToken).get(url)).data.map(
+          (user) => user.email,
+        );
+      expect(await emails('/api/auth/users')).toEqual([
+        'admin@techdistribution.com',
+        'nuevo@techdistribution.com',
+      ]);
+      // Un filtro de otro sistema no amplía lo visible sin acceso a la consola.
+      expect(await emails('/api/auth/users?system=INVENTORY')).toEqual([
+        'admin@techdistribution.com',
+        'nuevo@techdistribution.com',
+      ]);
+      expect(
+        await emails('/api/auth/users?email=%20GESTOR@techdistribution.com'),
+      ).toEqual(['gestor@techdistribution.com']);
+
+      const gestor = await userRow('gestor@techdistribution.com');
+      expect(
+        (await as(purchasesAdminToken).get(`/api/auth/users/${gestor.id}`))
+          .status,
+      ).toBe(404);
+      expect(
+        (await as(adminToken).get(`/api/auth/users/${gestor.id}`)).status,
+      ).toBe(200);
+      expect(await emails('/api/auth/users?system=PURCHASES')).toEqual([
+        'admin@techdistribution.com',
+        'nuevo@techdistribution.com',
+      ]);
+      const consoleView = body<UserBody[]>(
+        await as(adminToken).get('/api/auth/users?system=INVENTORY'),
+      ).data.map((user) => user.email);
+      expect(consoleView).toEqual([
+        'compras-admin@techdistribution.com',
+        'gestor@techdistribution.com',
+      ]);
+      const invalid = await as(adminToken).get('/api/auth/users?system=OTRO');
+      expect(invalid.status).toBe(400);
+    });
+
+    it('reserves console access and console accounts to console users', async () => {
+      const denied = await as(purchasesAdminToken)
+        .post('/api/auth/users')
+        .send(newUser({ consoleAccess: true }));
+      expect(denied.status).toBe(403);
+      expect(fields(denied)).toEqual([
+        'consoleAccess:CONSOLE_NOT_ADMINISTERED',
+      ]);
+
+      const consoleUser = await users.createUser(
+        newUser({ email: 'consola@techdistribution.com', consoleAccess: true }),
+        { actorUserId: null },
+      );
+      const takeover = await as(purchasesAdminToken)
+        .put(`/api/auth/users/${consoleUser.id}`)
+        .send({ expectedVersion: 1, password: 'Robada-Segura-2026' });
+      expect(takeover.status).toBe(403);
+      expect(fields(takeover)).toEqual(['account:USER_OUTSIDE_ADMIN_SCOPE']);
+      const revoke = await as(purchasesAdminToken)
+        .put(`/api/auth/users/${consoleUser.id}`)
+        .send({ expectedVersion: 1, consoleAccess: false });
+      expect(fields(revoke)).toEqual([
+        'consoleAccess:CONSOLE_NOT_ADMINISTERED',
+      ]);
+
+      // Su acceso a Compras sí lo administra el ADMIN de Compras.
+      const promoted = await as(purchasesAdminToken)
+        .put(`/api/auth/users/${consoleUser.id}`)
+        .send({
+          expectedVersion: 1,
+          assignments: [{ system: 'PURCHASES', role: 'ADMIN' }],
+        });
+      expect(promoted.status).toBe(200);
+
+      const gestor = await userRow('gestor@techdistribution.com');
+      const granted = await as(adminToken)
+        .put(`/api/auth/users/${gestor.id}`)
+        .send({ expectedVersion: gestor.version, consoleAccess: true });
+      expect(granted.status).toBe(200);
+      expect(body<UserBody>(granted).data).toMatchObject({
+        consoleAccess: true,
+        version: gestor.version + 1,
+      });
+      const [audit] = await dataSource.query<{ details: unknown }[]>(
+        `SELECT details FROM auth_audit_log
+          WHERE target_key = $1 AND action = 'USER_UPDATED'`,
+        [gestor.id],
+      );
+      expect(audit.details).toEqual({
+        changes: ['consoleAccess'],
+        consoleAccess: true,
+      });
     });
 
     it('changes only the administered assignments of a user from another system', async () => {

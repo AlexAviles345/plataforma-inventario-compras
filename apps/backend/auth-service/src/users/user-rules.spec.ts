@@ -267,6 +267,47 @@ describe('admin scope', () => {
     ).toEqual(['SYSTEM_NOT_ADMINISTERED']);
   });
 
+  it('lets only console users grant or remove console access', () => {
+    const change = (actor: boolean, current: boolean, next: boolean) =>
+      codes(
+        adminScopeViolations({
+          scope: both,
+          current: [purchasesAgent],
+          next: [purchasesAgent],
+          accountFieldsChanged: false,
+          console: { actor, current, next },
+        }),
+      );
+    expect(change(false, false, true)).toEqual(['CONSOLE_NOT_ADMINISTERED']);
+    expect(change(false, true, false)).toEqual(['CONSOLE_NOT_ADMINISTERED']);
+    expect(change(true, false, true)).toEqual([]);
+    expect(change(true, true, false)).toEqual([]);
+  });
+
+  it('protects account fields of console users from system-only admins', () => {
+    const edit = (actor: boolean) =>
+      codes(
+        adminScopeViolations({
+          scope: purchasesAdmin,
+          current: [purchasesAgent],
+          next: [purchasesAgent],
+          accountFieldsChanged: true,
+          console: { actor, current: true, next: true },
+        }),
+      );
+    expect(edit(false)).toEqual(['USER_OUTSIDE_ADMIN_SCOPE']);
+    expect(edit(true)).toEqual([]);
+    expect(
+      adminScopeViolations({
+        scope: purchasesAdmin,
+        current: [purchasesAgent],
+        next: [purchasesAdminRole],
+        accountFieldsChanged: false,
+        console: { actor: false, current: true, next: true },
+      }),
+    ).toEqual([]);
+  });
+
   it('throws 403 FORBIDDEN only when there are violations', () => {
     expect(() =>
       throwIfOutsideAdminScope([

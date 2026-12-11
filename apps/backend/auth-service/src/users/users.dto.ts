@@ -4,12 +4,14 @@ import {
   ArrayMaxSize,
   IsArray,
   IsBoolean,
+  IsIn,
   IsInt,
   IsOptional,
   IsString,
   Min,
   ValidateNested,
 } from 'class-validator';
+import { PaginationQueryDto } from '../common/api-response';
 import {
   ROLES,
   SYSTEM_CODES,
@@ -76,6 +78,16 @@ export class CreateUserDto {
   @ValidateNested({ each: true })
   @Type(() => AssignmentDto)
   assignments!: AssignmentDto[];
+
+  @ApiPropertyOptional({
+    example: false,
+    default: false,
+    description:
+      'Permite entrar a la consola de administración. Solo lo otorga quien ya tiene ese acceso',
+  })
+  @IsOptional()
+  @IsBoolean()
+  consoleAccess?: boolean;
 }
 
 /** Actualización parcial: los campos omitidos se conservan. */
@@ -123,6 +135,35 @@ export class UpdateUserDto {
   @ValidateNested({ each: true })
   @Type(() => AssignmentDto)
   assignments?: AssignmentDto[];
+
+  @ApiPropertyOptional({
+    example: true,
+    description:
+      'Otorga o retira el acceso a la consola. Solo lo cambia quien ya tiene ese acceso',
+  })
+  @IsOptional()
+  @IsBoolean()
+  consoleAccess?: boolean;
+}
+
+export class ListUsersQueryDto extends PaginationQueryDto {
+  @ApiPropertyOptional({
+    enum: SYSTEM_CODES,
+    description:
+      'Solo usuarios con acceso a ese sistema. Sin acceso a la consola se aplica siempre el sistema del token',
+  })
+  @IsOptional()
+  @IsIn(SYSTEM_CODES, { message: 'Debe ser INVENTORY o PURCHASES' })
+  system?: SystemCode;
+
+  @ApiPropertyOptional({
+    example: 'gestor@techdistribution.com',
+    description:
+      'Coincidencia exacta del email normalizado. Permite encontrar una cuenta existente para darle acceso',
+  })
+  @IsOptional()
+  @IsString()
+  email?: string;
 }
 
 export class AssignmentResponseDto {
@@ -135,6 +176,7 @@ export class UserResponseDto {
   @ApiProperty({ example: 'gestor@techdistribution.com' }) email!: string;
   @ApiProperty({ example: 'Gestor de inventario' }) displayName!: string;
   @ApiProperty({ example: true }) active!: boolean;
+  @ApiProperty({ example: false }) consoleAccess!: boolean;
   @ApiProperty({ example: 1 }) version!: number;
   @ApiProperty({ type: [AssignmentResponseDto] })
   assignments!: AssignmentResponseDto[];

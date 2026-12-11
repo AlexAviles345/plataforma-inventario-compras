@@ -244,7 +244,11 @@ print(len(a.describe_consumer_groups([g])[g].result(timeout=15).members))`).trim
   ).data;
   const login = await http("/api/auth/login", {
     method: "POST",
-    data: { email: disabled.email, password: "Disabled-Segura-2026" },
+    data: {
+      email: disabled.email,
+      password: "Disabled-Segura-2026",
+      system: "PURCHASES",
+    },
   });
   await http(`/api/auth/users/${disabled.id}`, {
     method: "PUT",
@@ -264,7 +268,11 @@ print(len(a.describe_consumer_groups([g])[g].result(timeout=15).members))`).trim
   });
   await http("/api/auth/login", {
     method: "POST",
-    data: { email: disabled.email, password: "Disabled-Segura-2026" },
+    data: {
+      email: disabled.email,
+      password: "Disabled-Segura-2026",
+      system: "PURCHASES",
+    },
     expected: 401,
   });
   assert.equal(

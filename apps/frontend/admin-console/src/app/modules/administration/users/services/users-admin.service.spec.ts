@@ -12,6 +12,7 @@ const user: AdminUser = {
   email: 'gestor@techdistribution.com',
   displayName: 'Gestor',
   active: true,
+  consoleAccess: false,
   assignments: [{ system: 'INVENTORY', role: 'INVENTORY_MANAGER' }],
   version: 1,
   createdAt: '2026-11-18T16:10:00.000Z',

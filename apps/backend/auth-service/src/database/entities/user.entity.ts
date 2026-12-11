@@ -44,6 +44,10 @@ export class UserEntity {
   @Column({ type: 'boolean', default: true })
   active!: boolean;
 
+  /** Permite entrar a la consola de administración (sesión sin sistema). */
+  @Column({ name: 'console_access', type: 'boolean', default: false })
+  consoleAccess!: boolean;
+
   @Column({ type: 'bigint', default: 1, transformer: bigintToNumber })
   version!: number;
 

@@ -30,6 +30,7 @@ import {
 } from '../hooks/useAdministeredSystems';
 import { useUpdateUser } from '../hooks/useUpdateUser';
 import type { AdminUser } from '../types/users-admin.types';
+import { ConsoleAccessField } from './ConsoleAccessField';
 import { UserSystemAssignmentsField } from './UserSystemAssignmentsField';
 
 interface UserEditSheetProps {
@@ -175,6 +176,11 @@ function UserEditForm({
             form.formState.errors.purchasesRole?.message
           }
           administeredSystems={administeredSystems}
+          disabled={disabled}
+        />
+
+        <ConsoleAccessField
+          registration={form.register('consoleAccess')}
           disabled={disabled}
         />
 

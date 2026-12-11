@@ -21,6 +21,7 @@ export function useCreateUser(onCreated: () => void) {
       email: '',
       displayName: '',
       password: '',
+      consoleAccess: false,
       inventoryRole: 'NONE',
       purchasesRole: 'NONE',
     },
@@ -32,6 +33,7 @@ export function useCreateUser(onCreated: () => void) {
         displayName: values.displayName.trim(),
         password: values.password,
         assignments: toAssignments(values.inventoryRole, values.purchasesRole),
+        consoleAccess: values.consoleAccess,
       }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: userQueryKeys.all });

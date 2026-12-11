@@ -11,6 +11,7 @@ export interface AdminUser {
   email: string;
   displayName: string;
   active: boolean;
+  consoleAccess: boolean;
   assignments: UserSystemAssignment[];
   version: number;
   createdAt: string;
@@ -32,6 +33,7 @@ export interface CreateAdminUserInput {
   displayName: string;
   password: string;
   assignments: UserSystemAssignment[];
+  consoleAccess: boolean;
 }
 
 export interface UpdateAdminUserInput {
@@ -39,6 +41,7 @@ export interface UpdateAdminUserInput {
   displayName: string;
   password?: string;
   active: boolean;
+  consoleAccess: boolean;
   assignments: UserSystemAssignment[];
   expectedVersion: number;
 }

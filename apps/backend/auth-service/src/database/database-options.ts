@@ -11,6 +11,7 @@ import { CreateUserSystems1794614400003 } from './migrations/1794614400003-Creat
 import { CreateAuthAuditLog1794614400004 } from './migrations/1794614400004-CreateAuthAuditLog';
 import { CreateOutboxEvents1794614400005 } from './migrations/1794614400005-CreateOutboxEvents';
 import { CreateRefreshSessions1794614400006 } from './migrations/1794614400006-CreateRefreshSessions';
+import { AddUserConsoleAccess1794614400007 } from './migrations/1794614400007-AddUserConsoleAccess';
 
 /** Listas explícitas: no dependen de globs ni de si se ejecuta .ts o .js. */
 export const ENTITIES = [
@@ -29,6 +30,7 @@ export const MIGRATIONS = [
   CreateAuthAuditLog1794614400004,
   CreateOutboxEvents1794614400005,
   CreateRefreshSessions1794614400006,
+  AddUserConsoleAccess1794614400007,
 ];
 
 export interface DatabaseSettings {

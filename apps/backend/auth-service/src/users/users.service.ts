@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
-import { DataSource, EntityManager, In, Not, QueryFailedError } from 'typeorm';
+import { DataSource, EntityManager, In, QueryFailedError } from 'typeorm';
 import type { SystemCode } from '../access/access-matrix';
 import { AuditAction, recordAudit } from '../audit/audit-log';
 import { AuthDomainError, ErrorCode, type ErrorDetail } from '../common/errors';
@@ -34,6 +34,7 @@ export interface CreateUserInput {
   displayName: string;
   password: string;
   assignments: AssignmentInput[];
+  consoleAccess?: boolean;
 }
 
 /** Campos omitidos se conservan; `assignments` reemplaza la lista completa. */
@@ -44,6 +45,14 @@ export interface UpdateUserInput {
   password?: string;
   active?: boolean;
   assignments?: AssignmentInput[];
+  consoleAccess?: boolean;
+}
+
+/** Filtros del catálogo: `email` busca una coincidencia exacta. */
+export interface UserListFilter {
+  excludeUserId?: string;
+  system?: SystemCode;
+  email?: string;
 }
 
 export interface BootstrapAdminInput {
@@ -55,7 +64,7 @@ export interface BootstrapAdminInput {
 export type BootstrapAdminResult =
   { created: true; user: UserView } | { created: false };
 
-/** El primer administrador gestiona ambos sistemas. */
+/** El primer administrador gestiona ambos sistemas y entra a la consola. */
 const BOOTSTRAP_ASSIGNMENTS: AssignmentInput[] = [
   { system: 'INVENTORY', role: 'ADMIN' },
   { system: 'PURCHASES', role: 'ADMIN' },
@@ -67,6 +76,7 @@ interface NewUser {
   displayName: string;
   passwordHash: string;
   assignments: Assignment[];
+  consoleAccess: boolean;
 }
 
 export interface ActorContext {
@@ -79,6 +89,8 @@ export interface ActorContext {
    * quedan acotadas.
    */
   adminScope?: AdminScope;
+  /** Si el actor entra a la consola; solo se considera junto con `adminScope`. */
+  consoleAccess?: boolean;
 }
 
 /** Vista de lectura de un usuario: nunca contiene el hash. */
@@ -87,6 +99,7 @@ export interface UserView {
   email: string;
   displayName: string;
   active: boolean;
+  consoleAccess: boolean;
   version: number;
   assignments: Assignment[];
   createdAt: Date;
@@ -103,7 +116,12 @@ export interface UserStatsView {
 }
 
 type ChangedField =
-  'email' | 'displayName' | 'password' | 'active' | 'assignments';
+  | 'email'
+  | 'displayName'
+  | 'password'
+  | 'active'
+  | 'assignments'
+  | 'consoleAccess';
 
 /** Campos que forman parte del snapshot público y por lo tanto publican evento. */
 const PUBLIC_FIELDS: readonly ChangedField[] = [
@@ -158,6 +176,7 @@ function toView(user: UserEntity, assignments: Assignment[]): UserView {
     email: user.email,
     displayName: user.displayName,
     active: user.active,
+    consoleAccess: user.consoleAccess,
     version: user.version,
     assignments: sortAssignments(assignments),
     createdAt: user.createdAt,
@@ -185,19 +204,35 @@ export class UsersService {
     private readonly hasher: PasswordHasher,
   ) {}
 
-  /** Página ordenada por email; excluye al administrador en sesión si se indica. */
+  /**
+   * Página ordenada por email. Puede excluir al administrador en sesión,
+   * limitarse a quienes tienen acceso a un sistema o buscar un email exacto.
+   */
   async listUsers(
     page: number,
     limit: number,
-    excludeUserId?: string,
+    filter: UserListFilter = {},
   ): Promise<{ items: UserView[]; total: number }> {
     const manager = this.dataSource.manager;
-    const [users, total] = await manager.findAndCount(UserEntity, {
-      where: excludeUserId ? { id: Not(excludeUserId) } : undefined,
-      order: { email: 'ASC' },
-      skip: (page - 1) * limit,
-      take: limit,
-    });
+    const query = manager
+      .createQueryBuilder(UserEntity, 'account')
+      .orderBy('account.email', 'ASC')
+      .skip((page - 1) * limit)
+      .take(limit);
+    if (filter.excludeUserId)
+      query.andWhere('account.id <> :excludeUserId', {
+        excludeUserId: filter.excludeUserId,
+      });
+    if (filter.email !== undefined)
+      query.andWhere('account.email = :email', {
+        email: normalizeEmail(filter.email),
+      });
+    if (filter.system)
+      query.andWhere(
+        'EXISTS (SELECT 1 FROM user_systems us WHERE us.user_id = account.id AND us.system_code = :system)',
+        { system: filter.system },
+      );
+    const [users, total] = await query.getManyAndCount();
     const rows =
       users.length === 0
         ? []
@@ -216,10 +251,15 @@ export class UsersService {
     };
   }
 
-  async findById(id: string): Promise<UserView> {
+  /** Con `system`, un usuario sin acceso a ese sistema se trata como inexistente. */
+  async findById(id: string, system?: SystemCode): Promise<UserView> {
     if (!UUID_PATTERN.test(id)) throw notFound();
     const view = await this.loadView(this.dataSource.manager, id);
-    if (!view) throw notFound();
+    if (
+      !view ||
+      (system && !view.assignments.some((item) => item.system === system))
+    )
+      throw notFound();
     return view;
   }
 
@@ -337,6 +377,11 @@ export class UsersService {
           current: [],
           next: user.assignments,
           accountFieldsChanged: false,
+          console: {
+            actor: actor.consoleAccess ?? false,
+            current: false,
+            next: user.consoleAccess,
+          },
         }),
       );
     const correlationId = currentRequestId() ?? randomUUID();
@@ -346,7 +391,10 @@ export class UsersService {
           action: actor.auditAction ?? AuditAction.USER_CREATED,
           actorUserId: actor.actorUserId,
           correlationId,
-          details: { assignments: user.assignments },
+          details: {
+            assignments: user.assignments,
+            consoleAccess: user.consoleAccess,
+          },
         }),
       );
     } catch (error) {
@@ -366,6 +414,7 @@ export class UsersService {
     const user = await this.prepareNewUser({
       ...input,
       assignments: BOOTSTRAP_ASSIGNMENTS,
+      consoleAccess: true,
     });
     const correlationId = currentRequestId() ?? randomUUID();
     try {
@@ -377,7 +426,11 @@ export class UsersService {
           action: AuditAction.BOOTSTRAP_ADMIN,
           actorUserId: null,
           correlationId,
-          details: { source: 'cli', assignments: user.assignments },
+          details: {
+            source: 'cli',
+            assignments: user.assignments,
+            consoleAccess: true,
+          },
         });
         return { created: true, user: view } as const;
       });
@@ -403,7 +456,13 @@ export class UsersService {
       ...details,
     ]);
     const passwordHash = await this.hasher.hash(input.password);
-    return { email, displayName, passwordHash, assignments };
+    return {
+      email,
+      displayName,
+      passwordHash,
+      assignments,
+      consoleAccess: input.consoleAccess ?? false,
+    };
   }
 
   private async insertNewUser(
@@ -416,9 +475,10 @@ export class UsersService {
       details: Record<string, unknown>;
     },
   ): Promise<UserView> {
-    const { email, displayName, passwordHash, assignments } = user;
+    const { email, displayName, passwordHash, assignments, consoleAccess } =
+      user;
     const { id } = await manager
-      .insert(UserEntity, { email, displayName, passwordHash })
+      .insert(UserEntity, { email, displayName, passwordHash, consoleAccess })
       .then((result) => result.identifiers[0] as { id: string });
     if (assignments.length > 0)
       await manager.insert(
@@ -509,6 +569,7 @@ export class UsersService {
           displayName: displayName ?? user.displayName,
           active: input.active ?? user.active,
           assignments: assignments ?? current,
+          consoleAccess: input.consoleAccess ?? user.consoleAccess,
         };
         const changes: ChangedField[] = [];
         if (next.email !== user.email) changes.push('email');
@@ -517,6 +578,8 @@ export class UsersService {
         if (next.active !== user.active) changes.push('active');
         if (!sameAssignments(next.assignments, current))
           changes.push('assignments');
+        if (next.consoleAccess !== user.consoleAccess)
+          changes.push('consoleAccess');
         if (changes.length === 0) return toView(user, current);
 
         if (actor.adminScope)
@@ -526,8 +589,14 @@ export class UsersService {
               current,
               next: next.assignments,
               accountFieldsChanged: changes.some(
-                (change) => change !== 'assignments',
+                (change) =>
+                  change !== 'assignments' && change !== 'consoleAccess',
               ),
+              console: {
+                actor: actor.consoleAccess ?? false,
+                current: user.consoleAccess,
+                next: next.consoleAccess,
+              },
             }),
           );
 
@@ -550,6 +619,7 @@ export class UsersService {
             email: next.email,
             displayName: next.displayName,
             active: next.active,
+            consoleAccess: next.consoleAccess,
             ...(passwordHash === undefined ? {} : { passwordHash }),
             version: () => 'version + 1',
             updatedAt: () => 'now()',
@@ -597,6 +667,9 @@ export class UsersService {
             ...(changes.includes('active') ? { active: next.active } : {}),
             ...(changes.includes('assignments')
               ? { assignments: next.assignments }
+              : {}),
+            ...(changes.includes('consoleAccess')
+              ? { consoleAccess: next.consoleAccess }
               : {}),
           },
         });

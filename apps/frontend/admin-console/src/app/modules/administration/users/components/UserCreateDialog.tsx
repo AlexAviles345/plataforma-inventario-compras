@@ -17,6 +17,7 @@ import { Label } from '@shared/components/ui/label';
 
 import { useAdministeredSystems } from '../hooks/useAdministeredSystems';
 import { useCreateUser } from '../hooks/useCreateUser';
+import { ConsoleAccessField } from './ConsoleAccessField';
 import { UserSystemAssignmentsField } from './UserSystemAssignmentsField';
 
 export function UserCreateDialog() {
@@ -128,6 +129,10 @@ export function UserCreateDialog() {
               form.formState.errors.purchasesRole?.message
             }
             administeredSystems={administeredSystems}
+            disabled={disabled}
+          />
+          <ConsoleAccessField
+            registration={form.register('consoleAccess')}
             disabled={disabled}
           />
           {mutation.error && <ApiErrorAlert error={mutation.error} />}
