@@ -155,6 +155,8 @@ Las pruebas e2e requieren PostgreSQL: crean la base `auth_db_test` si no existe,
 
 `audit-ci.jsonc` mantiene una excepción temporal y con vencimiento el 18 de diciembre de 2026 para `GHSA-fc5q-39xc-vjpf`. TypeORM todavía depende de `tinyglobby` y una rama vulnerable de `picomatch`, pero Auth registra entidades y migraciones mediante listas explícitas de clases, sin patrones glob configurables ni entrada de clientes en esa resolución. Cualquier otra vulnerabilidad alta o crítica continúa rompiendo CI. La excepción debe retirarse cuando exista una versión corregida; no ejecutar `npm audit fix --force`, porque propone una degradación incompatible de TypeORM.
 
+También mantiene, hasta el 15 de enero de 2027, excepciones para los avisos de `tar` que solo corrige tar 8. `tar` llega a producción únicamente mediante `@confluentinc/kafka-javascript` y `@mapbox/node-pre-gyp`, que lo usan al construir la imagen (`npm rebuild`) para desempaquetar el binario oficial de librdkafka; Auth no extrae archivos en ejecución. tar 8 rompe `node-pre-gyp` (`extract needs input or file`), así que `overrides` fija `tar` en 7.5.24, la última de la serie 7. `audit:production` ejecuta antes `scripts/audit-tar-scope.mjs`, que falla si `tar` entra por cualquier otra dependencia de producción. Retirar estas excepciones cuando `node-pre-gyp` admita tar 8.
+
 Para recorrer a mano cada funcionalidad (login, permisos, desactivación, expiración, outbox y Kafka caído) sigue la [guía de pruebas manuales](../../../docs/services/auth-service/auth-manual-testing.md).
 
 ## Siguientes fases
