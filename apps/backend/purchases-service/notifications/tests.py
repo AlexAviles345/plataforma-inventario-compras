@@ -46,7 +46,8 @@ def _project_user(user_id: uuid.UUID) -> None:
     UserProjection.objects.create(
         user_id=user_id,
         email="agente@techdistribution.test",
-        display_name="Agente",
+        given_names="Agente",
+        first_surname="Prueba",
         active=True,
         assignments=[{"system": "PURCHASES", "role": "PURCHASES_AGENT"}],
         entity_version=1,
@@ -115,7 +116,9 @@ def _user_event(user_id: uuid.UUID, version: int, *, active: bool, assignments: 
         {
             "userId": str(user_id),
             "email": "otro@techdistribution.test",
-            "displayName": "Otro",
+            "givenNames": "Otro",
+            "firstSurname": "Prueba",
+            "secondSurname": None,
             "active": active,
             "assignments": assignments,
         },

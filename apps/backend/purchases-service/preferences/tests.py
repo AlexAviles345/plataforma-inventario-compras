@@ -37,7 +37,8 @@ class MyPreferencesEndpointTests(TestCase):
         UserProjection.objects.create(
             user_id=self.user_id,
             email="agente@techdistribution.test",
-            display_name="Agente",
+            given_names="Agente",
+            first_surname="Prueba",
             active=True,
             assignments=[{"system": "PURCHASES", "role": "PURCHASES_AGENT"}],
             entity_version=1,

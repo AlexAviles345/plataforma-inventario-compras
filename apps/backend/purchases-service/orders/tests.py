@@ -244,7 +244,8 @@ class PurchaseOrderEndpointsTests(TestCase):
         UserProjection.objects.create(
             user_id=self.agent_id,
             email="agent1@techdistribution.com",
-            display_name="Agente Uno",
+            given_names="Agente",
+            first_surname="Uno",
             active=True,
             assignments=[{"system": "PURCHASES", "role": "PURCHASES_AGENT"}],
             entity_version=1,
@@ -255,7 +256,8 @@ class PurchaseOrderEndpointsTests(TestCase):
         UserProjection.objects.create(
             user_id=self.other_agent_id,
             email="agent2@techdistribution.com",
-            display_name="Agente Dos",
+            given_names="Agente",
+            first_surname="Dos",
             active=True,
             assignments=[{"system": "PURCHASES", "role": "PURCHASES_AGENT"}],
             entity_version=1,
@@ -266,7 +268,8 @@ class PurchaseOrderEndpointsTests(TestCase):
         UserProjection.objects.create(
             user_id=self.admin_id,
             email="admin@techdistribution.com",
-            display_name="Admin Compras",
+            given_names="Admin",
+            first_surname="Compras",
             active=True,
             assignments=[{"system": "PURCHASES", "role": "ADMIN"}],
             entity_version=1,
@@ -737,7 +740,9 @@ class PurchasesAcceptanceSuiteTests(TestCase):
             "data": {
                 "userId": str(user_id),
                 "email": "e2e.agent@techdistribution.com",
-                "displayName": "Agente E2E",
+                "givenNames": "Agente",
+                "firstSurname": "E2E",
+                "secondSurname": None,
                 "active": True,
                 "assignments": [{"system": "PURCHASES", "role": "PURCHASES_AGENT"}],
             },
@@ -836,7 +841,8 @@ class PurchasesAcceptanceSuiteTests(TestCase):
         UserProjection.objects.create(
             user_id=user_id,
             email="race@techdistribution.com",
-            display_name="Agente Concurrencia",
+            given_names="Agente",
+            first_surname="Concurrencia",
             active=True,
             assignments=[{"system": "PURCHASES", "role": "PURCHASES_AGENT"}],
             entity_version=1,

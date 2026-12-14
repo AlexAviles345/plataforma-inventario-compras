@@ -69,17 +69,29 @@ EMBEDDED_USER_EVENT_SCHEMA: dict[str, Any] = {
                     "required": [
                         "userId",
                         "email",
-                        "displayName",
+                        "givenNames",
+                        "firstSurname",
+                        "secondSurname",
                         "active",
                         "assignments",
                     ],
                     "properties": {
                         "userId": {"type": "string", "format": "uuid"},
                         "email": {"type": "string", "format": "email"},
-                        "displayName": {
+                        "givenNames": {
                             "type": "string",
                             "minLength": 1,
-                            "maxLength": 200,
+                            "maxLength": 100,
+                        },
+                        "firstSurname": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100,
+                        },
+                        "secondSurname": {
+                            "type": ["string", "null"],
+                            "minLength": 1,
+                            "maxLength": 100,
                         },
                         "active": {"type": "boolean"},
                         "assignments": {

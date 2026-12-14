@@ -43,7 +43,8 @@ def _build_user_event(
     user_id: uuid.UUID | None = None,
     entity_version: int = 1,
     email: str = "agente@techdistribution.com",
-    display_name: str = "Agente Compras",
+    given_names: str = "Agente",
+    first_surname: str = "Compras",
     active: bool = True,
     assignments: list[dict[str, str]] | None = None,
 ) -> dict:
@@ -59,7 +60,9 @@ def _build_user_event(
         "data": {
             "userId": uid,
             "email": email,
-            "displayName": display_name,
+            "givenNames": given_names,
+            "firstSurname": first_surname,
+            "secondSurname": None,
             "active": active,
             "assignments": assignments
             if assignments is not None
@@ -142,7 +145,8 @@ class ProjectionsDataModelTests(TestCase):
         user_proj = UserProjection.objects.create(
             user_id=self.user_id,
             email="compras@techdistribution.com",
-            display_name="Agente Compras",
+            given_names="Agente",
+            first_surname="Compras",
             active=True,
             assignments=[{"system": "PURCHASES", "role": "PURCHASES_AGENT"}],
             entity_version=1,
@@ -329,7 +333,8 @@ class ProjectionIngestionServiceTests(TestCase):
             event_type="UserUpdated",
             entity_version=2,
             active=True,
-            display_name="Nombre Antiguo",
+            given_names="Nombre",
+            first_surname="Antiguo",
         )
         res_v2 = ingest_domain_event(
             raw_payload=stale_v2,
@@ -616,7 +621,9 @@ class SnapshotBootstrapTests(TestCase):
                 {
                     "userId": uid,
                     "email": "admin@techdistribution.com",
-                    "displayName": "Admin Compras",
+                    "givenNames": "Admin",
+                    "firstSurname": "Compras",
+                    "secondSurname": None,
                     "active": True,
                     "assignments": [{"system": "PURCHASES", "role": "ADMIN"}],
                     "entityVersion": 2,
@@ -624,7 +631,9 @@ class SnapshotBootstrapTests(TestCase):
                 {
                     "userId": uid,
                     "email": "old@techdistribution.com",
-                    "displayName": "Old Admin",
+                    "givenNames": "Old",
+                    "firstSurname": "Admin",
+                    "secondSurname": None,
                     "active": True,
                     "assignments": [{"system": "PURCHASES", "role": "ADMIN"}],
                     "entityVersion": 1,
@@ -683,7 +692,9 @@ def _snapshot_user(**overrides) -> dict:
     item = {
         "userId": str(uuid.uuid4()),
         "email": "agente@techdistribution.com",
-        "displayName": "Agente Compras",
+        "givenNames": "Agente",
+        "firstSurname": "Compras",
+        "secondSurname": None,
         "active": True,
         "assignments": [{"system": "PURCHASES", "role": "PURCHASES_AGENT"}],
         "entityVersion": 1,

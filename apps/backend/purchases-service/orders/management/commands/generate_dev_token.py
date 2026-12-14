@@ -141,7 +141,9 @@ class Command(BaseCommand):
             user_id=user_id,
             defaults={
                 "email": email,
-                "display_name": f"Usuario Dev ({role})",
+                "given_names": "Usuario Dev",
+                "first_surname": role,
+                "second_surname": "",
                 "active": True,
                 "assignments": [{"system": "PURCHASES", "role": role}],
                 "entity_version": 1,

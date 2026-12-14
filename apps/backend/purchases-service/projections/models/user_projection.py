@@ -8,7 +8,10 @@ from django.utils import timezone
 class UserProjection(models.Model):
     user_id = models.UUIDField(primary_key=True, editable=False)
     email = models.CharField(max_length=254)
-    display_name = models.CharField(max_length=200)
+    given_names = models.CharField(max_length=100)
+    first_surname = models.CharField(max_length=100)
+    # Cadena vacía cuando la persona no tiene segundo apellido.
+    second_surname = models.CharField(max_length=100, blank=True, default="")
     active = models.BooleanField()
     assignments = models.JSONField()
     entity_version = models.BigIntegerField()
@@ -31,10 +34,16 @@ class UserProjection(models.Model):
                 name="chk_user_proj_email_nonempty",
             ),
             CheckConstraint(
-                condition=~Q(display_name=""),
-                name="chk_user_proj_name_nonempty",
+                condition=~Q(given_names="") & ~Q(first_surname=""),
+                name="chk_user_proj_names_nonempty",
             ),
         ]
 
     def __str__(self) -> str:
         return f"UserProjection({self.user_id}, email={self.email}, v={self.entity_version})"
+
+    @property
+    def full_name(self) -> str:
+        """Nombre(s) y apellidos separados por un espacio, como lo muestra Auth."""
+        parts = (self.given_names, self.first_surname, self.second_surname)
+        return " ".join(part for part in parts if part)

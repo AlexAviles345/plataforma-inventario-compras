@@ -8,6 +8,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from projections.models import ProductProjection, ProjectionProductUnit, UserProjection
+from projections.services.projection_ingestor import person_names
 from projections.services.schema_validator import (
     PermanentEventValidationError,
     ValidatedDomainEvent,
@@ -16,8 +17,18 @@ from projections.services.schema_validator import (
 
 _SNAPSHOT_FIELDS: dict[str, tuple[frozenset[str], frozenset[str]]] = {
     "user": (
-        frozenset({"userId", "email", "displayName", "active", "assignments", "entityVersion"}),
-        frozenset({"sourceEventId", "sourceEventAt"}),
+        frozenset(
+            {
+                "userId",
+                "email",
+                "givenNames",
+                "firstSurname",
+                "active",
+                "assignments",
+                "entityVersion",
+            }
+        ),
+        frozenset({"secondSurname", "sourceEventId", "sourceEventAt"}),
     ),
     "product": (
         frozenset(
@@ -36,7 +47,15 @@ _SNAPSHOT_FIELDS: dict[str, tuple[frozenset[str], frozenset[str]]] = {
     ),
 }
 _DATA_FIELDS: dict[str, tuple[str, ...]] = {
-    "user": ("userId", "email", "displayName", "active", "assignments"),
+    "user": (
+        "userId",
+        "email",
+        "givenNames",
+        "firstSurname",
+        "secondSurname",
+        "active",
+        "assignments",
+    ),
     "product": (
         "productId",
         "sku",
@@ -164,7 +183,7 @@ def _apply_user(item: ValidatedDomainEvent, now: datetime) -> bool:
         return False
     values = {
         "email": str(data["email"]).strip().lower(),
-        "display_name": str(data["displayName"]).strip(),
+        **person_names(data),
         "active": data["active"],
         "assignments": list(data["assignments"]),
         "entity_version": item.entity_version,

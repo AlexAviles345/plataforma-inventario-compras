@@ -49,17 +49,27 @@ def _compute_payload_hash(raw_payload: bytes | str | dict[str, Any]) -> str:
     return hashlib.sha256(raw_bytes).hexdigest()
 
 
+def person_names(data: dict[str, Any]) -> dict[str, str]:
+    """Nombre(s) y apellidos del evento de usuario; sin segundo apellido queda vacío."""
+    second_surname = str(data.get("secondSurname") or "").strip()
+    return {
+        "given_names": str(data["givenNames"]).strip(),
+        "first_surname": str(data["firstSurname"]).strip(),
+        "second_surname": second_surname,
+    }
+
+
 def _apply_user_snapshot(event: ValidatedDomainEvent, now: Any) -> str:
     existing = UserProjection.objects.select_for_update().filter(user_id=event.aggregate_id).first()
     data = event.data
     normalized_email = str(data["email"]).strip().lower()
-    display_name = str(data["displayName"]).strip()
+    names = person_names(data)
 
     if existing is None:
         UserProjection.objects.create(
             user_id=event.aggregate_id,
             email=normalized_email,
-            display_name=display_name,
+            **names,
             active=bool(data["active"]),
             assignments=list(data["assignments"]),
             entity_version=event.entity_version,
@@ -80,7 +90,8 @@ def _apply_user_snapshot(event: ValidatedDomainEvent, now: Any) -> str:
         notify_access_changed(event.aggregate_id, current_role)
 
     existing.email = normalized_email
-    existing.display_name = display_name
+    for field, value in names.items():
+        setattr(existing, field, value)
     existing.active = bool(data["active"])
     existing.assignments = list(data["assignments"])
     existing.entity_version = event.entity_version

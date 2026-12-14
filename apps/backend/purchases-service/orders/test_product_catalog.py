@@ -113,7 +113,8 @@ class ProductCatalogEndpointsTests(TestCase):
         return UserProjection.objects.create(
             user_id=user_id,
             email=email,
-            display_name=email.split("@", maxsplit=1)[0],
+            given_names=email.split("@", maxsplit=1)[0],
+            first_surname="Prueba",
             active=True,
             assignments=[{"system": system, "role": role}],
             entity_version=1,

@@ -340,7 +340,8 @@ class PurchasesRbacAndProjectionPermissionTests(TestCase):
         projection = UserProjection.objects.create(
             user_id=self.user_id,
             email="compras@techdistribution.com",
-            display_name="Agente Compras",
+            given_names="Agente",
+            first_surname="Compras",
             active=False,
             assignments=[{"system": "PURCHASES", "role": "PURCHASES_AGENT"}],
             entity_version=1,
@@ -373,7 +374,8 @@ class PurchasesRbacAndProjectionPermissionTests(TestCase):
         projection = UserProjection.objects.create(
             user_id=self.user_id,
             email="compras@techdistribution.com",
-            display_name="Agente Compras",
+            given_names="Agente",
+            first_surname="Compras",
             active=True,
             assignments=[{"system": "PURCHASES", "role": "PURCHASES_AGENT"}],
             entity_version=1,
@@ -406,7 +408,8 @@ class PurchasesRbacAndProjectionPermissionTests(TestCase):
         UserProjection.objects.create(
             user_id=self.user_id,
             email="compras@techdistribution.com",
-            display_name="Agente Compras",
+            given_names="Agente",
+            first_surname="Compras",
             active=True,
             assignments=[{"system": "PURCHASES", "role": "PURCHASES_AGENT"}],
             entity_version=1,
