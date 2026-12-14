@@ -25,4 +25,27 @@ describe('Inicio de sesión', () => {
     );
     expect(password).toHaveAttribute('type', 'password');
   });
+
+  it('liga los errores a cada campo y avisa si Bloq Mayús está activo', async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <LoginPage />
+      </MemoryRouter>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Continuar' }));
+    const email = screen.getByLabelText('Correo electrónico');
+    expect(email).toHaveAttribute('aria-invalid', 'true');
+    expect(email).toHaveAccessibleDescription(
+      'Ingresa un correo electrónico válido',
+    );
+
+    const password = screen.getByLabelText('Contraseña');
+    await user.click(password);
+    await user.keyboard('{CapsLock}');
+    expect(password).toHaveAccessibleDescription(
+      'Ingresa tu contraseña Bloq Mayús está activado.',
+    );
+  });
 });
