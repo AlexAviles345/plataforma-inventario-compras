@@ -2,11 +2,14 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import {
   AlertCircle,
   ArrowRight,
+  ClipboardPen,
   Eye,
   EyeOff,
   LoaderCircle,
+  ListChecks,
   LockKeyhole,
   Mail,
+  Send,
   ShoppingBag,
 } from 'lucide-react';
 import { useState, type KeyboardEvent } from 'react';
@@ -26,6 +29,12 @@ type LoginValues = z.infer<typeof loginSchema>;
 function safeReturnPath(value: string | null): string {
   return value?.startsWith('/') && !value.startsWith('//') ? value : '/';
 }
+
+const ORDER_STEPS = [
+  { label: 'Prepara', icon: ClipboardPen },
+  { label: 'Revisa', icon: ListChecks },
+  { label: 'Envía', icon: Send },
+];
 
 function BrandMark() {
   return (
@@ -99,15 +108,32 @@ export function LoginPage() {
             Prepara borradores, revisa importes y envía órdenes con el historial
             de cada cambio.
           </p>
-          <ol className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm">
-            {['Prepara', 'Revisa', 'Envía'].map((label, index) => (
-              <li key={label} className="flex items-baseline gap-2">
-                <span className="font-mono text-xs text-violet-200">
-                  0{index + 1}
+          <ol className="mt-9 -ml-3 flex max-w-sm items-start">
+            {ORDER_STEPS.map(({ label, icon: Icon }, index) => (
+              <li
+                key={label}
+                className="flex flex-1 items-start last:flex-none"
+              >
+                <span className="flex w-16 flex-col items-center gap-2">
+                  <span
+                    className={`grid size-10 place-items-center rounded-full border ${
+                      index === 0
+                        ? 'border-violet-300/50 bg-brand text-white shadow-lg ring-4 shadow-brand/40 ring-brand/20'
+                        : 'border-white/20 bg-white/6 text-violet-100'
+                    }`}
+                  >
+                    <Icon aria-hidden="true" className="size-4" />
+                  </span>
+                  <span className="font-display text-base text-white">
+                    {label}
+                  </span>
                 </span>
-                <span className="font-display text-base text-white">
-                  {label}
-                </span>
+                {index < ORDER_STEPS.length - 1 && (
+                  <span
+                    aria-hidden="true"
+                    className="mt-5 h-px flex-1 bg-gradient-to-r from-violet-300/60 to-white/15"
+                  />
+                )}
               </li>
             ))}
           </ol>
