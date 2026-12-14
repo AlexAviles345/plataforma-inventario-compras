@@ -235,6 +235,27 @@ suyas por separado (ver `user_preferences` en Inventory y Purchases).
 
 Sin fila, la API responde `system`. Solo la usan usuarios con acceso a la consola.
 
+### `console_notifications`
+
+Avisos de la consola para cada usuario. Cada sistema guarda los avisos de su app
+en su propia base (ver `notifications` en Inventory y Purchases); no hay un
+servicio combinado.
+
+| Columna | Tipo lógico | Nulo | Regla o propósito |
+| --- | --- | --- | --- |
+| `id` | UUID | No | PK; también es el cursor de la carga progresiva |
+| `user_id` | UUID | No | FK a `users.id` con `ON DELETE CASCADE` |
+| `type` | varchar(40) | No | `ACCESS_CHANGED` en la fase 1 |
+| `title` | varchar(200) | No | Título visible |
+| `body` | varchar(500) | No | Detalle visible |
+| `link` | varchar(300) | Sí | Ruta interna de la app a la que lleva el aviso |
+| `created_at` | timestamp UTC | No | Default `now()` |
+| `read_at` | timestamp UTC | Sí | Null mientras no se lea |
+
+Índice: `(user_id, created_at, id)`, que sirve al orden descendente de la
+lista y al conteo de no leídos. El aviso se inserta en la misma transacción del
+cambio de usuario que lo origina.
+
 ## Inventory (MySQL)
 
 Inventory es propietario del catálogo y stock. Sus tablas del MVP son `products`,

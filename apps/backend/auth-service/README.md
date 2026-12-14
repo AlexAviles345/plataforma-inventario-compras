@@ -134,6 +134,10 @@ Rutas de negocio bajo `/api/auth`:
 | `PUT /me/password` | JWT y contraseña actual | Cambia la contraseña central y revoca todas las familias; 200 con `data: null` |
 | `GET /me/preferences` | JWT y acceso a la consola | Tema de la consola (`light`, `dark` o `system`); `system` y `updatedAt: null` si no hay preferencia; 403 sin acceso a la consola |
 | `PUT /me/preferences` | JWT y acceso a la consola | `{theme}`; crea o reemplaza la preferencia; 400 `VALIDATION_ERROR` si el tema no existe |
+| `GET /me/notifications?cursor=&limit=` | JWT y acceso a la consola | Avisos propios por cursor (`items`, `nextCursor`, `unreadCount`); 400 `INVALID_CURSOR` si el cursor no es un aviso propio |
+| `POST /me/notifications/{id}/read` | JWT y acceso a la consola | Marca un aviso como leído; 404 si no es propio |
+| `POST /me/notifications/read-all` | JWT y acceso a la consola | Marca todos como leídos |
+| `GET /me/notifications/stream` | JWT y acceso a la consola | SSE con `{unreadCount, latest}`; latido cada 9 s y cierre a los 5 min |
 | `POST /users`             | ADMIN   | 201 + `Location`; 409 `EMAIL_ALREADY_EXISTS`                                |
 | `GET /users?page=&limit=` | ADMIN   | Lista paginada ordenada por email (`limit` ≤ 100)                           |
 | `GET /users/stats`        | ADMIN   | Estadísticas agregadas de usuarios activos, inactivos y asignaciones        |

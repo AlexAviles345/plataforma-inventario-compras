@@ -1,3 +1,5 @@
+import * as http from 'node:http';
+import type { AddressInfo } from 'node:net';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
@@ -283,6 +285,223 @@ describe('Cuenta central (HTTP)', () => {
     it('exige autenticación', async () => {
       await request(app.getHttpServer())
         .get('/api/auth/me/preferences')
+        .expect(401);
+    });
+  });
+
+  describe('avisos de la consola', () => {
+    interface NotificationPage {
+      items: { id: string; title: string; readAt: string | null }[];
+      nextCursor: string | null;
+      unreadCount: number;
+    }
+    const page = (response: request.Response) =>
+      (response.body as { data: NotificationPage }).data;
+    const list = (query: Record<string, string | number> = {}) =>
+      request(app.getHttpServer())
+        .get('/api/auth/me/notifications')
+        .query(query)
+        .auth(token, { type: 'bearer' });
+    const post = (path: string) =>
+      request(app.getHttpServer())
+        .post(`/api/auth/me/notifications/${path}`)
+        .auth(token, { type: 'bearer' });
+
+    /** Aviso 1 es el más reciente; cada uno es un minuto más antiguo. */
+    async function seed(count: number, owner = userId) {
+      await database.query(
+        `INSERT INTO console_notifications (user_id, type, title, body, created_at)
+         SELECT $1, 'TEST', 'Aviso ' || g, 'Detalle ' || g,
+                now() - make_interval(mins => g)
+           FROM generate_series(1, $2::int) AS g`,
+        [owner, count],
+      );
+    }
+
+    it('responde una lista vacía sin cursor', async () => {
+      const response = await list().expect(200);
+      expect(page(response)).toEqual({
+        items: [],
+        nextCursor: null,
+        unreadCount: 0,
+      });
+      expect(response.headers['cache-control']).toBe('no-store');
+    });
+
+    it('pagina por cursor del más reciente al más antiguo', async () => {
+      await seed(25);
+      const first = page(await list({ limit: 10 }).expect(200));
+      expect(first.items.map((item) => item.title)).toEqual(
+        Array.from({ length: 10 }, (_, index) => `Aviso ${index + 1}`),
+      );
+      expect(first.unreadCount).toBe(25);
+      expect(first.nextCursor).toBe(first.items[9].id);
+
+      const second = page(
+        await list({ limit: 10, cursor: first.nextCursor! }).expect(200),
+      );
+      expect(second.items[0].title).toBe('Aviso 11');
+      const third = page(
+        await list({ limit: 10, cursor: second.nextCursor! }).expect(200),
+      );
+      expect(third.items.map((item) => item.title)).toEqual(
+        Array.from({ length: 5 }, (_, index) => `Aviso ${index + 21}`),
+      );
+      expect(third.nextCursor).toBeNull();
+
+      // Sin limit se usan páginas de 20.
+      expect(page(await list().expect(200)).items).toHaveLength(20);
+    });
+
+    it('marca un aviso o todos como leídos', async () => {
+      await seed(3);
+      const [newest] = page(await list().expect(200)).items;
+      const read = await post(`${newest.id}/read`).expect(200);
+      expect(body(read).data).toEqual({ unreadCount: 2 });
+      // Repetirlo no cambia la fecha de lectura ni falla.
+      await post(`${newest.id}/read`).expect(200);
+      expect(page(await list().expect(200)).items[0].readAt).toEqual(
+        expect.any(String),
+      );
+
+      const all = await post('read-all').expect(200);
+      expect(body(all).data).toEqual({ unreadCount: 0 });
+      expect(page(await list().expect(200)).unreadCount).toBe(0);
+    });
+
+    it('no deja leer avisos ajenos ni usar su id como cursor', async () => {
+      const other = await app.get(UsersService).createUser(
+        {
+          email: 'otra@example.com',
+          displayName: 'Otra cuenta',
+          password: PASSWORD,
+          assignments: [{ system: 'INVENTORY', role: 'INVENTORY_MANAGER' }],
+          consoleAccess: true,
+        },
+        { actorUserId: null },
+      );
+      await seed(1, other.id);
+      const [{ id }] = await database.query<{ id: string }[]>(
+        'SELECT id FROM console_notifications WHERE user_id = $1',
+        [other.id],
+      );
+
+      await post(`${id}/read`).expect(404);
+      const cursor = await list({ cursor: id }).expect(400);
+      expect(cursor.body).toMatchObject({
+        code: 'VALIDATION_ERROR',
+        details: [expect.objectContaining({ code: 'INVALID_CURSOR' })],
+      });
+    });
+
+    it('valida el cursor, el límite y el id', async () => {
+      await list({ cursor: 'no-es-uuid' }).expect(400);
+      await list({ limit: 0 }).expect(400);
+      await list({ limit: 51 }).expect(400);
+      await post('no-es-uuid/read').expect(400);
+    });
+
+    it('envía el resumen por SSE y avisa cuando llega uno nuevo', async () => {
+      const server = app.getHttpServer();
+      if (!server.listening)
+        await new Promise<void>((resolve) => server.listen(0, resolve));
+      const { port } = server.address() as AddressInfo;
+      const events: {
+        unreadCount: number;
+        latest: { title: string } | null;
+      }[] = [];
+      let buffer = '';
+      const firstEvent = gate();
+      const secondEvent = gate();
+      const client = http.get(
+        {
+          port,
+          path: '/api/auth/me/notifications/stream',
+          headers: { authorization: `Bearer ${token}` },
+        },
+        (response) => {
+          expect(response.statusCode).toBe(200);
+          expect(response.headers['content-type']).toContain(
+            'text/event-stream',
+          );
+          response.setEncoding('utf8');
+          response.on('data', (chunk: string) => {
+            buffer += chunk;
+            const blocks = buffer.split('\n\n');
+            buffer = blocks.pop()!;
+            for (const block of blocks) {
+              const data = /^event: notifications\ndata: (.*)$/m.exec(block);
+              if (!data) continue;
+              events.push(JSON.parse(data[1]) as (typeof events)[number]);
+              (events.length === 1 ? firstEvent : secondEvent).release();
+            }
+          });
+        },
+      );
+      try {
+        await firstEvent.promise;
+        expect(events[0]).toEqual({ unreadCount: 0, latest: null });
+        await seed(1);
+        await secondEvent.promise;
+        expect(events[1]).toMatchObject({
+          unreadCount: 1,
+          latest: { title: 'Aviso 1' },
+        });
+      } finally {
+        client.destroy();
+      }
+    }, 15000);
+
+    it('avisa en la consola cuando cambian los accesos', async () => {
+      await app.get(UsersService).updateUser(
+        userId,
+        {
+          expectedVersion: 1,
+          assignments: [{ system: 'INVENTORY', role: 'ADMIN' }],
+        },
+        { actorUserId: null },
+      );
+      // Cambiar solo el nombre no genera aviso.
+      await app
+        .get(UsersService)
+        .updateUser(
+          userId,
+          { expectedVersion: 2, displayName: 'Cuenta renombrada' },
+          { actorUserId: null },
+        );
+      expect(
+        await database.query(
+          'SELECT type, title, body FROM console_notifications WHERE user_id = $1',
+          [userId],
+        ),
+      ).toEqual([
+        {
+          type: 'ACCESS_CHANGED',
+          title: 'Tus accesos cambiaron',
+          body: 'Ahora tienes: Inventario · Administrador. Si una sesión se cerró, vuelve a iniciarla.',
+        },
+      ]);
+    });
+
+    it('exige acceso a la consola', async () => {
+      await database.query(
+        'UPDATE users SET console_access = false WHERE id = $1',
+        [userId],
+      );
+      await list().expect(403);
+      await post('read-all').expect(403);
+      await request(app.getHttpServer())
+        .get('/api/auth/me/notifications/stream')
+        .auth(token, { type: 'bearer' })
+        .expect(403);
+    });
+
+    it('exige autenticación', async () => {
+      await request(app.getHttpServer())
+        .get('/api/auth/me/notifications')
+        .expect(401);
+      await request(app.getHttpServer())
+        .get('/api/auth/me/notifications/stream')
         .expect(401);
     });
   });

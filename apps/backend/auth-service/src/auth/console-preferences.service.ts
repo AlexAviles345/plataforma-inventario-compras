@@ -1,11 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
-import { AuthDomainError, ErrorCode } from '../common/errors';
 import {
   ConsolePreferenceEntity,
   type Theme,
 } from '../database/entities/console-preference.entity';
-import { UserEntity } from '../database/entities/user.entity';
+import { assertConsoleAccess } from './console-access';
 
 export interface ConsolePreferences {
   theme: Theme;
@@ -43,25 +42,8 @@ export class ConsolePreferencesService {
     return { theme: row.theme, updatedAt: row.updated_at.toISOString() };
   }
 
-  /** Solo quien entra a la consola tiene preferencias de consola. */
-  private async assertConsoleUser(userId: string): Promise<void> {
-    const user = await this.database.getRepository(UserEntity).findOne({
-      select: { id: true, consoleAccess: true },
-      where: { id: userId },
-    });
-    if (!user?.consoleAccess) {
-      throw new AuthDomainError(
-        403,
-        ErrorCode.FORBIDDEN,
-        'Tu cuenta no tiene acceso a la consola',
-        [
-          {
-            code: 'CONSOLE_ACCESS_REQUIRED',
-            message: 'Se requiere acceso a la consola',
-          },
-        ],
-      );
-    }
+  private assertConsoleUser(userId: string): Promise<void> {
+    return assertConsoleAccess(this.database, userId);
   }
 
   private view(row: ConsolePreferenceEntity): ConsolePreferences {

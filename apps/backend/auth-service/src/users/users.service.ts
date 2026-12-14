@@ -9,6 +9,7 @@ import { UserSystemEntity } from '../database/entities/user-system.entity';
 import { UserEntity } from '../database/entities/user.entity';
 import type { UserEventType } from '../database/entities/outbox-event.entity';
 import { enqueueUserEvent } from '../events/outbox';
+import { enqueueConsoleNotification } from '../notifications/console-notifications';
 import { buildUserEvent, type PublicUserSnapshot } from '../events/user-event';
 import { PasswordHasher } from './password-hasher';
 import {
@@ -168,6 +169,41 @@ function translateWriteError(error: unknown): never {
       ],
     );
   throw error;
+}
+
+const SYSTEM_LABELS: Record<string, string> = {
+  INVENTORY: 'Inventario',
+  PURCHASES: 'Compras',
+};
+const ROLE_LABELS: Record<string, string> = {
+  ADMIN: 'Administrador',
+  INVENTORY_MANAGER: 'Gestor de inventario',
+  PURCHASES_AGENT: 'Agente de compras',
+};
+
+/** Aviso de consola para quien recibió acceso o cambió de rol. */
+function accessChangedNotification(
+  userId: string,
+  assignments: Assignment[],
+  consoleGranted: boolean,
+) {
+  const access = sortAssignments(assignments)
+    .map(
+      ({ system, role }) =>
+        `${SYSTEM_LABELS[system] ?? system} · ${ROLE_LABELS[role] ?? role}`,
+    )
+    .join(', ');
+  return {
+    userId,
+    type: 'ACCESS_CHANGED',
+    title: consoleGranted
+      ? 'Te dieron acceso a la consola'
+      : 'Tus accesos cambiaron',
+    body: access
+      ? `Ahora tienes: ${access}. Si una sesión se cerró, vuelve a iniciarla.`
+      : 'Ya no tienes acceso a Inventario ni a Compras.',
+    link: null,
+  };
 }
 
 function toView(user: UserEntity, assignments: Assignment[]): UserView {
@@ -657,6 +693,19 @@ export class UsersService {
         const publicChange = changes.some((field) =>
           PUBLIC_FIELDS.includes(field),
         );
+        if (
+          next.active &&
+          next.consoleAccess &&
+          (changes.includes('assignments') || changes.includes('consoleAccess'))
+        )
+          await enqueueConsoleNotification(
+            manager,
+            accessChangedNotification(
+              id,
+              next.assignments,
+              !user.consoleAccess,
+            ),
+          );
         await this.recordChange(manager, view, {
           eventType: publicChange ? 'UserUpdated' : null,
           action: actor.auditAction ?? AuditAction.USER_UPDATED,
