@@ -15,12 +15,17 @@ import {
   ApiProperty,
   ApiTags,
 } from '@nestjs/swagger';
-import { IsString, MaxLength, MinLength } from 'class-validator';
+import { IsIn, IsString, MaxLength, MinLength } from 'class-validator';
 import type { Response } from 'express';
 import { ResponseMessage } from '../common/api-response';
+import {
+  THEMES,
+  type Theme,
+} from '../database/entities/console-preference.entity';
 import { UsersService } from '../users/users.service';
 import { AccountGuard } from './account.guard';
 import { CurrentPrincipal, type Principal } from './admin.guard';
+import { ConsolePreferencesService } from './console-preferences.service';
 import { clearAllSessionCookies } from './session-cookies';
 
 class ChangePasswordDto {
@@ -35,6 +40,29 @@ class ChangePasswordDto {
   newPassword!: string;
 }
 
+class UpdateConsolePreferencesDto {
+  @ApiProperty({ enum: [...THEMES], example: 'dark' })
+  @IsIn(THEMES)
+  theme!: Theme;
+}
+
+const PREFERENCES_SCHEMA = {
+  type: 'object',
+  properties: {
+    error: { type: 'boolean', example: false },
+    statusCode: { type: 'integer', example: 200 },
+    message: { type: 'string' },
+    data: {
+      type: 'object',
+      required: ['theme', 'updatedAt'],
+      properties: {
+        theme: { type: 'string', enum: [...THEMES] },
+        updatedAt: { type: 'string', format: 'date-time', nullable: true },
+      },
+    },
+  },
+};
+
 @ApiTags('account')
 @ApiBearerAuth()
 @UseGuards(AccountGuard)
@@ -43,7 +71,36 @@ export class AccountController {
   constructor(
     private readonly users: UsersService,
     private readonly config: ConfigService,
+    private readonly preferences: ConsolePreferencesService,
   ) {}
+
+  @Get('preferences')
+  @Header('Cache-Control', 'no-store')
+  @ResponseMessage('Preferencias obtenidas exitosamente')
+  @ApiOperation({
+    summary: 'Preferencias de la consola del usuario autenticado',
+    description:
+      'Solo usuarios con acceso a la consola (403 FORBIDDEN). Sin preferencias guardadas responde theme: system y updatedAt: null. Inventario y Compras guardan las suyas en su propio servicio.',
+  })
+  @ApiOkResponse({ schema: PREFERENCES_SCHEMA })
+  getPreferences(@CurrentPrincipal() principal: Principal) {
+    return this.preferences.get(principal.userId);
+  }
+
+  @Put('preferences')
+  @Header('Cache-Control', 'no-store')
+  @ResponseMessage('Preferencias actualizadas exitosamente')
+  @ApiOperation({
+    summary: 'Guarda las preferencias de la consola del usuario autenticado',
+    description: 'Solo usuarios con acceso a la consola (403 FORBIDDEN).',
+  })
+  @ApiOkResponse({ schema: PREFERENCES_SCHEMA })
+  updatePreferences(
+    @CurrentPrincipal() principal: Principal,
+    @Body() input: UpdateConsolePreferencesDto,
+  ) {
+    return this.preferences.update(principal.userId, input.theme);
+  }
 
   @Get()
   @Header('Cache-Control', 'no-store')

@@ -6,6 +6,7 @@ import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { AccountController } from './account.controller';
 import { AccountGuard } from './account.guard';
+import { ConsolePreferencesService } from './console-preferences.service';
 import { RefreshSessionPurger } from './refresh-session-purger';
 import { RefreshSessionService } from './refresh-session.service';
 import { TokenService } from './token.service';
@@ -24,6 +25,7 @@ import { TokenService } from './token.service';
     RefreshSessionPurger,
     AdminGuard,
     AccountGuard,
+    ConsolePreferencesService,
   ],
   exports: [TokenService, AdminGuard],
 })

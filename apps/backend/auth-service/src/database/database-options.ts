@@ -1,5 +1,6 @@
 import type { PostgresDataSourceOptions } from 'typeorm/driver/postgres/PostgresDataSourceOptions';
 import { AuthAuditLogEntity } from './entities/auth-audit-log.entity';
+import { ConsolePreferenceEntity } from './entities/console-preference.entity';
 import { OutboxEventEntity } from './entities/outbox-event.entity';
 import { RefreshSessionEntity } from './entities/refresh-session.entity';
 import { SystemEntity } from './entities/system.entity';
@@ -12,6 +13,7 @@ import { CreateAuthAuditLog1794614400004 } from './migrations/1794614400004-Crea
 import { CreateOutboxEvents1794614400005 } from './migrations/1794614400005-CreateOutboxEvents';
 import { CreateRefreshSessions1794614400006 } from './migrations/1794614400006-CreateRefreshSessions';
 import { AddUserConsoleAccess1794614400007 } from './migrations/1794614400007-AddUserConsoleAccess';
+import { CreateConsolePreferences1794614400008 } from './migrations/1794614400008-CreateConsolePreferences';
 
 /** Listas explícitas: no dependen de globs ni de si se ejecuta .ts o .js. */
 export const ENTITIES = [
@@ -21,6 +23,7 @@ export const ENTITIES = [
   AuthAuditLogEntity,
   OutboxEventEntity,
   RefreshSessionEntity,
+  ConsolePreferenceEntity,
 ];
 
 export const MIGRATIONS = [
@@ -31,6 +34,7 @@ export const MIGRATIONS = [
   CreateOutboxEvents1794614400005,
   CreateRefreshSessions1794614400006,
   AddUserConsoleAccess1794614400007,
+  CreateConsolePreferences1794614400008,
 ];
 
 export interface DatabaseSettings {

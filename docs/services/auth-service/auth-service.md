@@ -25,6 +25,8 @@ Login recibe `{email,password}` y `system` en Inventario o Compras. Verifica usu
 | `POST /api/auth/logout` | Cookie + CSRF | Misma selección de sesión; revoca esa familia y limpia sus cookies; idempotente |
 | `GET /api/auth/me` | Usuario autenticado, cualquier sistema/rol | Perfil actual (`id`, `email`, `displayName`, `assignments`), sin campos internos; usuario inactivo o asignación revocada: 401; `Cache-Control: no-store` |
 | `PUT /api/auth/me/password` | Usuario autenticado, cualquier sistema/rol | `{currentPassword,newPassword}`; política de 8–128 caracteres y rechazo de contraseñas comunes; revoca todas las familias, limpia cookies, audita sin credenciales y devuelve `data: null` |
+| `GET /api/auth/me/preferences` | Usuario con acceso a la consola | Preferencias de la consola (`theme`: `light`, `dark` o `system`; `updatedAt`); sin preferencias guardadas responde `system` y `null`; sin acceso a la consola: 403 |
+| `PUT /api/auth/me/preferences` | Usuario con acceso a la consola | `{theme}`; crea o reemplaza la preferencia del usuario (tabla `console_preferences`); tema desconocido: 400 |
 | `POST /api/auth/users` | ADMIN | Crear usuario/asignaciones; 201; email duplicado 409 |
 | `GET /api/auth/users` | ADMIN | Listado paginado de usuarios con sus asignaciones, sin hash de contraseña |
 | `GET /api/auth/users/stats` | ADMIN | Estadísticas agregadas de usuarios (`totalUsers`, `activeUsers`, `inactiveUsers`, `inventoryUsers`, `purchasesUsers`, `adminUsers`) |

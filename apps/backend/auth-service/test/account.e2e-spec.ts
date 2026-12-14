@@ -230,4 +230,60 @@ describe('Cuenta central (HTTP)', () => {
       spy.mockRestore();
     }
   });
+  describe('preferencias de la consola', () => {
+    const preferences = () =>
+      request(app.getHttpServer())
+        .get('/api/auth/me/preferences')
+        .auth(token, { type: 'bearer' });
+    const save = (theme: unknown) =>
+      request(app.getHttpServer())
+        .put('/api/auth/me/preferences')
+        .auth(token, { type: 'bearer' })
+        .send({ theme });
+
+    it('responde el tema del sistema mientras no haya preferencias guardadas', async () => {
+      const response = await preferences().expect(200);
+      expect(body(response).data).toEqual({ theme: 'system', updatedAt: null });
+      expect(response.headers['cache-control']).toBe('no-store');
+    });
+
+    it('guarda y reemplaza el tema por usuario', async () => {
+      const first = await save('dark').expect(200);
+      expect(body(first).data).toEqual({
+        theme: 'dark',
+        updatedAt: expect.any(String) as unknown,
+      });
+      await save('light').expect(200);
+      expect(body(await preferences().expect(200)).data).toMatchObject({
+        theme: 'light',
+      });
+      expect(
+        await database.query(
+          'SELECT theme FROM console_preferences WHERE user_id = $1',
+          [userId],
+        ),
+      ).toEqual([{ theme: 'light' }]);
+    });
+
+    it('rechaza temas desconocidos', async () => {
+      const response = await save('blue').expect(400);
+      expect(response.body).toMatchObject({ code: 'VALIDATION_ERROR' });
+    });
+
+    it('exige acceso a la consola', async () => {
+      await database.query(
+        'UPDATE users SET console_access = false WHERE id = $1',
+        [userId],
+      );
+      await preferences().expect(403);
+      const response = await save('dark').expect(403);
+      expect(response.body).toMatchObject({ code: 'FORBIDDEN' });
+    });
+
+    it('exige autenticación', async () => {
+      await request(app.getHttpServer())
+        .get('/api/auth/me/preferences')
+        .expect(401);
+    });
+  });
 });

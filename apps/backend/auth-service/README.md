@@ -132,6 +132,8 @@ Rutas de negocio bajo `/api/auth`:
 | `POST /logout`            | Cookie + CSRF | Revoca y limpia cookies; idempotente                                        |
 | `GET /me` | JWT y asignación vigente | Perfil propio con nombre y asignaciones; sin datos internos |
 | `PUT /me/password` | JWT y contraseña actual | Cambia la contraseña central y revoca todas las familias; 200 con `data: null` |
+| `GET /me/preferences` | JWT y acceso a la consola | Tema de la consola (`light`, `dark` o `system`); `system` y `updatedAt: null` si no hay preferencia; 403 sin acceso a la consola |
+| `PUT /me/preferences` | JWT y acceso a la consola | `{theme}`; crea o reemplaza la preferencia; 400 `VALIDATION_ERROR` si el tema no existe |
 | `POST /users`             | ADMIN   | 201 + `Location`; 409 `EMAIL_ALREADY_EXISTS`                                |
 | `GET /users?page=&limit=` | ADMIN   | Lista paginada ordenada por email (`limit` ≤ 100)                           |
 | `GET /users/stats`        | ADMIN   | Estadísticas agregadas de usuarios activos, inactivos y asignaciones        |
