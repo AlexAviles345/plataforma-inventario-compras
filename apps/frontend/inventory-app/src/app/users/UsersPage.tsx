@@ -34,8 +34,8 @@ export function UsersPage() {
           <p className="warehouse-eyebrow">Administración de almacén</p>
           <h1 className="mt-2">Usuarios de {SYSTEM_NAME}</h1>
           <p className="mt-2 text-muted">
-            Da, cambia o retira el acceso a {SYSTEM_NAME}. Los demás sistemas
-            los administra su propio administrador.
+            Administra quién puede ingresar a {SYSTEM_NAME} y el rol que tendrá
+            en la operación.
           </p>
         </div>
         <button

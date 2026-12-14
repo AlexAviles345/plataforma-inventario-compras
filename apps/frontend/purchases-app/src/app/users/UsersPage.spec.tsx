@@ -214,7 +214,7 @@ describe(`Usuarios de ${SYSTEM_NAME}`, () => {
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).queryByLabelText('Nombre visible')).toBeNull();
     expect(
-      within(dialog).getByText(/también usa otros sistemas/),
+      within(dialog).getByText(/solo puedes modificar su acceso/),
     ).toBeVisible();
 
     await user.selectOptions(within(dialog).getByLabelText('Rol'), 'ADMIN');

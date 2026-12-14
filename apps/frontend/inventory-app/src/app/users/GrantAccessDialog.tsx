@@ -111,8 +111,8 @@ export function GrantAccessDialog({ onClose }: { onClose: () => void }) {
         Dar acceso a {SYSTEM_NAME}
       </h2>
       <p id="grant-access-description" className="mt-2 text-sm text-muted">
-        Busca el correo de la persona. Si ya tiene cuenta en otro sistema,
-        conservará esos accesos.
+        Busca el correo de la persona y asigna el rol que tendrá en{' '}
+        {SYSTEM_NAME}.
       </p>
 
       <form className="mt-5 grid gap-2" onSubmit={submitSearch} noValidate>

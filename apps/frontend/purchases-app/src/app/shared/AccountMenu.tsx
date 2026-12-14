@@ -229,7 +229,7 @@ export function AccountMenu() {
                 <span className="min-w-0 flex-1">
                   <span className="block font-semibold">Seguridad</span>
                   <span className="block text-sm text-muted">
-                    Cambia la contraseña de tu cuenta central
+                    Cambia la contraseña de tu cuenta
                   </span>
                 </span>
                 <ArrowRight
@@ -275,7 +275,7 @@ export function AccountMenu() {
                     Cambiar contraseña
                   </h2>
                   <p className="mt-1 text-sm text-muted">
-                    Protege el acceso a todas tus aplicaciones.
+                    Actualiza tu contraseña de acceso.
                   </p>
                 </div>
               </div>
@@ -283,8 +283,8 @@ export function AccountMenu() {
 
             <div className="grid gap-4 p-6">
               <div className="rounded-xl border border-line bg-canvas p-3 text-sm text-muted">
-                Al guardar, se cerrarán todas tus sesiones y deberás iniciar
-                sesión nuevamente.
+                Por seguridad, después del cambio deberás iniciar sesión
+                nuevamente.
               </div>
               <label className="grid gap-2 text-sm font-semibold">
                 Contraseña actual

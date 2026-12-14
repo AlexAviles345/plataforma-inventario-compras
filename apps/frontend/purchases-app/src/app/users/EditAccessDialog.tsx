@@ -161,9 +161,9 @@ export function EditAccessDialog({
         ) : (
           <p className="flex gap-3 rounded-lg border border-line bg-surface-muted p-4 text-sm text-muted">
             <Lock aria-hidden="true" className="size-5 shrink-0" />
-            Esta cuenta también usa otros sistemas o la consola. Aquí solo
-            cambias su acceso a {SYSTEM_NAME}; su nombre, contraseña y estado se
-            administran desde la consola.
+            Desde esta aplicación solo puedes modificar su acceso a{' '}
+            {SYSTEM_NAME}. Los datos generales y el estado de la cuenta no están
+            disponibles para edición.
           </p>
         )}
 
