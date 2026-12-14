@@ -1,7 +1,6 @@
 import { Menu, Moon, Sun } from 'lucide-react';
-import { useTheme } from 'next-themes';
-
 import { Button } from '@shared/components/ui/button';
+import { useThemePreference } from '@shared/hooks/useThemePreference';
 import { AccountMenu } from './AccountMenu';
 import { BreadcrumbNav } from './BreadcrumbNav';
 
@@ -10,7 +9,7 @@ interface HeaderProps {
 }
 
 export function Header({ onOpenMenu }: HeaderProps) {
-  const { resolvedTheme, setTheme } = useTheme();
+  const { resolvedTheme, changeTheme } = useThemePreference();
   const dark = resolvedTheme === 'dark';
 
   return (
@@ -33,7 +32,7 @@ export function Header({ onOpenMenu }: HeaderProps) {
         type="button"
         variant="ghost"
         size="icon"
-        onClick={() => setTheme(dark ? 'light' : 'dark')}
+        onClick={() => changeTheme(dark ? 'light' : 'dark')}
         aria-label={dark ? 'Usar tema claro' : 'Usar tema oscuro'}
       >
         {dark ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}

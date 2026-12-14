@@ -140,6 +140,13 @@ async function mockDashboardData(page: Page): Promise<string[]> {
         }),
       });
 
+    if (
+      route.request().method() === 'GET' &&
+      url.pathname === '/api/auth/me/preferences'
+    ) {
+      await ok({ theme: 'system', updatedAt: null });
+      return;
+    }
     if (route.request().method() === 'GET' && url.pathname in DASHBOARD_STATS) {
       await ok(DASHBOARD_STATS[url.pathname]);
       return;

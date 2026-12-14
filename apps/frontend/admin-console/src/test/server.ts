@@ -15,4 +15,12 @@ export const mockApiServer = setupServer(
       },
     }),
   ),
+  http.get('/api/auth/me/preferences', () =>
+    HttpResponse.json({
+      error: false,
+      statusCode: 200,
+      message: 'Preferencias',
+      data: { theme: 'system', updatedAt: null },
+    }),
+  ),
 );
