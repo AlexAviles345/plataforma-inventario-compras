@@ -16,7 +16,13 @@ const USER_ID = '00000000-0000-4000-8000-000000000010';
 const user: AdminUser = {
   id: USER_ID,
   email: 'gestor@techdistribution.test',
-  displayName: 'Gestor',
+  givenNames: 'Gestor',
+  firstSurname: 'Pérez',
+  secondSurname: null,
+  fullName: 'Gestor Pérez',
+  phone: null,
+  jobTitle: null,
+  employeeNumber: null,
   active: true,
   consoleAccess: false,
   assignments: [{ system: 'INVENTORY', role: 'INVENTORY_MANAGER' }],
@@ -38,7 +44,12 @@ function renderEditPage() {
       const body = await request.json();
       updates.push(body);
       return envelope(
-        { ...user, displayName: 'Gestora', version: 4 },
+        {
+          ...user,
+          givenNames: 'Gestora',
+          fullName: 'Gestora Pérez',
+          version: 4,
+        },
         'Usuario actualizado exitosamente',
       );
     }),
@@ -72,20 +83,23 @@ describe('UserEditPage', () => {
     const actor = userEvent.setup();
     const { updates } = renderEditPage();
 
-    const name = await screen.findByLabelText('Nombre visible');
+    const name = await screen.findByLabelText('Nombre(s)');
     const save = screen.getByRole('button', { name: 'Guardar cambios' });
     expect(save).toBeDisabled();
 
     await actor.clear(name);
     await actor.type(name, 'Gestora');
+    expect(screen.getByText('Gestora Pérez')).toBeInTheDocument();
+    await actor.type(screen.getByLabelText(/Número de empleado/), 'emp-7');
     await actor.click(save);
 
     const dialog = await screen.findByRole('dialog');
     expect(
       within(dialog).getByRole('heading', { name: '¿Guardar los cambios?' }),
     ).toBeInTheDocument();
-    expect(within(dialog).getByText('Nombre visible')).toBeInTheDocument();
+    expect(within(dialog).getByText('Nombre(s)')).toBeInTheDocument();
     expect(within(dialog).getByText('Gestora')).toBeInTheDocument();
+    expect(within(dialog).getByText('EMP-7')).toBeInTheDocument();
     expect(updates).toHaveLength(0);
 
     await actor.click(
@@ -95,7 +109,10 @@ describe('UserEditPage', () => {
     expect(await screen.findByText('Listado de usuarios')).toBeInTheDocument();
     expect(updates).toEqual([
       expect.objectContaining({
-        displayName: 'Gestora',
+        givenNames: 'Gestora',
+        firstSurname: 'Pérez',
+        secondSurname: null,
+        employeeNumber: 'EMP-7',
         expectedVersion: 3,
       }),
     ]);
@@ -105,7 +122,7 @@ describe('UserEditPage', () => {
     const actor = userEvent.setup();
     const { updates } = renderEditPage();
 
-    const name = await screen.findByLabelText('Nombre visible');
+    const name = await screen.findByLabelText('Nombre(s)');
     await actor.type(name, ' Sur');
     await actor.click(screen.getByRole('button', { name: 'Guardar cambios' }));
     await actor.click(

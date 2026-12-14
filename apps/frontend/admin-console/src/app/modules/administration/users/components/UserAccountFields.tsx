@@ -13,7 +13,6 @@ interface FieldProps {
 interface UserAccountFieldsProps {
   idPrefix: string;
   email: FieldProps;
-  displayName: FieldProps;
   password: FieldProps & {
     label: string;
     hint: string;
@@ -31,18 +30,16 @@ function FieldError({ id, message }: { id: string; message?: string }) {
   );
 }
 
-/** Correo, nombre visible y contraseña: comunes al alta y a la edición. */
+/** Correo y contraseña: comunes al alta y a la edición. */
 export function UserAccountFields({
   idPrefix,
   email,
-  displayName,
   password,
   disabled,
 }: UserAccountFieldsProps) {
   const [showPassword, setShowPassword] = useState(false);
   const ids = {
     email: `${idPrefix}Email`,
-    displayName: `${idPrefix}DisplayName`,
     password: `${idPrefix}Password`,
   };
 
@@ -60,23 +57,6 @@ export function UserAccountFields({
           {...email.registration}
         />
         <FieldError id={`${ids.email}-error`} message={email.error} />
-      </div>
-      <div className="space-y-2">
-        <Label htmlFor={ids.displayName}>Nombre visible</Label>
-        <Input
-          id={ids.displayName}
-          maxLength={200}
-          disabled={disabled}
-          aria-invalid={Boolean(displayName.error)}
-          aria-describedby={
-            displayName.error ? `${ids.displayName}-error` : undefined
-          }
-          {...displayName.registration}
-        />
-        <FieldError
-          id={`${ids.displayName}-error`}
-          message={displayName.error}
-        />
       </div>
       <div className="space-y-2">
         <Label htmlFor={ids.password}>{password.label}</Label>

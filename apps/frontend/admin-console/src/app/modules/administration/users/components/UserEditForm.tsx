@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useWatch } from 'react-hook-form';
 import {
   AlertTriangle,
+  IdCard,
   Lock,
   MonitorCog,
   RefreshCw,
@@ -27,9 +28,11 @@ import type { UserEditFormValues } from '../schemas/user-form.schema';
 import type { AdminUser } from '../types/users-admin.types';
 import { USERS_LIST_PATH } from '../users-routes';
 import { describeUserChanges } from '../utils/user-changes';
+import { formatFullName } from '../utils/person-data';
 import { toEditDefaults } from '../utils/user-form-defaults';
 import { ConsoleAccessField } from './ConsoleAccessField';
 import { UserAccountFields } from './UserAccountFields';
+import { UserPersonFields } from './UserPersonFields';
 import { UserEditConfirmDialog } from './UserEditConfirmDialog';
 import {
   UserFormActions,
@@ -54,9 +57,23 @@ export function UserEditForm({ user }: { user: AdminUser }) {
     administeredSystems,
   );
   const accountDisabled = disabled || accountLocked;
-  const [active, inventoryRole, purchasesRole] = useWatch({
+  const [
+    active,
+    inventoryRole,
+    purchasesRole,
+    givenNames,
+    firstSurname,
+    secondSurname,
+  ] = useWatch({
     control: form.control,
-    name: ['active', 'inventoryRole', 'purchasesRole'],
+    name: [
+      'active',
+      'inventoryRole',
+      'purchasesRole',
+      'givenNames',
+      'firstSurname',
+      'secondSurname',
+    ],
   });
   const hasAdminRole = inventoryRole === 'ADMIN' || purchasesRole === 'ADMIN';
   const versionConflict =
@@ -79,7 +96,7 @@ export function UserEditForm({ user }: { user: AdminUser }) {
       <UserFormHeader
         icon={UserRoundPen}
         title="Editar usuario"
-        description={`${user.displayName} · ${user.email}`}
+        description={`${user.fullName} · ${user.email}`}
         aside={
           <Badge variant={user.active ? 'secondary' : 'outline'}>
             {user.active ? 'Cuenta activa' : 'Cuenta inactiva'}
@@ -107,30 +124,41 @@ export function UserEditForm({ user }: { user: AdminUser }) {
         <ApiErrorAlert error={mutation.error} />
       )}
 
+      {accountLocked && (
+        <div className="flex gap-3 rounded-xl border bg-muted/40 p-4 text-sm text-muted-foreground">
+          <Lock className="size-5 shrink-0" aria-hidden="true" />
+          Este usuario también pertenece a un sistema que no administras. Solo
+          puedes cambiar su acceso a tus sistemas; sus datos personales, correo,
+          contraseña y estado los gestiona un administrador de todos sus
+          sistemas.
+        </div>
+      )}
+
+      <UserFormSection
+        icon={IdCard}
+        title="Datos de la persona"
+        description="Nombre y apellidos con los que aparece en los sistemas, y sus datos de contacto laboral."
+      >
+        <UserPersonFields
+          idPrefix="editUser"
+          disabled={accountDisabled}
+          fullName={formatFullName(givenNames, firstSurname, secondSurname)}
+          register={(field) => form.register(field)}
+          errors={errors}
+        />
+      </UserFormSection>
+
       <UserFormSection
         icon={UserRound}
         title="Datos de la cuenta"
-        description="Correo, nombre y contraseña con los que inicia sesión."
+        description="Correo y contraseña con los que inicia sesión."
       >
-        {accountLocked && (
-          <div className="flex gap-3 rounded-xl border bg-muted/40 p-4 text-sm text-muted-foreground">
-            <Lock className="size-5 shrink-0" aria-hidden="true" />
-            Este usuario también pertenece a un sistema que no administras. Solo
-            puedes cambiar su acceso a tus sistemas; su correo, nombre,
-            contraseña y estado los gestiona un administrador de todos sus
-            sistemas.
-          </div>
-        )}
         <UserAccountFields
           idPrefix="editUser"
           disabled={accountDisabled}
           email={{
             registration: form.register('email'),
             error: errors.email?.message,
-          }}
-          displayName={{
-            registration: form.register('displayName'),
-            error: errors.displayName?.message,
           }}
           password={{
             registration: form.register('password'),
@@ -213,7 +241,7 @@ export function UserEditForm({ user }: { user: AdminUser }) {
 
       <UserEditConfirmDialog
         open={Boolean(pendingValues)}
-        userName={user.displayName}
+        userName={user.fullName}
         changes={pendingValues ? describeUserChanges(user, pendingValues) : []}
         pending={disabled}
         onCancel={() => setPendingValues(undefined)}

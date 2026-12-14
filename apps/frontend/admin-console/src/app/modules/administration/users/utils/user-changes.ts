@@ -1,10 +1,24 @@
-import type {
-  InventoryAssignmentRole,
-  PurchasesAssignmentRole,
-  UserEditFormValues,
+import {
+  PERSON_FIELDS,
+  type InventoryAssignmentRole,
+  type PersonField,
+  type PurchasesAssignmentRole,
+  type UserEditFormValues,
 } from '../schemas/user-form.schema';
 import type { AdminUser } from '../types/users-admin.types';
+import { toPersonPayload } from './person-data';
 import { fromAssignments } from './user-assignments';
+
+const PERSON_LABELS: Record<PersonField, string> = {
+  givenNames: 'Nombre(s)',
+  firstSurname: 'Primer apellido',
+  secondSurname: 'Segundo apellido',
+  phone: 'Teléfono o extensión',
+  jobTitle: 'Puesto o área',
+  employeeNumber: 'Número de empleado',
+};
+
+const orEmpty = (value: string | null) => value ?? 'Sin capturar';
 
 const INVENTORY_ROLE_LABELS: Record<InventoryAssignmentRole, string> = {
   NONE: 'Sin acceso',
@@ -35,17 +49,19 @@ export function describeUserChanges(
   const current = fromAssignments(user);
   const changes: UserChange[] = [];
   const email = values.email.trim().toLowerCase();
-  const displayName = values.displayName.trim();
+  const person = toPersonPayload(values);
 
   if (email !== user.email) {
     changes.push({ label: 'Correo', from: user.email, to: email });
   }
-  if (displayName !== user.displayName) {
-    changes.push({
-      label: 'Nombre visible',
-      from: user.displayName,
-      to: displayName,
-    });
+  for (const field of PERSON_FIELDS) {
+    if (person[field] !== user[field]) {
+      changes.push({
+        label: PERSON_LABELS[field],
+        from: orEmpty(user[field]),
+        to: orEmpty(person[field]),
+      });
+    }
   }
   if (values.password.length > 0) {
     changes.push({

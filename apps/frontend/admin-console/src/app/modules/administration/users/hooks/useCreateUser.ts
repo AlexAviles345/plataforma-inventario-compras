@@ -10,6 +10,7 @@ import {
   type UserCreateFormValues,
 } from '../schemas/user-form.schema';
 import { createAdminUser } from '../services/users-admin.service';
+import { toPersonFormValues, toPersonPayload } from '../utils/person-data';
 import { toAssignments } from '../utils/user-assignments';
 import { userQueryKeys } from './user-query-keys';
 
@@ -19,7 +20,7 @@ export function useCreateUser(onCreated: () => void) {
     resolver: zodResolver(userCreateSchema),
     defaultValues: {
       email: '',
-      displayName: '',
+      ...toPersonFormValues(),
       password: '',
       consoleAccess: false,
       inventoryRole: 'NONE',
@@ -30,7 +31,7 @@ export function useCreateUser(onCreated: () => void) {
     mutationFn: (values: UserCreateFormValues) =>
       createAdminUser({
         email: values.email.trim().toLowerCase(),
-        displayName: values.displayName.trim(),
+        ...toPersonPayload(values),
         password: values.password,
         assignments: toAssignments(values.inventoryRole, values.purchasesRole),
         consoleAccess: values.consoleAccess,

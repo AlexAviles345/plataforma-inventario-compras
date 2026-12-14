@@ -11,6 +11,7 @@ import {
 } from '../schemas/user-form.schema';
 import { updateAdminUser } from '../services/users-admin.service';
 import type { AdminUser } from '../types/users-admin.types';
+import { toPersonPayload } from '../utils/person-data';
 import { toAssignments } from '../utils/user-assignments';
 import { toEditDefaults } from '../utils/user-form-defaults';
 import { userQueryKeys } from './user-query-keys';
@@ -29,7 +30,7 @@ export function useUpdateUser(
       updateAdminUser(values.userId, {
         expectedVersion: values.expectedVersion,
         email: values.email.trim().toLowerCase(),
-        displayName: values.displayName.trim(),
+        ...toPersonPayload(values),
         ...(values.password.length > 0 ? { password: values.password } : {}),
         active: values.active,
         consoleAccess: values.consoleAccess,

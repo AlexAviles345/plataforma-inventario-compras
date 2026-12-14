@@ -28,7 +28,7 @@ import { ThemePicker } from './ThemePicker';
 interface Profile {
   id: string;
   email: string;
-  displayName: string;
+  fullName: string;
   assignments: { system: string; role: string }[];
 }
 
@@ -118,7 +118,7 @@ export function AccountMenu() {
     }
   }
 
-  const displayName = profile.data?.displayName ?? 'Cuenta administrativa';
+  const fullName = profile.data?.fullName ?? 'Cuenta administrativa';
   const email = profile.data?.email ?? session?.claims.email ?? '';
   const accountRole = session
     ? roleLabel(session.claims.role)
@@ -174,7 +174,7 @@ export function AccountMenu() {
                     </p>
                     <DialogTitle className="text-xl">Mi cuenta</DialogTitle>
                     <p className="mt-1 truncate text-sm font-semibold">
-                      {displayName}
+                      {fullName}
                     </p>
                     <DialogDescription className="mt-1 flex items-center gap-2">
                       <Mail className="size-4 shrink-0" aria-hidden="true" />

@@ -7,7 +7,13 @@ import { toEditDefaults } from './user-form-defaults';
 const user: AdminUser = {
   id: '00000000-0000-4000-8000-000000000010',
   email: 'gestor@techdistribution.test',
-  displayName: 'Gestor',
+  givenNames: 'Gestor',
+  firstSurname: 'Pérez',
+  secondSurname: null,
+  fullName: 'Gestor Pérez',
+  phone: null,
+  jobTitle: null,
+  employeeNumber: null,
   active: true,
   consoleAccess: false,
   assignments: [{ system: 'INVENTORY', role: 'INVENTORY_MANAGER' }],
@@ -25,7 +31,8 @@ describe('describeUserChanges', () => {
     const values = {
       ...toEditDefaults(user),
       email: '  GESTOR@techdistribution.test ',
-      displayName: ' Gestor ',
+      givenNames: ' Gestor ',
+      secondSurname: '  ',
     };
     expect(describeUserChanges(user, values)).toEqual([]);
   });
@@ -33,7 +40,8 @@ describe('describeUserChanges', () => {
   it('describe cada cambio con su valor anterior y el nuevo', () => {
     const values = {
       ...toEditDefaults(user),
-      displayName: 'Gestora de almacén',
+      givenNames: 'Gestora',
+      jobTitle: 'Jefa de almacén',
       password: 'una-contraseña-segura',
       inventoryRole: 'ADMIN' as const,
       purchasesRole: 'PURCHASES_AGENT' as const,
@@ -42,7 +50,8 @@ describe('describeUserChanges', () => {
     };
 
     expect(describeUserChanges(user, values)).toEqual([
-      { label: 'Nombre visible', from: 'Gestor', to: 'Gestora de almacén' },
+      { label: 'Nombre(s)', from: 'Gestor', to: 'Gestora' },
+      { label: 'Puesto o área', from: 'Sin capturar', to: 'Jefa de almacén' },
       {
         label: 'Contraseña',
         to: 'Se restablecerá y se cerrarán sus sesiones activas',

@@ -118,7 +118,10 @@ async function mockDashboardData(page: Page): Promise<string[]> {
           data: {
             id: 'fixture',
             email: 'usuario@techdistribution.test',
-            displayName: 'Usuario de prueba',
+            givenNames: 'Usuario',
+            firstSurname: 'de prueba',
+            secondSurname: null,
+            fullName: 'Usuario de prueba',
             assignments: [],
           },
         },

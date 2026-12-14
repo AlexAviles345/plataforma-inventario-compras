@@ -46,8 +46,13 @@ export function UsersTable({ users }: { users: AdminUser[] }) {
             {users.map((user) => (
               <TableRow key={user.id}>
                 <TableCell>
-                  <p className="font-medium">{user.displayName}</p>
+                  <p className="font-medium">{user.fullName}</p>
                   <p className="text-xs text-muted-foreground">{user.email}</p>
+                  {user.jobTitle && (
+                    <p className="text-xs text-muted-foreground">
+                      {user.jobTitle}
+                    </p>
+                  )}
                 </TableCell>
                 <TableCell>
                   <div className="flex min-w-52 flex-wrap gap-1.5">
@@ -82,7 +87,7 @@ export function UsersTable({ users }: { users: AdminUser[] }) {
                   <Button asChild variant="ghost" size="sm">
                     <Link
                       to={userEditPath(user.id)}
-                      aria-label={`Editar a ${user.displayName}`}
+                      aria-label={`Editar a ${user.fullName}`}
                     >
                       <Pencil /> Editar
                     </Link>

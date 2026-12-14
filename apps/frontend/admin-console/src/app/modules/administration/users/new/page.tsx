@@ -1,5 +1,6 @@
 import { useWatch } from 'react-hook-form';
 import {
+  IdCard,
   LoaderCircle,
   MonitorCog,
   ShieldCheck,
@@ -13,6 +14,7 @@ import { Button } from '@shared/components/ui/button';
 
 import { ConsoleAccessField } from '../components/ConsoleAccessField';
 import { UserAccountFields } from '../components/UserAccountFields';
+import { UserPersonFields } from '../components/UserPersonFields';
 import {
   UserFormActions,
   UserFormHeader,
@@ -23,6 +25,7 @@ import { useAdministeredSystems } from '../hooks/useAdministeredSystems';
 import { useCreateUser } from '../hooks/useCreateUser';
 import { useUnsavedChangesWarning } from '../hooks/useUnsavedChangesWarning';
 import { USERS_LIST_PATH } from '../users-routes';
+import { formatFullName } from '../utils/person-data';
 
 export function UserCreatePage() {
   const navigate = useNavigate();
@@ -32,9 +35,21 @@ export function UserCreatePage() {
   const administeredSystems = useAdministeredSystems();
   const disabled = mutation.isPending;
   const { errors, isDirty } = form.formState;
-  const [inventoryRole, purchasesRole] = useWatch({
+  const [
+    inventoryRole,
+    purchasesRole,
+    givenNames,
+    firstSurname,
+    secondSurname,
+  ] = useWatch({
     control: form.control,
-    name: ['inventoryRole', 'purchasesRole'],
+    name: [
+      'inventoryRole',
+      'purchasesRole',
+      'givenNames',
+      'firstSurname',
+      'secondSurname',
+    ],
   });
   useUnsavedChangesWarning(isDirty && !mutation.isSuccess);
 
@@ -49,6 +64,20 @@ export function UserCreatePage() {
       {mutation.error && <ApiErrorAlert error={mutation.error} />}
 
       <UserFormSection
+        icon={IdCard}
+        title="Datos de la persona"
+        description="Nombre y apellidos con los que aparecerá en los sistemas, y sus datos de contacto laboral."
+      >
+        <UserPersonFields
+          idPrefix="createUser"
+          disabled={disabled}
+          fullName={formatFullName(givenNames, firstSurname, secondSurname)}
+          register={(field) => form.register(field)}
+          errors={errors}
+        />
+      </UserFormSection>
+
+      <UserFormSection
         icon={UserRound}
         title="Datos de la cuenta"
         description="Con este correo y contraseña iniciará sesión."
@@ -59,10 +88,6 @@ export function UserCreatePage() {
           email={{
             registration: form.register('email'),
             error: errors.email?.message,
-          }}
-          displayName={{
-            registration: form.register('displayName'),
-            error: errors.displayName?.message,
           }}
           password={{
             registration: form.register('password'),
