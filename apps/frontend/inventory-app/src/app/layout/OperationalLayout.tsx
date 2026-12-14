@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 
+import { NotificationBell } from '@/app/notifications/NotificationBell';
 import { logoutSession } from '@/app/session/service';
 import { useSessionStore } from '@/app/session/store';
 import { AccessibleDialog } from '@/app/shared/AccessibleDialog';
@@ -81,6 +82,7 @@ export function OperationalLayout() {
           </NavLink>
 
           <div className="ml-auto flex items-center gap-2">
+            <NotificationBell />
             <AccountMenu />
             <button
               className="warehouse-icon-button"

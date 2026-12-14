@@ -48,11 +48,32 @@ async function mockApi(context: BrowserContext) {
     const request = route.request();
     const url = new URL(request.url());
     const path = url.pathname;
+    if (path === '/api/inventory/me/notifications/stream') {
+      // Sin flujo en vivo la campana consulta cada cierto tiempo.
+      await route.fulfill({ status: 503, body: '' });
+      return;
+    }
     let data: unknown;
     if (path === '/api/auth/login') {
       expect(request.postDataJSON().system).toBe('INVENTORY');
       data = { accessToken: token(), tokenType: 'Bearer', expiresIn: 900 };
     } else if (path === '/api/auth/logout') data = null;
+    else if (path === '/api/inventory/me/notifications')
+      data = {
+        items: [
+          {
+            id: '00000000-0000-4000-8000-0000000000b1',
+            type: 'LOW_STOCK',
+            title: 'Existencias bajas',
+            body: 'Mouse (MOU-1) bajó a 3 unidades.',
+            link: '/productos',
+            createdAt: new Date().toISOString(),
+            readAt: null,
+          },
+        ],
+        nextCursor: null,
+        unreadCount: 1,
+      };
     else if (path === '/api/inventory/me/preferences')
       data = { theme: 'dark', updatedAt: '2026-12-14T10:00:00.000000Z' };
     else if (path.endsWith('/stats'))
@@ -134,6 +155,12 @@ test('gestor registra, edita, ajusta, consulta historial y desactiva con version
   await expect(
     page.getByRole('heading', { name: 'Resumen de Inventario' }),
   ).toBeVisible();
+  await page.getByRole('button', { name: 'Avisos, 1 sin leer' }).click();
+  await expect(
+    page.getByRole('region', { name: 'Avisos' }).getByText('Existencias bajas'),
+  ).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('region', { name: 'Avisos' })).toHaveCount(0);
   const accountTrigger = page.getByRole('button', { name: 'Mi cuenta' });
   await expect(accountTrigger).toContainText('Gestor de inventario');
   await accountTrigger.click();
