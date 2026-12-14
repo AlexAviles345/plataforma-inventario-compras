@@ -11,7 +11,8 @@ import {
 } from '../schemas/user-form.schema';
 import { updateAdminUser } from '../services/users-admin.service';
 import type { AdminUser } from '../types/users-admin.types';
-import { fromAssignments, toAssignments } from '../utils/user-assignments';
+import { toAssignments } from '../utils/user-assignments';
+import { toEditDefaults } from '../utils/user-form-defaults';
 import { userQueryKeys } from './user-query-keys';
 
 export function useUpdateUser(
@@ -19,19 +20,9 @@ export function useUpdateUser(
   onUpdated: () => void,
 ) {
   const queryClient = useQueryClient();
-  const assignments = fromAssignments(user);
   const form = useForm<UserEditFormValues>({
     resolver: zodResolver(userEditSchema),
-    defaultValues: {
-      userId: user?.id ?? '',
-      expectedVersion: user?.version ?? 1,
-      email: user?.email ?? '',
-      displayName: user?.displayName ?? '',
-      password: '',
-      active: user?.active ?? true,
-      consoleAccess: user?.consoleAccess ?? false,
-      ...assignments,
-    },
+    defaultValues: toEditDefaults(user),
   });
   const mutation = useMutation({
     mutationFn: (values: UserEditFormValues) =>
@@ -65,9 +56,11 @@ export function useUpdateUser(
     },
   });
 
+  // La página valida y pide confirmación antes de llamar a save.
   return {
     form,
     mutation,
-    submit: form.handleSubmit((values) => mutation.mutate(values)),
+    save: (values: UserEditFormValues, options?: { onError?: () => void }) =>
+      mutation.mutate(values, { onError: options?.onError }),
   };
 }

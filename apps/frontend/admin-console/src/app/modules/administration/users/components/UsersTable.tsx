@@ -1,5 +1,7 @@
 import { MonitorCog, Pencil, ShieldCheck, UserRoundX } from 'lucide-react';
 
+import { Link } from 'react-router-dom';
+
 import { Badge } from '@shared/components/ui/badge';
 import { Button } from '@shared/components/ui/button';
 import {
@@ -13,6 +15,7 @@ import {
 import { formatUtcDateTime } from '@shared/utils/date-utc.util';
 
 import type { AdminUser } from '../types/users-admin.types';
+import { userEditPath } from '../users-routes';
 
 const ROLE_LABELS = {
   ADMIN: 'Administrador',
@@ -25,13 +28,7 @@ const SYSTEM_LABELS = {
   PURCHASES: 'Compras',
 } as const;
 
-export function UsersTable({
-  users,
-  onEdit,
-}: {
-  users: AdminUser[];
-  onEdit: (user: AdminUser) => void;
-}) {
+export function UsersTable({ users }: { users: AdminUser[] }) {
   return (
     <div className="overflow-hidden rounded-xl border bg-card">
       <div className="overflow-x-auto">
@@ -82,12 +79,13 @@ export function UsersTable({
                   {formatUtcDateTime(user.updatedAt)}
                 </TableCell>
                 <TableCell>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => onEdit(user)}
-                  >
-                    <Pencil /> Editar
+                  <Button asChild variant="ghost" size="sm">
+                    <Link
+                      to={userEditPath(user.id)}
+                      aria-label={`Editar a ${user.displayName}`}
+                    >
+                      <Pencil /> Editar
+                    </Link>
                   </Button>
                 </TableCell>
               </TableRow>

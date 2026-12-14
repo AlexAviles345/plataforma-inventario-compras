@@ -41,6 +41,7 @@ export function UserSystemAssignmentsField({
   administeredSystems,
   error,
   disabled,
+  hideHeading = false,
 }: {
   inventoryRole: InventoryAssignmentRole;
   purchasesRole: PurchasesAssignmentRole;
@@ -50,6 +51,8 @@ export function UserSystemAssignmentsField({
   administeredSystems: readonly SystemCode[];
   error?: string;
   disabled?: boolean;
+  /** Oculta el título visible cuando la sección que lo contiene ya lo muestra. */
+  hideHeading?: boolean;
 }) {
   const managesInventory = administeredSystems.includes('INVENTORY');
   const managesPurchases = administeredSystems.includes('PURCHASES');
@@ -67,12 +70,14 @@ export function UserSystemAssignmentsField({
 
   return (
     <fieldset className="space-y-3">
-      <div>
-        <legend className="font-medium">Permisos por área</legend>
+      <legend className={hideHeading ? 'sr-only' : 'font-medium'}>
+        Permisos por área
+      </legend>
+      {!hideHeading && (
         <p className="text-xs text-muted-foreground">
           Selecciona el nivel de acceso del usuario en cada área operativa.
         </p>
-      </div>
+      )}
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-2 rounded-xl border p-4">
           <Label className="flex items-center gap-2">

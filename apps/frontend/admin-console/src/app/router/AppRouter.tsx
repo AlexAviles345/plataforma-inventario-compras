@@ -45,6 +45,16 @@ const UsersPage = lazy(() =>
     default: module.UsersPage,
   })),
 );
+const UserCreatePage = lazy(() =>
+  import('@modules/administration/users/new/page').then((module) => ({
+    default: module.UserCreatePage,
+  })),
+);
+const UserEditPage = lazy(() =>
+  import('@modules/administration/users/edit/page').then((module) => ({
+    default: module.UserEditPage,
+  })),
+);
 
 function RouteLoader() {
   return (
@@ -116,6 +126,22 @@ export function AppRouter() {
                 element={
                   <SystemTokenGuard roles={['ADMIN']}>
                     <UsersPage />
+                  </SystemTokenGuard>
+                }
+              />
+              <Route
+                path="/administration/users/new"
+                element={
+                  <SystemTokenGuard roles={['ADMIN']}>
+                    <UserCreatePage />
+                  </SystemTokenGuard>
+                }
+              />
+              <Route
+                path="/administration/users/:userId/edit"
+                element={
+                  <SystemTokenGuard roles={['ADMIN']}>
+                    <UserEditPage />
                   </SystemTokenGuard>
                 }
               />
