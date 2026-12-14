@@ -23,4 +23,17 @@ export const mockApiServer = setupServer(
       data: { theme: 'system', updatedAt: null },
     }),
   ),
+  http.get('/api/auth/me/notifications', () =>
+    HttpResponse.json({
+      error: false,
+      statusCode: 200,
+      message: 'Avisos',
+      data: { items: [], nextCursor: null, unreadCount: 0 },
+    }),
+  ),
+  // Sin flujo en vivo: la campana consulta el resumen cada cierto tiempo.
+  http.get(
+    '/api/auth/me/notifications/stream',
+    () => new HttpResponse(null, { status: 503 }),
+  ),
 );

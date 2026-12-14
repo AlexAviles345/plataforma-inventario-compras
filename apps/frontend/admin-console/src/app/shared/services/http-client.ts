@@ -52,7 +52,8 @@ function resolveSession(config: InternalGatewayRequestConfig) {
   if (
     config.url === '/api/auth/me' ||
     config.url === '/api/auth/me/password' ||
-    config.url === '/api/auth/me/preferences'
+    config.url === '/api/auth/me/preferences' ||
+    config.url?.startsWith('/api/auth/me/notifications')
   )
     return getActiveSystemSession() ?? getValidSessions()[0];
 

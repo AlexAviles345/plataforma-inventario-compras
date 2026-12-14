@@ -1,5 +1,6 @@
 import { Menu } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
+import { NotificationBell } from '@shared/notifications/NotificationBell';
 import { AccountMenu } from './AccountMenu';
 import { BreadcrumbNav } from './BreadcrumbNav';
 
@@ -23,6 +24,7 @@ export function Header({ onOpenMenu }: HeaderProps) {
       <div className="min-w-0 flex-1">
         <BreadcrumbNav />
       </div>
+      <NotificationBell />
       <AccountMenu />
     </header>
   );

@@ -147,6 +147,32 @@ async function mockDashboardData(page: Page): Promise<string[]> {
       await ok({ theme: 'system', updatedAt: null });
       return;
     }
+    if (
+      route.request().method() === 'GET' &&
+      url.pathname === '/api/auth/me/notifications'
+    ) {
+      await ok({
+        items: [
+          {
+            id: '00000000-0000-4000-8000-0000000000a1',
+            type: 'ACCESS_CHANGED',
+            title: 'Te dieron acceso a la consola',
+            body: 'Ahora tienes: Inventario · Administrador.',
+            link: null,
+            createdAt: new Date().toISOString(),
+            readAt: null,
+          },
+        ],
+        nextCursor: null,
+        unreadCount: 1,
+      });
+      return;
+    }
+    if (url.pathname === '/api/auth/me/notifications/stream') {
+      // Sin flujo en vivo la campana consulta cada cierto tiempo.
+      await route.fulfill({ status: 503, body: '' });
+      return;
+    }
     if (route.request().method() === 'GET' && url.pathname in DASHBOARD_STATS) {
       await ok(DASHBOARD_STATS[url.pathname]);
       return;
@@ -191,6 +217,10 @@ test('un administrador inicia sesión una vez y ve todas sus secciones autorizad
   await expect(
     page.getByRole('link', { name: 'Usuarios', exact: true }),
   ).toBeVisible();
+  const bell = page.getByRole('button', { name: 'Avisos, 1 sin leer' });
+  await bell.click();
+  await expect(page.getByText('Te dieron acceso a la consola')).toBeVisible();
+  await page.keyboard.press('Escape');
   const accountTrigger = page.getByRole('button', { name: 'Mi cuenta' });
   await expect(accountTrigger).toContainText('Administrador');
   await accountTrigger.click();
