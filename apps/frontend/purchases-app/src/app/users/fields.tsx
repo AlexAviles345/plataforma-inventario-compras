@@ -1,6 +1,7 @@
 import { Eye, EyeOff } from 'lucide-react';
 import { useState } from 'react';
 import { SYSTEM_ROLES, type SystemRole } from './config';
+import { fullNameOf, type PersonDraft, type PersonField } from './person';
 
 export function FieldMessage({ message }: { message?: string }) {
   return message ? (
@@ -89,5 +90,102 @@ export function RoleSelect({
       </select>
       <span className="text-xs font-normal text-muted">{current?.hint}</span>
     </div>
+  );
+}
+
+const PERSON_INPUTS: {
+  field: PersonField;
+  label: string;
+  maxLength: number;
+  optional?: boolean;
+  wide?: boolean;
+  inputMode?: 'tel';
+}[] = [
+  { field: 'givenNames', label: 'Nombre(s)', maxLength: 100, wide: true },
+  { field: 'firstSurname', label: 'Primer apellido', maxLength: 100 },
+  {
+    field: 'secondSurname',
+    label: 'Segundo apellido',
+    maxLength: 100,
+    optional: true,
+  },
+  {
+    field: 'phone',
+    label: 'Teléfono o extensión',
+    maxLength: 20,
+    optional: true,
+    inputMode: 'tel',
+  },
+  {
+    field: 'employeeNumber',
+    label: 'Número de empleado',
+    maxLength: 30,
+    optional: true,
+  },
+  {
+    field: 'jobTitle',
+    label: 'Puesto o área',
+    maxLength: 100,
+    optional: true,
+    wide: true,
+  },
+];
+
+/**
+ * Nombre(s), apellidos y datos de contacto laboral. El nombre completo lo arma
+ * Auth; aquí solo se muestra cómo quedará.
+ */
+export function PersonFields({
+  idPrefix,
+  value,
+  onChange,
+  errorFor,
+}: {
+  idPrefix: string;
+  value: PersonDraft;
+  onChange: (value: PersonDraft) => void;
+  errorFor: (field: PersonField) => string | undefined;
+}) {
+  const fullName = fullNameOf(value);
+  return (
+    <fieldset className="grid gap-4 sm:grid-cols-2">
+      <legend className="sr-only">Datos de la persona</legend>
+      {PERSON_INPUTS.map((input) => {
+        const id = `${idPrefix}-${input.field}`;
+        const error = errorFor(input.field);
+        return (
+          <div
+            key={input.field}
+            className={`grid content-start gap-2 text-sm font-medium${input.wide ? ' sm:col-span-2' : ''}`}
+          >
+            <label htmlFor={id}>
+              {input.label}
+              {input.optional && (
+                <span className="font-normal text-muted"> (opcional)</span>
+              )}
+            </label>
+            <input
+              id={id}
+              maxLength={input.maxLength}
+              autoComplete="off"
+              inputMode={input.inputMode}
+              className="purchase-field"
+              aria-invalid={Boolean(error)}
+              value={value[input.field]}
+              onChange={(event) =>
+                onChange({ ...value, [input.field]: event.target.value })
+              }
+            />
+            <FieldMessage message={error} />
+          </div>
+        );
+      })}
+      <p className="text-sm text-muted sm:col-span-2">
+        Se mostrará como:{' '}
+        <span className="font-medium text-ink">
+          {fullName || 'Captura nombre(s) y primer apellido'}
+        </span>
+      </p>
+    </fieldset>
   );
 }

@@ -23,7 +23,7 @@ import { useThemePreference } from '@/app/theme/useThemePreference';
 interface Profile {
   id: string;
   email: string;
-  displayName: string;
+  fullName: string;
   assignments: { system: string; role: string }[];
 }
 
@@ -107,7 +107,7 @@ export function AccountMenu() {
     }
   }
 
-  const displayName = profile.data?.displayName ?? 'Cuenta de inventario';
+  const fullName = profile.data?.fullName ?? 'Cuenta de inventario';
   const email = profile.data?.email ?? session?.claims.email ?? '';
   const accountRole = session
     ? roleLabel(session.claims.role)
@@ -171,7 +171,7 @@ export function AccountMenu() {
                     Mi cuenta
                   </h2>
                   <p className="mt-1 truncate text-sm font-semibold">
-                    {displayName}
+                    {fullName}
                   </p>
                   <p className="mt-1 flex items-center gap-2 text-sm text-muted">
                     <Mail className="size-4 shrink-0" aria-hidden="true" />

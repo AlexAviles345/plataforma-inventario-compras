@@ -10,7 +10,10 @@ export const mockApiServer = setupServer(
       data: {
         id: 'test',
         email: 'usuario@example.com',
-        displayName: 'Usuario de prueba',
+        givenNames: 'Usuario',
+        firstSurname: 'de prueba',
+        secondSurname: null,
+        fullName: 'Usuario de prueba',
         assignments: [],
       },
     }),

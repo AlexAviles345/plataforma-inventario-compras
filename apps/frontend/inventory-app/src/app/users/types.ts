@@ -6,11 +6,22 @@ export interface UserAssignment {
   role: UserRole;
 }
 
+/** Datos de la persona; los opcionales son null cuando no se capturaron. */
+export interface PersonData {
+  givenNames: string;
+  firstSurname: string;
+  secondSurname: string | null;
+  phone: string | null;
+  jobTitle: string | null;
+  employeeNumber: string | null;
+}
+
 /** Cuenta tal como la entrega Auth; nunca incluye la contraseña. */
-export interface ManagedUser {
+export interface ManagedUser extends PersonData {
   id: string;
   email: string;
-  displayName: string;
+  /** Nombre(s) y apellidos; lo calcula Auth. */
+  fullName: string;
   active: boolean;
   consoleAccess: boolean;
   version: number;
@@ -24,17 +35,15 @@ export interface UsersPage {
   meta: PaginationMeta;
 }
 
-export interface CreateUserInput {
+export interface CreateUserInput extends PersonData {
   email: string;
-  displayName: string;
   password: string;
   assignments: UserAssignment[];
 }
 
 /** Actualización parcial: Auth conserva los campos omitidos. */
-export interface UpdateUserInput {
+export interface UpdateUserInput extends Partial<PersonData> {
   expectedVersion: number;
-  displayName?: string;
   password?: string;
   active?: boolean;
   assignments?: UserAssignment[];

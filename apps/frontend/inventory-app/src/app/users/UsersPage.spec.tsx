@@ -20,7 +20,13 @@ const OTHER_ROLE =
 const account = (overrides: Partial<ManagedUser>): ManagedUser => ({
   id: '00000000-0000-4000-8000-000000000010',
   email: 'persona@techdistribution.test',
-  displayName: 'Persona',
+  givenNames: 'Persona',
+  firstSurname: 'Prueba',
+  secondSurname: null,
+  fullName: 'Persona Prueba',
+  phone: null,
+  jobTitle: null,
+  employeeNumber: null,
   active: true,
   consoleAccess: false,
   version: 3,
@@ -57,7 +63,9 @@ describe(`Usuarios de ${SYSTEM_NAME}`, () => {
   const member = account({
     id: '00000000-0000-4000-8000-000000000011',
     email: 'miembro@techdistribution.test',
-    displayName: 'Miembro compartido',
+    givenNames: 'Miembro',
+    firstSurname: 'Compartido',
+    fullName: 'Miembro Compartido',
     assignments: [
       { system: MANAGED_SYSTEM, role: DEFAULT_ROLE },
       { system: OTHER_SYSTEM, role: OTHER_ROLE },
@@ -110,7 +118,7 @@ describe(`Usuarios de ${SYSTEM_NAME}`, () => {
     );
     renderPage();
     const user = userEvent.setup();
-    expect(await screen.findByText('Miembro compartido')).toBeVisible();
+    expect(await screen.findByText('Miembro Compartido')).toBeVisible();
     expect(listedSystem).toBe(MANAGED_SYSTEM);
 
     await user.click(screen.getByRole('button', { name: 'Dar acceso' }));
@@ -120,7 +128,7 @@ describe(`Usuarios de ${SYSTEM_NAME}`, () => {
       ' PERSONA@techdistribution.test ',
     );
     await user.click(within(dialog).getByRole('button', { name: 'Buscar' }));
-    expect(await within(dialog).findByText('Persona')).toBeVisible();
+    expect(await within(dialog).findByText('Persona Prueba')).toBeVisible();
     await user.click(
       within(dialog).getByRole('button', { name: 'Dar acceso' }),
     );
@@ -153,8 +161,14 @@ describe(`Usuarios de ${SYSTEM_NAME}`, () => {
     );
     await user.click(within(dialog).getByRole('button', { name: 'Buscar' }));
     await user.type(
-      await within(dialog).findByLabelText('Nombre visible'),
-      'Cuenta nueva',
+      await within(dialog).findByLabelText('Nombre(s)'),
+      ' Cuenta ',
+    );
+    await user.type(within(dialog).getByLabelText('Primer apellido'), 'Nueva');
+    expect(within(dialog).getByText('Cuenta Nueva')).toBeVisible();
+    await user.type(
+      within(dialog).getByLabelText(/Número de empleado/),
+      'emp-9',
     );
     const password = within(dialog).getByLabelText('Contraseña inicial');
     await user.type(password, 'corta');
@@ -176,7 +190,12 @@ describe(`Usuarios de ${SYSTEM_NAME}`, () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(sent).toEqual({
       email: 'nueva@techdistribution.test',
-      displayName: 'Cuenta nueva',
+      givenNames: 'Cuenta',
+      firstSurname: 'Nueva',
+      secondSurname: null,
+      phone: null,
+      jobTitle: null,
+      employeeNumber: 'EMP-9',
       password: 'Cuenta-Segura-2026',
       assignments: [{ system: MANAGED_SYSTEM, role: DEFAULT_ROLE }],
     });
@@ -208,11 +227,11 @@ describe(`Usuarios de ${SYSTEM_NAME}`, () => {
     const user = userEvent.setup();
     await user.click(
       await screen.findByRole('button', {
-        name: 'Editar acceso de Miembro compartido',
+        name: 'Editar acceso de Miembro Compartido',
       }),
     );
     const dialog = screen.getByRole('dialog');
-    expect(within(dialog).queryByLabelText('Nombre visible')).toBeNull();
+    expect(within(dialog).queryByLabelText('Nombre(s)')).toBeNull();
     expect(
       within(dialog).getByText(/solo puedes modificar su acceso/),
     ).toBeVisible();

@@ -96,7 +96,7 @@ export function UsersPage() {
                           className="border-b border-line px-4 py-3.5"
                         >
                           <span className="block font-medium">
-                            {user.displayName}
+                            {user.fullName}
                           </span>
                           <span className="block text-xs text-muted">
                             {user.email}
@@ -136,7 +136,7 @@ export function UsersPage() {
                           <button
                             type="button"
                             className="secondary button-sm"
-                            aria-label={`Editar acceso de ${user.displayName}`}
+                            aria-label={`Editar acceso de ${user.fullName}`}
                             onClick={() => setEditing(user)}
                           >
                             Editar acceso

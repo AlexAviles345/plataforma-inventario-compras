@@ -5,7 +5,13 @@ import { AccessibleDialog } from '@/app/shared/AccessibleDialog';
 import { ApiErrorPanel } from '@/app/shared/ApiErrorPanel';
 import { detailFor, roleInSystem, withSystemRole } from './access';
 import { DEFAULT_ROLE, MANAGED_SYSTEM, SYSTEM_NAME } from './config';
-import { FieldMessage, PasswordInput, RoleSelect } from './fields';
+import {
+  FieldMessage,
+  PasswordInput,
+  PersonFields,
+  RoleSelect,
+} from './fields';
+import { personDraft, personError, personPayload } from './person';
 import { userKeys } from './queries';
 import { createSystemUser, findUserByEmail, updateSystemUser } from './service';
 import type { ManagedUser } from './types';
@@ -25,7 +31,7 @@ export function GrantAccessDialog({ onClose }: { onClose: () => void }) {
     user: ManagedUser | null;
   }>();
   const [role, setRole] = useState(DEFAULT_ROLE);
-  const [displayName, setDisplayName] = useState('');
+  const [person, setPerson] = useState(personDraft);
   const [password, setPassword] = useState('');
   const [localError, setLocalError] = useState<{
     field: string;
@@ -46,7 +52,7 @@ export function GrantAccessDialog({ onClose }: { onClose: () => void }) {
           })
         : createSystemUser({
             email: lookup.email,
-            displayName: displayName.trim(),
+            ...personPayload(person),
             password,
             assignments: [{ system: MANAGED_SYSTEM, role }],
           });
@@ -74,8 +80,9 @@ export function GrantAccessDialog({ onClose }: { onClose: () => void }) {
   function submitSave(event: FormEvent) {
     event.preventDefault();
     if (!lookup?.user) {
-      if (!displayName.trim()) {
-        setLocalError({ field: 'displayName', message: 'Ingresa el nombre' });
+      const problem = personError(person);
+      if (problem) {
+        setLocalError(problem);
         return;
       }
       if (password.length < 12) {
@@ -151,7 +158,7 @@ export function GrantAccessDialog({ onClose }: { onClose: () => void }) {
         <form className="mt-5 grid gap-4" onSubmit={submitSave} noValidate>
           {lookup.user ? (
             <div className="rounded-lg border border-line bg-surface-muted p-4 text-sm">
-              <p className="font-semibold">{lookup.user.displayName}</p>
+              <p className="font-semibold">{lookup.user.fullName}</p>
               <p className="text-muted">{lookup.user.email}</p>
               {!lookup.user.active && (
                 <p className="mt-2 text-warning">
@@ -176,18 +183,12 @@ export function GrantAccessDialog({ onClose }: { onClose: () => void }) {
             <>
               {!lookup.user && (
                 <>
-                  <div className="grid gap-2 text-sm font-medium">
-                    <label htmlFor="grant-name">Nombre visible</label>
-                    <input
-                      id="grant-name"
-                      maxLength={200}
-                      className="field"
-                      aria-invalid={Boolean(fieldError('displayName'))}
-                      value={displayName}
-                      onChange={(event) => setDisplayName(event.target.value)}
-                    />
-                    <FieldMessage message={fieldError('displayName')} />
-                  </div>
+                  <PersonFields
+                    idPrefix="grant"
+                    value={person}
+                    onChange={setPerson}
+                    errorFor={fieldError}
+                  />
                   <PasswordInput
                     id="grant-password"
                     label="Contraseña inicial"

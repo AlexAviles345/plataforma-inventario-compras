@@ -11,14 +11,25 @@ import {
   withSystemRole,
 } from './access';
 import { DEFAULT_ROLE, SYSTEM_NAME, type SystemRole } from './config';
-import { FieldMessage, PasswordInput, RoleSelect } from './fields';
+import {
+  FieldMessage,
+  PasswordInput,
+  PersonFields,
+  RoleSelect,
+} from './fields';
+import {
+  changedPerson,
+  personDraft,
+  personError,
+  type PersonField,
+} from './person';
 import { userKeys } from './queries';
 import { updateSystemUser } from './service';
 import type { ManagedUser, UpdateUserInput } from './types';
 
 /**
- * Cambia el rol de la cuenta en este sistema o le retira el acceso. Nombre,
- * contraseña y estado solo se editan aquí si la cuenta pertenece únicamente a
+ * Cambia el rol de la cuenta en este sistema o le retira el acceso. Datos de
+ * la persona, contraseña y estado solo se editan aquí si la cuenta pertenece únicamente a
  * este sistema; si no, los administra la consola.
  */
 export function EditAccessDialog({
@@ -32,11 +43,14 @@ export function EditAccessDialog({
   const initialRole = (roleInSystem(user) ?? DEFAULT_ROLE) as SystemRole;
   const manageable = canManageAccount(user);
   const [role, setRole] = useState<SystemRole>(initialRole);
-  const [displayName, setDisplayName] = useState(user.displayName);
+  const [person, setPerson] = useState(() => personDraft(user));
   const [active, setActive] = useState(user.active);
   const [password, setPassword] = useState('');
   const [confirmRemoval, setConfirmRemoval] = useState(false);
-  const [localError, setLocalError] = useState<string>();
+  const [localError, setLocalError] = useState<{
+    field?: PersonField;
+    message: string;
+  }>();
 
   const mutation = useMutation({
     mutationFn: (input: UpdateUserInput) => updateSystemUser(user.id, input),
@@ -60,19 +74,18 @@ export function EditAccessDialog({
     if (role !== initialRole)
       input.assignments = withSystemRole(user.assignments, role);
     if (manageable) {
-      if (displayName.trim() !== user.displayName) {
-        if (!displayName.trim()) {
-          setLocalError('Ingresa el nombre');
-          return;
-        }
-        input.displayName = displayName.trim();
+      const problem = personError(person);
+      if (problem) {
+        setLocalError(problem);
+        return;
       }
+      Object.assign(input, changedPerson(user, person));
       if (active !== user.active) input.active = active;
       if (password) {
         if (password.length < 12) {
-          setLocalError(
-            'La nueva contraseña debe tener al menos 12 caracteres',
-          );
+          setLocalError({
+            message: 'La nueva contraseña debe tener al menos 12 caracteres',
+          });
           return;
         }
         input.password = password;
@@ -113,7 +126,7 @@ export function EditAccessDialog({
         Editar acceso
       </h2>
       <p id="edit-access-description" className="mt-2 text-sm text-muted">
-        {user.displayName} · {user.email}
+        {user.fullName} · {user.email}
       </p>
 
       <form className="mt-5 grid gap-4" onSubmit={submit} noValidate>
@@ -121,20 +134,16 @@ export function EditAccessDialog({
 
         {manageable ? (
           <>
-            <div className="grid gap-2 text-sm font-medium">
-              <label htmlFor="edit-name">Nombre visible</label>
-              <input
-                id="edit-name"
-                maxLength={200}
-                className="field"
-                aria-invalid={Boolean(detailFor(mutation.error, 'displayName'))}
-                value={displayName}
-                onChange={(event) => setDisplayName(event.target.value)}
-              />
-              <FieldMessage
-                message={detailFor(mutation.error, 'displayName')}
-              />
-            </div>
+            <PersonFields
+              idPrefix="edit"
+              value={person}
+              onChange={setPerson}
+              errorFor={(field) =>
+                localError?.field === field
+                  ? localError.message
+                  : detailFor(mutation.error, field)
+              }
+            />
             <PasswordInput
               id="edit-password"
               label="Restablecer contraseña (opcional)"
@@ -167,7 +176,9 @@ export function EditAccessDialog({
           </p>
         )}
 
-        {localError && <FieldMessage message={localError} />}
+        {localError && !localError.field && (
+          <FieldMessage message={localError.message} />
+        )}
         {conflict ? (
           <p
             role="alert"

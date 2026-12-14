@@ -91,7 +91,10 @@ test('inicia sesión solicitando explícitamente el sistema PURCHASES', async ({
         data: {
           id: 'fixture',
           email: 'agent@techdistribution.test',
-          displayName: 'Agente de compras',
+          givenNames: 'Agente',
+          firstSurname: 'de compras',
+          secondSurname: null,
+          fullName: 'Agente de compras',
           assignments: [{ system: 'PURCHASES', role: 'PURCHASES_AGENT' }],
         },
       },
