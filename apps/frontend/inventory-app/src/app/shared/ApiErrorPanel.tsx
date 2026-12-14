@@ -17,10 +17,12 @@ export function ApiErrorPanel({
   return (
     <section
       role="alert"
-      className="rounded-lg border border-red-200 bg-red-50 p-5 text-red-800"
+      className="rounded-2xl border border-red-200 bg-red-50 p-4 text-red-900 sm:p-5"
     >
-      <div className="flex items-start gap-3">
-        <AlertTriangle className="mt-0.5 size-5 shrink-0 text-red-800" />
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-red-100 text-red-800">
+          <AlertTriangle aria-hidden="true" className="size-5" />
+        </span>
         <div className="min-w-0 flex-1">
           <h2 className="font-semibold">
             No fue posible completar la operación
@@ -36,9 +38,9 @@ export function ApiErrorPanel({
           <button
             type="button"
             onClick={onRetry}
-            className="flex items-center gap-2 rounded-md border border-red-200 px-3 py-2 text-sm font-medium"
+            className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-red-200 bg-white/60 px-3 py-2 text-sm font-semibold hover:bg-white"
           >
-            <RefreshCw className="size-4" /> Reintentar
+            <RefreshCw aria-hidden="true" className="size-4" /> Reintentar
           </button>
         )}
       </div>

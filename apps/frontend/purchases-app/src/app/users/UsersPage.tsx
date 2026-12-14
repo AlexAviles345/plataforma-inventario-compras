@@ -54,9 +54,11 @@ export function UsersPage() {
             onRetry={() => void query.refetch()}
           />
         ) : !query.data ? (
-          <p role="status" className="py-8 text-muted">
-            Cargando usuarios…
-          </p>
+          <div role="status" className="grid gap-3 py-2">
+            <span className="sr-only">Cargando usuarios…</span>
+            <div className="h-20 animate-pulse rounded-2xl bg-surface-muted" />
+            <div className="h-20 animate-pulse rounded-2xl bg-surface-muted" />
+          </div>
         ) : (
           <>
             <div className="mb-5 flex items-center gap-3 border-b border-line pb-4">

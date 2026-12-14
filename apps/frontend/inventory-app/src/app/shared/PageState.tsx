@@ -12,9 +12,16 @@ export function PageState({
 }) {
   if (error) return <ApiErrorPanel error={error} onRetry={retry} />;
   return (
-    <p role="status" className="py-8 text-muted">
-      {pending ? 'Cargando…' : ''}
-    </p>
+    <div role="status" className="grid gap-3 py-4" aria-live="polite">
+      {pending && (
+        <>
+          <span className="sr-only">Cargando…</span>
+          <div className="h-20 animate-pulse rounded-2xl border border-line bg-surface" />
+          <div className="h-20 animate-pulse rounded-2xl border border-line bg-surface" />
+          <div className="h-20 animate-pulse rounded-2xl border border-line bg-surface" />
+        </>
+      )}
+    </div>
   );
 }
 export function MutationError({

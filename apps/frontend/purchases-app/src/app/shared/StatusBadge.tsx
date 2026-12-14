@@ -1,4 +1,5 @@
 import type { OrderStatus } from '@/app/orders/types';
+import { Ban, CircleCheck, FileClock } from 'lucide-react';
 
 const LABELS: Record<OrderStatus, string> = {
   DRAFT: 'Borrador',
@@ -12,11 +13,19 @@ const STYLES: Record<OrderStatus, string> = {
   CANCELLED: 'border-line bg-surface-muted text-muted',
 };
 
+const ICONS = {
+  DRAFT: FileClock,
+  SUBMITTED: CircleCheck,
+  CANCELLED: Ban,
+} as const;
+
 export function StatusBadge({ status }: { status: OrderStatus }) {
+  const Icon = ICONS[status];
   return (
     <span
-      className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold ${STYLES[status]}`}
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${STYLES[status]}`}
     >
+      <Icon aria-hidden="true" className="size-3.5" />
       {LABELS[status]}
     </span>
   );

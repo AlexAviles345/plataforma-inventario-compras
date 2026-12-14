@@ -164,7 +164,7 @@ export function OperationalLayout() {
         Saltar al contenido
       </a>
 
-      <aside className="purchase-sidebar hidden text-on-brand lg:fixed lg:inset-y-0 lg:flex lg:w-68 lg:flex-col">
+      <aside className="purchase-sidebar hidden text-on-brand lg:fixed lg:inset-y-0 lg:z-50 lg:flex lg:w-68 lg:flex-col">
         <div className="border-b border-white/10 px-6 py-7">
           <Brand />
         </div>

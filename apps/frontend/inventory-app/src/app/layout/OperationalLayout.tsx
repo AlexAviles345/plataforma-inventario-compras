@@ -60,7 +60,7 @@ export function OperationalLayout() {
         Saltar al contenido
       </a>
 
-      <header className="warehouse-header sticky top-0 z-30">
+      <header className="warehouse-header sticky top-0 z-50">
         <div className="mx-auto flex max-w-[90rem] items-center gap-3 px-4 py-3 sm:gap-4 sm:px-8 sm:py-4">
           <NavLink
             to="/"

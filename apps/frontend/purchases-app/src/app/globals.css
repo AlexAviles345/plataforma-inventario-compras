@@ -104,7 +104,7 @@ textarea {
       linear-gradient(180deg, #202741 0%, #171d34 100%);
   }
   .purchase-topbar {
-    @apply sticky top-0 z-30 flex min-h-20 items-center justify-between gap-3 border-b border-line bg-surface/90 px-4 py-3 backdrop-blur-xl sm:px-6 lg:px-8;
+    @apply sticky top-0 z-50 flex min-h-20 items-center justify-between gap-3 border-b border-line bg-surface/90 px-4 py-3 backdrop-blur-xl sm:px-6 lg:px-8;
     box-shadow: 0 8px 28px rgb(32 39 65 / 4%);
   }
   .purchase-nav-link {

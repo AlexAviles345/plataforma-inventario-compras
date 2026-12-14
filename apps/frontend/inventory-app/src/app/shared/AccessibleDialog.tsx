@@ -13,7 +13,7 @@ const FOCUSABLE_SELECTOR = [
 type DialogPlacement = 'center' | 'left' | 'right';
 
 const PLACEMENT_CLASSES: Record<DialogPlacement, string> = {
-  center: 'grid place-items-center p-4',
+  center: 'grid place-items-start p-4 sm:place-items-center',
   left: 'flex items-stretch justify-start',
   right: 'flex items-stretch justify-end',
 };
@@ -97,30 +97,33 @@ export function AccessibleDialog({
 
   if (!open) return null;
   return createPortal(
-    <div
-      className={`fixed inset-0 z-[100] bg-ink/55 backdrop-blur-[2px] ${PLACEMENT_CLASSES[placement]}`}
-      onMouseDown={(event) => {
-        if (
-          closeOnBackdrop &&
-          !closeDisabled &&
-          event.target === event.currentTarget
-        ) {
-          onClose();
-        }
-      }}
-    >
-      <section
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={labelledBy}
-        aria-describedby={describedBy}
-        tabIndex={-1}
-        className={className}
+    <>
+      <div
+        aria-hidden="true"
+        className="fixed inset-0 z-40 bg-ink/55 backdrop-blur-[2px]"
+      />
+      <div
+        className="fixed inset-0 z-[90]"
+        onMouseDown={() => {
+          if (closeOnBackdrop && !closeDisabled) onClose();
+        }}
+      />
+      <div
+        className={`pointer-events-none fixed inset-0 z-[100] overflow-y-auto overscroll-contain ${PLACEMENT_CLASSES[placement]}`}
       >
-        {children}
-      </section>
-    </div>,
+        <section
+          ref={dialogRef}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={labelledBy}
+          aria-describedby={describedBy}
+          tabIndex={-1}
+          className={`pointer-events-auto ${className}`}
+        >
+          {children}
+        </section>
+      </div>
+    </>,
     document.body,
   );
 }
