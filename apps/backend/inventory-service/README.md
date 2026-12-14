@@ -54,6 +54,7 @@ archivo `V<n>__descripcion.sql` nuevo. Hibernate no genera ni valida el esquema
 | V3 | `outbox_events` (eventos pendientes de publicar) |
 | V4 | `inbox_events`, `user_projections` (consumidor de usuarios de Auth) |
 | V5 | `dlq_incidents` (mensajes enviados a la DLQ pendientes de atender) |
+| V6 | `user_preferences` (tema de la aplicación de Inventario por usuario) |
 
 ## Endpoints
 
@@ -76,6 +77,8 @@ el proyectado sigue siendo válido hasta que venza.
 | GET | `/api/inventory/products/{id}/stock-adjustments?page&limit` | Historial paginado de existencias, motivo, actor (`null` si no está proyectado) y requestId; fecha/versión descendentes |
 | POST | `/api/inventory/products` | 201; `{sku, name, unit?, stockOnHand}`; 409 `SKU_ALREADY_EXISTS` |
 | PUT | `/api/inventory/products/{id}` | `{expectedVersion, sku, name, stockOnHand, active, reason?}`; 409 `VERSION_CONFLICT` |
+| GET | `/api/inventory/me/preferences` | Tema propio en Inventario (`light`, `dark` o `system`); `system` y `updatedAt: null` si no hay nada guardado |
+| PUT | `/api/inventory/me/preferences` | `{theme}`; crea o reemplaza la preferencia; 400 `VALIDATION_ERROR` (`INVALID_THEME`, `UNKNOWN_FIELD`) |
 
 Reglas: el SKU se guarda en mayúsculas y es único; un cambio de `stockOnHand`
 exige `reason` (1–500 caracteres) y queda en `stock_adjustments`; `active:false`

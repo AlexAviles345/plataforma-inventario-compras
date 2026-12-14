@@ -222,6 +222,19 @@ revocación de familias de sesión. Sólo guarda hashes SHA-256.
 Una tarea horaria elimina las filas cuya expiración absoluta venció hace más de 24
 horas; antes anula `replaced_by_id` en esas filas para respetar la FK.
 
+### `console_preferences`
+
+Preferencias de interfaz de la consola de administración. Cada sistema guarda las
+suyas por separado (ver `user_preferences` en Inventory y Purchases).
+
+| Columna | Tipo lógico | Nulo | Regla o propósito |
+| --- | --- | --- | --- |
+| `user_id` | UUID | No | PK; FK a `users.id` con `ON DELETE CASCADE` |
+| `theme` | varchar(16) | No | `light`, `dark` o `system`; default `system` |
+| `updated_at` | timestamp UTC | No | Último guardado |
+
+Sin fila, la API responde `system`. Solo la usan usuarios con acceso a la consola.
+
 ## Inventory (MySQL)
 
 Inventory es propietario del catálogo y stock. Sus tablas del MVP son `products`,
@@ -286,6 +299,17 @@ administrativo puede escribirla.
 
 `email` se indexa sin unicidad: durante cambios entre agregados Kafka no ofrece orden
 global. La aplicación consulta `user_id`, `active` y la asignación INVENTORY.
+
+### `user_preferences`
+
+Preferencias de interfaz de cada usuario en la aplicación de Inventario. No tiene FK
+a la proyección: la escribe el propio usuario mediante `PUT /api/inventory/me/preferences`.
+
+| Columna | Tipo lógico | Nulo | Regla o propósito |
+| --- | --- | --- | --- |
+| `user_id` | UUID | No | PK; `sub` del JWT |
+| `theme` | varchar(16) | No | `light`, `dark` o `system`; default `system` |
+| `updated_at` | timestamp UTC | No | Último guardado |
 
 ## Purchases (PostgreSQL)
 

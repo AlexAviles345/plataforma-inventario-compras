@@ -22,6 +22,8 @@ outbox y la copia local de usuarios están en el
 | `GET /api/inventory/products/stats` | INVENTORY_MANAGER/ADMIN, token INVENTORY | Estadísticas agregadas del catálogo (`totalProducts`, `activeProducts`, `inactiveProducts`, `outOfStockProducts`, `totalUnitsOnHand`, `lowStockProducts`, `topStockProducts`) |
 | `POST /api/inventory/products` | Igual | 201, SKU único, creador del JWT |
 | `PUT /api/inventory/products/{id}` | Igual | expectedVersion obligatorio; 409 ante conflicto; desactivación lógica |
+| `GET /api/inventory/me/preferences` | Igual | Preferencias del usuario en Inventario (`theme`: `light`, `dark` o `system`; `updatedAt`); sin preferencias guardadas responde `system` y `null` |
+| `PUT /api/inventory/me/preferences` | Igual | `{theme}`; crea o reemplaza la preferencia (tabla `user_preferences`); tema desconocido: 400 |
 | `GET /api/inventory/openapi.json` | Desarrollo | Springdoc en esta ruta (y `/swagger-config` debajo, también sin token); paths `/api/inventory/...`, server `/` |
 
 ### Contrato de respuesta para `GET /api/inventory/products/stats`
