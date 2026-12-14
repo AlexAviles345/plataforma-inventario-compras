@@ -50,6 +50,8 @@ presentes en el sistema); `.env.example` documenta las variables disponibles.
 - `DJANGO_ALLOWED_HOSTS`: hosts separados por comas.
 - `PORT`: puerto de Gunicorn, 8000 por defecto.
 - `WEB_CONCURRENCY`: procesos de Gunicorn, 2 por defecto.
+- `GUNICORN_THREADS`: hilos por proceso, 8 por defecto (2–64). Cada flujo SSE de avisos ocupa uno mientras dura.
+- `NOTIFICATION_STREAMS_PER_WORKER`: flujos SSE de avisos abiertos a la vez por proceso, 4 por defecto (1–64). Debe quedar por debajo de `GUNICORN_THREADS` para que el resto de la API tenga hilos libres; al llenarse, el flujo responde 429 `RATE_LIMITED` con `Retry-After` y el cliente consulta la lista cada cierto tiempo.
 - `DB_ENGINE`: `postgresql` por defecto (`sqlite3` solo permitido en desarrollo/pruebas locales sin Docker).
 - `DB_HOST`: `127.0.0.1` por defecto.
 - `DB_PORT`: `5433` por defecto.
@@ -125,6 +127,10 @@ Endpoints disponibles:
 - `GET http://localhost:8000/api/purchases/orders/{id}/history` (historial auditable de versiones)
 - `GET http://localhost:8000/api/purchases/me/preferences` (tema propio en Compras: `light`, `dark` o `system`; `system` y `updatedAt: null` si no hay nada guardado)
 - `PUT http://localhost:8000/api/purchases/me/preferences` (`{theme}`; crea o reemplaza la preferencia; 400 `VALIDATION_ERROR` con `INVALID_THEME` o `UNKNOWN_FIELD`)
+- `GET http://localhost:8000/api/purchases/me/notifications?cursor=&limit=` (avisos propios, más recientes primero, con `items`, `nextCursor` y `unreadCount`; `limit` 1–50, 20 por defecto; 400 `INVALID_CURSOR` si el cursor no es un aviso propio)
+- `POST http://localhost:8000/api/purchases/me/notifications/{id}/read` (marca un aviso propio como leído; 404 si no es propio)
+- `POST http://localhost:8000/api/purchases/me/notifications/read-all` (marca todos como leídos)
+- `GET http://localhost:8000/api/purchases/me/notifications/stream` (Server-Sent Events con `{unreadCount, latest}`; latido cada 9 s, cierre a los 5 min y 429 `RATE_LIMITED` si el proceso ya atiende `NOTIFICATION_STREAMS_PER_WORKER` flujos)
 
 Los routers DRF están configurados sin barra final (`trailing_slash=False`). La API responde solo JSON (sin la API navegable de DRF), también cuando la abre un navegador.
 

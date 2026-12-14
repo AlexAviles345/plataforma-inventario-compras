@@ -8,6 +8,11 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
+from notifications.services import (
+    notify_access_changed,
+    notify_product_deactivated,
+    purchases_role,
+)
 from projections.models import (
     InboxEvent,
     InboxOutcome,
@@ -67,6 +72,13 @@ def _apply_user_snapshot(event: ValidatedDomainEvent, now: Any) -> str:
     if event.entity_version <= existing.entity_version:
         return InboxOutcome.IGNORED_STALE
 
+    # Aviso para quien recibió acceso a Compras o cambió de rol. Un usuario nuevo en
+    # la proyección no lo recibe: todavía no ha entrado a la app.
+    previous_role = purchases_role(existing.assignments) if existing.active else None
+    current_role = purchases_role(data["assignments"]) if data["active"] else None
+    if current_role is not None and current_role != previous_role:
+        notify_access_changed(event.aggregate_id, current_role)
+
     existing.email = normalized_email
     existing.display_name = display_name
     existing.active = bool(data["active"])
@@ -108,6 +120,9 @@ def _apply_product_snapshot(event: ValidatedDomainEvent, now: Any) -> str:
 
     if event.entity_version <= existing.entity_version:
         return InboxOutcome.IGNORED_STALE
+
+    if existing.active and not data["active"]:
+        notify_product_deactivated(event.aggregate_id, sku, name)
 
     existing.sku = sku
     existing.name = name

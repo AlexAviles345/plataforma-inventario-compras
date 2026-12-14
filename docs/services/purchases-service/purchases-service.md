@@ -35,6 +35,10 @@ Verificar JWT completo de PURCHASES y RBAC. Usuario conocido inactivo: 403. Toke
 | `GET /api/purchases/suppliers` | Nombres usados en las órdenes visibles del usuario, con `orderCount` y `lastUsedAt`; busca por `search` (máximo 200), `limit` 1–20 (por defecto 10); orden de uso descendente; no agrega un catálogo ni tabla de proveedores |
 | `GET /api/purchases/me/preferences` | Preferencias del usuario en Compras (`theme`: `light`, `dark` o `system`; `updatedAt`); sin preferencias guardadas responde `system` y `null`; `PURCHASES_AGENT` y `ADMIN` con token `PURCHASES` |
 | `PUT /api/purchases/me/preferences` | `{theme}`; crea o reemplaza la preferencia (tabla `user_preferences`); tema desconocido o campo extra: 400 |
+| `GET /api/purchases/me/notifications?cursor=&limit=` | Avisos propios de Compras, más recientes primero (`items`, `nextCursor`, `unreadCount`); `limit` 1–50, 20 por defecto; cursor ajeno o inexistente: 400 `INVALID_CURSOR` |
+| `POST /api/purchases/me/notifications/{id}/read` | Marca un aviso propio como leído; `{unreadCount}`; aviso ajeno: 404 |
+| `POST /api/purchases/me/notifications/read-all` | Marca todos los avisos propios como leídos |
+| `GET /api/purchases/me/notifications/stream` | Server-Sent Events: `event: notifications` con `{unreadCount, latest}` al conectar y cuando cambian; latido cada 9 s; cierre a los 5 min. Cada flujo ocupa un hilo de Gunicorn, así que hay un cupo por proceso (`NOTIFICATION_STREAMS_PER_WORKER`); al llenarse responde 429 `RATE_LIMITED` y el cliente consulta la lista cada cierto tiempo |
 | `GET /api/purchases/orders/stats` | Estadísticas agregadas (`totalOrders`, `draftOrders`, `submittedOrders`, `cancelledOrders`, `submittedAmount`, `draftAmount`, `currency`, `topSuppliers`); agente acotado a sus propias órdenes y ADMIN global |
 | `POST /api/purchases/orders` | Crear DRAFT con Idempotency-Key; 201 |
 | `GET /api/purchases/orders/{id}` | Detalle con líneas (snapshots históricos y datos actuales de la proyección aparte); agente solo sus órdenes |

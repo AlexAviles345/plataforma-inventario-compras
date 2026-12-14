@@ -28,6 +28,9 @@ x-purchases-environment: &purchases-environment
   DB_PASSWORD: ${PURCHASES_DB_PASSWORD:?Configura PURCHASES_DB_PASSWORD}
   KAFKA_BOOTSTRAP_SERVERS: kafka:29092
   WEB_CONCURRENCY: "1"
+  # Con un solo proceso, cada flujo SSE de avisos ocupa uno de estos hilos.
+  GUNICORN_THREADS: "16"
+  NOTIFICATION_STREAMS_PER_WORKER: "8"
 
 x-purchases-runtime: &purchases-runtime
   image: ${IMAGE_PREFIX:-techdistribution}/purchases:${IMAGE_TAG:?Configura IMAGE_TAG}

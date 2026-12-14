@@ -502,6 +502,29 @@ de las de Inventario y la consola. Sin FK a la proyección.
 | `theme` | varchar(16) | No | `light`, `dark` o `system`; default `system` |
 | `updated_at` | timestamp UTC | No | Último guardado |
 
+### `notifications`
+
+Avisos de la aplicación de Compras. Los escribe el consumidor en la misma
+transacción que aplica la proyección:
+
+- `PRODUCT_DEACTIVATED`: un producto activo pasa a inactivo; recibe el aviso quien
+  tiene un borrador (`DRAFT`) con ese producto, uno por orden.
+- `ACCESS_CHANGED`: la proyección de un usuario ya conocido recibe un rol de Compras
+  distinto al anterior (o lo recupera).
+
+| Columna | Tipo lógico | Nulo | Regla o propósito |
+| --- | --- | --- | --- |
+| `id` | UUID | No | PK; también es el cursor de la carga progresiva |
+| `user_id` | UUID | No | Destinatario; sin FK a la proyección |
+| `type` | varchar(40) | No | `PRODUCT_DEACTIVATED` o `ACCESS_CHANGED` |
+| `title` | varchar(200) | No | Título visible |
+| `body` | varchar(500) | No | Detalle visible |
+| `link` | varchar(300) | Sí | Ruta de la app, por ejemplo `/ordenes/{id}` |
+| `created_at` | timestamp UTC | No | Fecha de creación |
+| `read_at` | timestamp UTC | Sí | Null mientras no se lea |
+
+Índice: `(user_id, created_at, id)`.
+
 ## Transacciones y orden de migraciones
 
 - Auth confirma `users`/`user_systems` + `auth_audit_log` + `outbox_events` en una

@@ -204,6 +204,7 @@ INSTALLED_APPS = [
     "orders",
     "projections",
     "preferences",
+    "notifications",
 ]
 
 MIDDLEWARE = [

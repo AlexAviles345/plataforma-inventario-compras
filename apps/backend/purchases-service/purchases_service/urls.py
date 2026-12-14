@@ -13,5 +13,6 @@ urlpatterns = [
     ),
     path("docs", SwaggerUIView.as_view(url_name="openapi-schema"), name="swagger-ui"),
     path("api/purchases/", include("preferences.urls")),
+    path("api/purchases/", include("notifications.urls")),
     path("api/purchases/", include("orders.urls")),
 ]
