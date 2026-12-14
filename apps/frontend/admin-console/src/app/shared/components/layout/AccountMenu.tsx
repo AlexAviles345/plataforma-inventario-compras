@@ -22,6 +22,8 @@ import { publishLogout } from '@shared/services/auth-session.service';
 import { GatewayApiError as AccountApiError } from '@shared/services/gateway-api-error';
 import { apiRequest } from '@shared/services/http-client';
 import { useAuthSessionStore } from '@shared/stores/auth-session.store';
+import { useThemePreference } from '@shared/hooks/useThemePreference';
+import { ThemePicker } from './ThemePicker';
 
 interface Profile {
   id: string;
@@ -55,6 +57,8 @@ export function AccountMenu() {
   const [confirmation, setConfirmation] = useState('');
   const navigate = useNavigate();
   const cache = useQueryClient();
+  // El menú siempre está montado en el encabezado: aquí se carga y guarda el tema.
+  const { theme, changeTheme } = useThemePreference();
   const profile = useQuery({
     queryKey: ['account', session?.claims.sub],
     queryFn: async () =>
@@ -229,6 +233,8 @@ export function AccountMenu() {
                     </div>
                   </section>
                 )}
+
+                <ThemePicker value={theme} onChange={changeTheme} />
 
                 <button
                   type="button"

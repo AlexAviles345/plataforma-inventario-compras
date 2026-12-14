@@ -41,7 +41,7 @@ function renderHeader(path = '/dashboard') {
   );
 }
 
-describe('Header: tema guardado en la cuenta', () => {
+describe('Mi cuenta: tema guardado en la cuenta', () => {
   beforeEach(() => {
     vi.stubGlobal(
       'matchMedia',
@@ -75,17 +75,18 @@ describe('Header: tema guardado en la cuenta', () => {
     );
     renderHeader();
 
-    const toLight = await screen.findByRole('button', {
-      name: 'Usar tema claro',
-    });
-    expect(document.documentElement).toHaveClass('dark');
+    await waitFor(() => expect(document.documentElement).toHaveClass('dark'));
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('dark');
-
-    await userEvent.click(toLight);
-
     expect(
-      screen.getByRole('button', { name: 'Usar tema oscuro' }),
-    ).toBeInTheDocument();
+      screen.queryByRole('button', { name: /Usar tema/ }),
+    ).not.toBeInTheDocument();
+
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Mi cuenta' }));
+    expect(await screen.findByRole('radio', { name: 'Oscuro' })).toBeChecked();
+    await user.click(screen.getByRole('radio', { name: 'Claro' }));
+
+    expect(screen.getByRole('radio', { name: 'Claro' })).toBeChecked();
     await waitFor(() => expect(saved).toEqual([{ theme: 'light' }]));
     expect(document.documentElement).toHaveClass('light');
   });

@@ -71,5 +71,8 @@ export function useThemePreference() {
     if (userId) save.mutate(next);
   }
 
-  return { theme, resolvedTheme, changeTheme };
+  const current: ThemePreference =
+    theme === 'light' || theme === 'dark' ? theme : 'system';
+
+  return { theme: current, resolvedTheme, changeTheme };
 }
