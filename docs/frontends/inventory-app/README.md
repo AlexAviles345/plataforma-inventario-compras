@@ -74,10 +74,10 @@ de las tres aplicaciones.
 En "Mi cuenta" también se elige el tema: Claro, Oscuro o Según el sistema. Se
 guarda en la cuenta con `GET`/`PUT /api/inventory/me/preferences`, así que se
 aplica al iniciar sesión en otro equipo y no cambia el tema de Compras ni de la
-consola. En el equipo se recuerda con la clave `techdistribution.inventory.theme`;
-`public/theme-init.js` lo aplica antes del primer pintado (la CSP no permite
-scripts en línea), y antes de iniciar sesión se usa el último tema del equipo o
-el del sistema operativo.
+consola. Mientras dura la sesión se recuerda con la clave
+`techdistribution.inventory.theme` y `public/theme-init.js` lo aplica antes del
+primer pintado (la CSP no permite scripts en línea). Al cerrar sesión se borra.
+El inicio de sesión y "sin acceso" siempre se ven en claro.
 
 ## Reglas de negocio que la app respeta
 

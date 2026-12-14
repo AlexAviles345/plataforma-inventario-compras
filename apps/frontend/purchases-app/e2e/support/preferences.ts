@@ -4,7 +4,10 @@ import type { BrowserContext, Page } from '@playwright/test';
  * Responde las preferencias del usuario (tema) para que las pruebas no dependan
  * del Gateway real. Se registra en el contexto para cubrir todas sus ventanas.
  */
-export async function mockPreferences(target: Page | BrowserContext) {
+export async function mockPreferences(
+  target: Page | BrowserContext,
+  theme: 'light' | 'dark' | 'system' = 'system',
+) {
   const context = 'newPage' in target ? target : target.context();
   await context.route('**/api/purchases/me/preferences', (route) =>
     route.fulfill({
@@ -12,7 +15,10 @@ export async function mockPreferences(target: Page | BrowserContext) {
         error: false,
         statusCode: 200,
         message: 'Preferencias obtenidas exitosamente',
-        data: { theme: 'system', updatedAt: null },
+        data:
+          theme === 'system'
+            ? { theme, updatedAt: null }
+            : { theme, updatedAt: '2026-12-14T10:00:00.000000Z' },
       },
     }),
   );

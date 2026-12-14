@@ -2,8 +2,11 @@ import { Link, Navigate } from 'react-router-dom';
 import { ArrowLeft, ShieldX } from 'lucide-react';
 
 import { getValidSessions } from '@/app/session/store';
+import { useLightTheme } from '@/app/theme/theme-store';
 
 export function NoAccessPage() {
+  // Las pantallas de acceso siempre se ven en el tema claro.
+  useLightTheme();
   const validSessions = getValidSessions();
   if (validSessions.length === 0) return <Navigate to="/login" replace />;
   if (validSessions.some((session) => session.claims.system === 'INVENTORY')) {

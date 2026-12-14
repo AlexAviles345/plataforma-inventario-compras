@@ -54,7 +54,7 @@ async function mockApi(context: BrowserContext) {
       data = { accessToken: token(), tokenType: 'Bearer', expiresIn: 900 };
     } else if (path === '/api/auth/logout') data = null;
     else if (path === '/api/inventory/me/preferences')
-      data = { theme: 'system', updatedAt: null };
+      data = { theme: 'dark', updatedAt: '2026-12-14T10:00:00.000000Z' };
     else if (path.endsWith('/stats'))
       data = {
         totalProducts: 1,
@@ -195,6 +195,7 @@ test('gestor registra, edita, ajusta, consulta historial y desactiva con version
   await page.getByRole('button', { name: 'Desactivar producto' }).click();
   await page.getByRole('button', { name: 'Confirmar', exact: true }).click();
   await expect(page.getByText('Inactivo', { exact: true })).toBeVisible();
+  await expect(page.locator('html')).toHaveClass(/dark/);
   await page
     .getByRole('button', { name: 'Cerrar sesión', exact: true })
     .click();
@@ -205,6 +206,9 @@ test('gestor registra, edita, ajusta, consulta historial y desactiva con version
   await expect(
     page.getByRole('heading', { name: 'Inicia sesión' }),
   ).toBeVisible();
+  // Al cerrar sesión se olvida el tema y el inicio de sesión queda en claro.
+  await expect(page.locator('html')).not.toHaveClass(/dark/);
+  expect(await page.evaluate(() => localStorage.length)).toBe(0);
   expect(writes[3]).toMatchObject({ active: false, expectedVersion: 3 });
 });
 

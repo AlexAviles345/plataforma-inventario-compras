@@ -17,7 +17,7 @@ export const PREFERENCES_URL = '/api/auth/me/preferences';
 
 /**
  * Tema de la consola guardado en la cuenta (Auth). Al iniciar sesión aplica el
- * guardado; mientras el usuario no guarde nada, se conserva el de este equipo.
+ * guardado (o el predeterminado, según el sistema, si nunca eligió uno).
  * Cada cambio se aplica al momento y se guarda en el servidor.
  */
 export function useThemePreference() {
@@ -46,7 +46,7 @@ export function useThemePreference() {
 
   useEffect(() => {
     // Un cambio hecho antes de que llegue la respuesta tiene prioridad.
-    if (saved?.updatedAt && changedBy.current !== userId) setTheme(saved.theme);
+    if (saved && changedBy.current !== userId) setTheme(saved.theme);
   }, [saved, setTheme, userId]);
 
   const save = useMutation({

@@ -148,14 +148,17 @@ test('inicia sesión solicitando explícitamente el sistema PURCHASES', async ({
     .getByRole('button', { name: 'Volver a mi perfil' })
     .click();
   await accountDialog.getByRole('button', { name: 'Cerrar mi cuenta' }).click();
-  expect(await page.evaluate(() => localStorage.length)).toBe(0);
+  // Durante la sesión solo se recuerda el tema; nunca tokens.
+  expect(await page.evaluate(() => Object.keys(localStorage))).toEqual([
+    'techdistribution.purchases.theme',
+  ]);
   expect(await page.evaluate(() => sessionStorage.length)).toBe(0);
 });
 
 test('restaura la sesión y propaga logout a otra ventana', async ({
   context,
 }) => {
-  await mockPreferences(context);
+  await mockPreferences(context, 'dark');
   await context.addCookies([
     {
       name: 'td_csrf_purchases',
@@ -186,6 +189,7 @@ test('restaura la sesión y propaga logout a otra ventana', async ({
   await Promise.all([first.goto('./'), second.goto('./')]);
   await expect(first.getByRole('heading', { name: 'Resumen' })).toBeVisible();
   await expect(second.getByRole('heading', { name: 'Resumen' })).toBeVisible();
+  await expect(first.locator('html')).toHaveClass(/dark/);
 
   await first.getByRole('button', { name: 'Cerrar sesión' }).click();
   await first
@@ -199,4 +203,9 @@ test('restaura la sesión y propaga logout a otra ventana', async ({
   await expect(
     second.getByRole('heading', { name: 'Inicia sesión' }),
   ).toBeVisible();
+  // Al cerrar sesión se olvida el tema y el inicio de sesión queda en claro.
+  for (const window of [first, second]) {
+    await expect(window.locator('html')).not.toHaveClass(/dark/);
+    expect(await window.evaluate(() => localStorage.length)).toBe(0);
+  }
 });

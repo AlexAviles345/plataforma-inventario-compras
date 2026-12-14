@@ -241,18 +241,8 @@ body {
       radial-gradient(ellipse at 0% 0%, #e1dcf1 0, transparent 55%),
       var(--color-canvas);
   }
-  .dark .purchase-login {
-    background:
-      radial-gradient(
-        ellipse at 0% 0%,
-        rgb(98 80 163 / 22%) 0,
-        transparent 55%
-      ),
-      var(--color-canvas);
-  }
-  /* La barra lateral y el panel del login son azul marino en ambos temas. */
-  .dark .purchase-sidebar,
-  .dark .purchase-login-panel {
+  /* La barra lateral es azul marino en ambos temas. */
+  .dark .purchase-sidebar {
     --color-brand: #6250a3;
     --color-on-brand: #ffffff;
   }

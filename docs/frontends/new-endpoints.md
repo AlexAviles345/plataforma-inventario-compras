@@ -325,11 +325,14 @@ eventos entre servicios:
   y `updatedAt: null`. Lleva `Cache-Control: no-store`.
 - `PUT {theme}` crea o reemplaza la preferencia. Un tema desconocido o un campo
   extra responde 400 `VALIDATION_ERROR`.
-- El cliente aplica el tema guardado al iniciar sesión solo si `updatedAt` no es
-  nulo; si no, conserva el del equipo. Cada app recuerda el último tema en
-  `localStorage` con su propia clave (`techdistribution.{console,inventory,purchases}.theme`),
-  así no hay destello al cargar y, antes de iniciar sesión, se usa ese valor o el
-  del sistema operativo.
+- Al iniciar sesión el cliente aplica el tema de la cuenta (`system` si nunca
+  eligió uno). Mientras dura la sesión lo recuerda en `localStorage` con una clave
+  propia de cada app (`techdistribution.{console,inventory,purchases}.theme`) para
+  no mostrar un destello al recargar; nunca guarda tokens ahí.
+- Al cerrar sesión (también por vencimiento o desde otra ventana) se borra esa
+  clave y la interfaz vuelve al tema claro.
+- Las pantallas de acceso (inicio de sesión y, en las apps operativas, "sin
+  acceso") siempre se ven en claro y sus colores no dependen del tema.
 
 ## Fuera de esta propuesta
 

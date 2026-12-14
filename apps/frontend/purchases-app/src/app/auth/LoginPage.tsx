@@ -19,6 +19,7 @@ import { z } from 'zod';
 
 import { loginSession } from '@/app/session/service';
 import { useSessionStore } from '@/app/session/store';
+import { useLightTheme } from '@/app/theme/theme-store';
 
 const loginSchema = z.object({
   email: z.email('Ingresa un correo electrónico válido'),
@@ -45,6 +46,8 @@ function BrandMark() {
 }
 
 export function LoginPage() {
+  // Las pantallas de acceso siempre se ven en el tema claro.
+  useLightTheme();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const installBundle = useSessionStore((state) => state.installBundle);

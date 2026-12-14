@@ -1,8 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { HttpResponse, http } from 'msw';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -23,17 +23,20 @@ function envelope(theme: string, updatedAt: string | null) {
   });
 }
 
-function renderHeader() {
+function renderHeader(path = '/dashboard') {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   render(
     <QueryClientProvider client={client}>
-      <ThemeProvider>
-        <MemoryRouter>
-          <Header onOpenMenu={() => undefined} />
-        </MemoryRouter>
-      </ThemeProvider>
+      <MemoryRouter initialEntries={[path]}>
+        <ThemeProvider>
+          <Routes>
+            <Route path="/login" element={<h1>Inicia sesión</h1>} />
+            <Route path="*" element={<Header onOpenMenu={() => undefined} />} />
+          </Routes>
+        </ThemeProvider>
+      </MemoryRouter>
     </QueryClientProvider>,
   );
 }
@@ -87,21 +90,27 @@ describe('Header: tema guardado en la cuenta', () => {
     expect(document.documentElement).toHaveClass('light');
   });
 
-  it('conserva el tema del equipo si la cuenta no tiene uno guardado', async () => {
+  it('usa el predeterminado de la cuenta si no tiene un tema guardado', async () => {
     localStorage.setItem(THEME_STORAGE_KEY, 'dark');
-    let requested = false;
-    mockApiServer.use(
-      http.get('/api/auth/me/preferences', () => {
-        requested = true;
-        return envelope('system', null);
-      }),
-    );
     renderHeader();
 
-    await waitFor(() => expect(requested).toBe(true));
+    await waitFor(() =>
+      expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('system'),
+    );
+    expect(document.documentElement).not.toHaveClass('dark');
+  });
+
+  it('muestra el inicio de sesión en claro y olvida el tema al cerrar sesión', async () => {
+    localStorage.setItem(THEME_STORAGE_KEY, 'dark');
+    renderHeader('/login');
+
     expect(
-      screen.getByRole('button', { name: 'Usar tema claro' }),
+      await screen.findByRole('heading', { name: 'Inicia sesión' }),
     ).toBeInTheDocument();
-    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('dark');
+    expect(document.documentElement).toHaveClass('light');
+    expect(document.documentElement).not.toHaveClass('dark');
+
+    act(() => useAuthSessionStore.getState().clearSession());
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBeNull();
   });
 });

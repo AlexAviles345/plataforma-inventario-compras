@@ -210,11 +210,6 @@ body {
   .dark .warehouse-header {
     border-top-color: var(--color-brand);
   }
-  /* El panel del login conserva el verde profundo y el texto claro en ambos temas. */
-  .dark .warehouse-login {
-    --color-brand-strong: #10271c;
-    --color-on-brand: #f1f7f3;
-  }
 }
 
 @layer base {

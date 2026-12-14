@@ -9,7 +9,17 @@ import { useSessionStore } from '@/app/session/store';
 import { AccountMenu } from '@/app/shared/AccountMenu';
 import { mockApiServer } from '@/test/server';
 import { createAccessToken } from '@/test/token-fixture';
-import { THEME_STORAGE_KEY, useThemeStore } from './theme-store';
+import {
+  THEME_STORAGE_KEY,
+  resetTheme,
+  useLightTheme,
+  useThemeStore,
+} from './theme-store';
+
+function LightScreen() {
+  useLightTheme();
+  return <h1>Inicia sesión</h1>;
+}
 
 function envelope(theme: string, updatedAt: string | null) {
   return HttpResponse.json({
@@ -71,7 +81,7 @@ describe('Tema de Inventario por usuario', () => {
     await waitFor(() => expect(saved).toEqual([{ theme: 'light' }]));
   });
 
-  it('conserva el tema del equipo si la cuenta no tiene uno y avisa si no se pudo guardar', async () => {
+  it('aplica el predeterminado de la cuenta y avisa si no se pudo guardar', async () => {
     useThemeStore.getState().setTheme('dark');
     mockApiServer.use(
       http.put('/api/inventory/me/preferences', () =>
@@ -90,17 +100,39 @@ describe('Tema de Inventario por usuario', () => {
     );
     renderMenu();
 
+    await waitFor(() =>
+      expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('system'),
+    );
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Mi cuenta' }));
-    expect(screen.getByRole('radio', { name: 'Oscuro' })).toBeChecked();
-    expect(document.documentElement).toHaveClass('dark');
+    expect(
+      screen.getByRole('radio', { name: 'Según el sistema' }),
+    ).toBeChecked();
 
-    await user.click(screen.getByRole('radio', { name: 'Según el sistema' }));
+    await user.click(screen.getByRole('radio', { name: 'Oscuro' }));
     expect(
       await screen.findByText(
         'No se pudo guardar en tu cuenta; se aplicó solo en este equipo.',
       ),
     ).toBeInTheDocument();
-    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('system');
+    expect(document.documentElement).toHaveClass('dark');
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('dark');
+  });
+
+  it('mantiene claras las pantallas de acceso y olvida el tema al cerrar sesión', () => {
+    useThemeStore.getState().setTheme('dark');
+    expect(document.documentElement).toHaveClass('dark');
+
+    const access = render(<LightScreen />);
+    expect(document.documentElement).not.toHaveClass('dark');
+    useThemeStore.getState().setTheme('dark');
+    expect(document.documentElement).not.toHaveClass('dark');
+    access.unmount();
+    expect(document.documentElement).toHaveClass('dark');
+
+    resetTheme();
+    expect(document.documentElement).not.toHaveClass('dark');
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBeNull();
+    expect(useThemeStore.getState().theme).toBe('system');
   });
 });
