@@ -55,9 +55,9 @@ public abstract class IntegrationTest {
                 .param("id", userId.toString())
                 .update();
         jdbc.sql("""
-                INSERT INTO user_projections (user_id, email, display_name, active, assignments, entity_version,
-                                              source_event_id, source_event_at, projected_at)
-                VALUES (UUID_TO_BIN(:id), 'gestor@techdistribution.test', 'Gestor', :active, :assignments, 1,
+                INSERT INTO user_projections (user_id, email, given_names, first_surname, active, assignments,
+                                              entity_version, source_event_id, source_event_at, projected_at)
+                VALUES (UUID_TO_BIN(:id), 'gestor@techdistribution.test', 'Gestor', 'Pérez', :active, :assignments, 1,
                         UUID_TO_BIN(:eventId), UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))
                 """)
                 .param("id", userId.toString())

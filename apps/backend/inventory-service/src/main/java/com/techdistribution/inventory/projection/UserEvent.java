@@ -13,9 +13,19 @@ public record UserEvent(
         Instant occurredAt,
         UUID correlationId,
         String email,
-        String displayName,
+        String givenNames,
+        String firstSurname,
+        /** Nulo cuando la persona no tiene segundo apellido. */
+        String secondSurname,
         boolean active,
         List<Assignment> assignments) {
+
+    /** Nombre(s) y apellidos separados por un espacio, como lo muestra Auth. */
+    public String fullName() {
+        return secondSurname == null
+                ? givenNames + " " + firstSurname
+                : givenNames + " " + firstSurname + " " + secondSurname;
+    }
 
     public record Assignment(String system, String role) {
     }

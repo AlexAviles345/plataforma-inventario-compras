@@ -26,7 +26,8 @@ public class UserEventValidator {
     private static final Set<String> ENVELOPE_FIELDS = Set.of(
             "eventId", "eventType", "schemaVersion", "aggregateId", "entityVersion", "timestamp",
             "correlationId", "data");
-    private static final Set<String> DATA_FIELDS = Set.of("userId", "email", "displayName", "active", "assignments");
+    private static final Set<String> DATA_FIELDS = Set.of(
+            "userId", "email", "givenNames", "firstSurname", "secondSurname", "active", "assignments");
     private static final Set<String> ASSIGNMENT_FIELDS = Set.of("system", "role");
     private static final Set<String> EVENT_TYPES = Set.of("UserCreated", "UserUpdated");
     private static final Map<String, Set<String>> ROLES_BY_SYSTEM = Map.of(
@@ -89,22 +90,21 @@ public class UserEventValidator {
         if (!EMAIL.matcher(email).matches()) {
             throw new PermanentEventException("data.email no es válido");
         }
-        String displayName = text(data, "displayName");
-        int length = displayName.codePointCount(0, displayName.length());
-        if (length < 1 || length > 200) {
-            throw new PermanentEventException("data.displayName debe tener entre 1 y 200 caracteres");
-        }
+        String givenNames = personName(data, "givenNames", false);
+        String firstSurname = personName(data, "firstSurname", false);
+        String secondSurname = data.get("secondSurname").isNull()
+                ? null : personName(data, "secondSurname", false);
         JsonNode active = data.get("active");
         if (!active.isBoolean()) {
             throw new PermanentEventException("data.active debe ser booleano");
         }
         return new UserEvent(eventId, eventType, aggregateId, entityVersion, occurredAt, correlationId, email,
-                displayName, active.booleanValue(), assignments(data.get("assignments")));
+                givenNames, firstSurname, secondSurname, active.booleanValue(), assignments(data.get("assignments")));
     }
 
     private static final Set<String> SNAPSHOT_REQUIRED = Set.of(
-            "userId", "email", "displayName", "active", "assignments", "entityVersion");
-    private static final Set<String> SNAPSHOT_OPTIONAL = Set.of("sourceEventId", "sourceEventAt");
+            "userId", "email", "givenNames", "firstSurname", "active", "assignments", "entityVersion");
+    private static final Set<String> SNAPSHOT_OPTIONAL = Set.of("secondSurname", "sourceEventId", "sourceEventAt");
 
     /**
      * Valida un elemento de snapshot de usuarios (mismo formato que acepta el
@@ -135,11 +135,10 @@ public class UserEventValidator {
         if (!EMAIL.matcher(email).matches()) {
             throw new PermanentEventException("email no es válido");
         }
-        String displayName = text(item, "displayName").strip();
-        int length = displayName.codePointCount(0, displayName.length());
-        if (length < 1 || length > 200) {
-            throw new PermanentEventException("displayName debe tener entre 1 y 200 caracteres");
-        }
+        String givenNames = personName(item, "givenNames", true);
+        String firstSurname = personName(item, "firstSurname", true);
+        String secondSurname = item.hasNonNull("secondSurname") && !item.get("secondSurname").asString().isBlank()
+                ? personName(item, "secondSurname", true) : null;
         JsonNode active = item.get("active");
         if (!active.isBoolean()) {
             throw new PermanentEventException("active debe ser booleano");
@@ -148,7 +147,8 @@ public class UserEventValidator {
         Instant sourceEventAt = item.hasNonNull("sourceEventAt") ? timestamp(item, "sourceEventAt")
                 : UtcTimestamps.now();
         return new UserEvent(sourceEventId, "UserUpdated", userId, entityVersion, sourceEventAt,
-                UUID.randomUUID(), email, displayName, active.booleanValue(), assignments(item.get("assignments")));
+                UUID.randomUUID(), email, givenNames, firstSurname, secondSurname, active.booleanValue(),
+                assignments(item.get("assignments")));
     }
 
     private static List<UserEvent.Assignment> assignments(JsonNode node) {
@@ -192,6 +192,22 @@ public class UserEventValidator {
             throw new PermanentEventException(field + " debe ser texto");
         }
         return value.stringValue();
+    }
+
+    /**
+     * Nombre(s) o apellido de 1 a 100 caracteres. En un snapshot se recortan los
+     * espacios; en un evento deben venir ya normalizados por Auth.
+     */
+    private static String personName(JsonNode node, String field, boolean strip) {
+        String value = text(node, field);
+        if (strip) {
+            value = value.strip().replaceAll("\\s+", " ");
+        }
+        int length = value.codePointCount(0, value.length());
+        if (length < 1 || length > 100 || !value.equals(value.strip())) {
+            throw new PermanentEventException(field + " debe tener entre 1 y 100 caracteres sin espacios al inicio o al final");
+        }
+        return value;
     }
 
     private static long integer(JsonNode node, String field) {

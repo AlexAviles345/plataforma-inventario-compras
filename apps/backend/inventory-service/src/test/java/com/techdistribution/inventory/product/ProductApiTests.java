@@ -71,9 +71,9 @@ class ProductApiTests extends IntegrationTest {
                 .andExpect(jsonPath("$.data.active").value(true))
                 .andExpect(jsonPath("$.data.version").value(1))
                 .andExpect(jsonPath("$.data.createdBy").value(Tokens.MANAGER_ID.toString()))
-                .andExpect(jsonPath("$.data.createdByName").value("Gestor"))
+                .andExpect(jsonPath("$.data.createdByName").value("Gestor Pérez"))
                 .andExpect(jsonPath("$.data.updatedBy").value(Tokens.MANAGER_ID.toString()))
-                .andExpect(jsonPath("$.data.updatedByName").value("Gestor")));
+                .andExpect(jsonPath("$.data.updatedByName").value("Gestor Pérez")));
         UUID id = UUID.fromString(created.get("data").get("id").stringValue());
 
         assertThat(adjustments(id)).containsExactly("INITIAL|1|0|25|25");
@@ -281,10 +281,10 @@ class ProductApiTests extends IntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.createdBy").value(unknownAuthor.toString()))
                 .andExpect(jsonPath("$.data.createdByName").value(nullValue()))
-                .andExpect(jsonPath("$.data.updatedByName").value("Gestor"));
+                .andExpect(jsonPath("$.data.updatedByName").value("Gestor Pérez"));
         mockMvc.perform(authorized(get(PRODUCTS)))
                 .andExpect(jsonPath("$.data[0].createdByName").value(nullValue()))
-                .andExpect(jsonPath("$.data[0].updatedByName").value("Gestor"));
+                .andExpect(jsonPath("$.data[0].updatedByName").value("Gestor Pérez"));
     }
 
     @Test
@@ -373,7 +373,7 @@ class ProductApiTests extends IntegrationTest {
                 .andExpect(jsonPath("$.data[0].previousStock").value(10))
                 .andExpect(jsonPath("$.data[0].newStock").value(7))
                 .andExpect(jsonPath("$.data[0].delta").value(-3))
-                .andExpect(jsonPath("$.data[0].actorName").value("Gestor"))
+                .andExpect(jsonPath("$.data[0].actorName").value("Gestor Pérez"))
                 .andExpect(jsonPath("$.data[0].requestId").value(requestId))
                 .andExpect(jsonPath("$.meta.total").value(2))
                 .andExpect(jsonPath("$.meta.totalPages").value(2));

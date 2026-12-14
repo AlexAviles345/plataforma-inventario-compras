@@ -12,31 +12,34 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 /**
- * Nombres visibles de usuarios según la proyección local de Auth. Se resuelven en
- * una sola consulta por lote; un usuario aún no proyectado simplemente no aparece
- * en el resultado (la API muestra entonces el nombre como null).
+ * Nombres completos (nombre(s) y apellidos) de usuarios según la proyección local
+ * de Auth. Se resuelven en una sola consulta por lote; un usuario aún no proyectado
+ * simplemente no aparece en el resultado (la API muestra entonces el nombre como null).
  */
 @Component
-public class UserDisplayNames {
+public class UserFullNames {
 
     private final JdbcClient jdbc;
 
-    public UserDisplayNames(JdbcClient jdbc) {
+    public UserFullNames(JdbcClient jdbc) {
         this.jdbc = jdbc;
     }
 
     public Map<UUID, String> resolve(Collection<UUID> userIds) {
         List<byte[]> ids = new LinkedHashSet<>(userIds).stream()
                 .filter(Objects::nonNull)
-                .map(UserDisplayNames::toBytes)
+                .map(UserFullNames::toBytes)
                 .toList();
         if (ids.isEmpty()) {
             return Map.of();
         }
         Map<UUID, String> names = new HashMap<>();
-        jdbc.sql("SELECT user_id, display_name FROM user_projections WHERE user_id IN (:ids)")
+        jdbc.sql("""
+                SELECT user_id, CONCAT_WS(' ', given_names, first_surname, second_surname) AS full_name
+                FROM user_projections WHERE user_id IN (:ids)
+                """)
                 .param("ids", ids)
-                .query((rs, row) -> names.put(fromBytes(rs.getBytes("user_id")), rs.getString("display_name")))
+                .query((rs, row) -> names.put(fromBytes(rs.getBytes("user_id")), rs.getString("full_name")))
                 .list();
         return names;
     }

@@ -9,6 +9,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
@@ -131,9 +132,11 @@ public class UserProjectionIngestor {
 
     private void insertProjection(UserEvent event, LocalDateTime now) {
         jdbc.sql("""
-                INSERT INTO user_projections (user_id, email, display_name, active, assignments, entity_version,
-                                              source_event_id, source_event_at, projected_at)
-                VALUES (UUID_TO_BIN(:userId), :email, :displayName, :active, :assignments, :version,
+                INSERT INTO user_projections (user_id, email, given_names, first_surname, second_surname, active,
+                                              assignments, entity_version, source_event_id, source_event_at,
+                                              projected_at)
+                VALUES (UUID_TO_BIN(:userId), :email, :givenNames, :firstSurname, :secondSurname, :active,
+                        :assignments, :version,
                         UUID_TO_BIN(:eventId), :eventAt, :now)
                 """)
                 .params(projectionParams(event, now))
@@ -143,7 +146,8 @@ public class UserProjectionIngestor {
     private void updateProjection(UserEvent event, LocalDateTime now) {
         jdbc.sql("""
                 UPDATE user_projections
-                SET email = :email, display_name = :displayName, active = :active, assignments = :assignments,
+                SET email = :email, given_names = :givenNames, first_surname = :firstSurname,
+                    second_surname = :secondSurname, active = :active, assignments = :assignments,
                     entity_version = :version, source_event_id = UUID_TO_BIN(:eventId),
                     source_event_at = :eventAt, projected_at = :now
                 WHERE user_id = UUID_TO_BIN(:userId)
@@ -156,16 +160,20 @@ public class UserProjectionIngestor {
         List<Map<String, String>> assignments = event.assignments().stream()
                 .map(assignment -> Map.of("system", assignment.system(), "role", assignment.role()))
                 .toList();
-        return Map.of(
-                "userId", event.userId().toString(),
-                "email", event.email(),
-                "displayName", event.displayName(),
-                "active", event.active(),
-                "assignments", jsonMapper.writeValueAsString(assignments),
-                "version", event.entityVersion(),
-                "eventId", event.eventId().toString(),
-                "eventAt", toDb(event.occurredAt()),
-                "now", now);
+        // HashMap: el segundo apellido puede ser nulo y Map.of no lo admite.
+        Map<String, Object> params = new HashMap<>();
+        params.put("userId", event.userId().toString());
+        params.put("email", event.email());
+        params.put("givenNames", event.givenNames());
+        params.put("firstSurname", event.firstSurname());
+        params.put("secondSurname", event.secondSurname());
+        params.put("active", event.active());
+        params.put("assignments", jsonMapper.writeValueAsString(assignments));
+        params.put("version", event.entityVersion());
+        params.put("eventId", event.eventId().toString());
+        params.put("eventAt", toDb(event.occurredAt()));
+        params.put("now", now);
+        return params;
     }
 
     private void insertInbox(UserEvent event, String rawPayload, Position position, Outcome outcome,

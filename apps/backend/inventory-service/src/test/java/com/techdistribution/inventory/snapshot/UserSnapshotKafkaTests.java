@@ -163,7 +163,8 @@ class UserSnapshotKafkaTests extends IntegrationTest {
         Map<String, Object> item = new LinkedHashMap<>();
         item.put("userId", userId.toString());
         item.put("email", "snapshot" + version + "@techdistribution.test");
-        item.put("displayName", "Snapshot v" + version);
+        item.put("givenNames", " Snapshot ");
+        item.put("firstSurname", "v" + version);
         item.put("active", active);
         item.put("assignments", UserEvents.INVENTORY_MANAGER);
         item.put("entityVersion", version);
@@ -190,7 +191,8 @@ class UserSnapshotKafkaTests extends IntegrationTest {
         Map<UUID, String> state = new LinkedHashMap<>();
         for (UUID user : users) {
             state.put(user, jdbc.sql("""
-                    SELECT CONCAT_WS('|', entity_version, active, email, display_name, CAST(assignments AS CHAR))
+                    SELECT CONCAT_WS('|', entity_version, active, email, given_names, first_surname,
+                           CAST(assignments AS CHAR))
                     FROM user_projections WHERE user_id = UUID_TO_BIN(:id)
                     """).param("id", user.toString()).query(String.class).single());
         }

@@ -22,7 +22,9 @@ public final class UserEvents {
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("userId", userId.toString());
         data.put("email", "usuario" + version + "@techdistribution.test");
-        data.put("displayName", "Usuario v" + version);
+        data.put("givenNames", "Usuario");
+        data.put("firstSurname", "v" + version);
+        data.put("secondSurname", null);
         data.put("active", active);
         data.put("assignments", assignments);
 

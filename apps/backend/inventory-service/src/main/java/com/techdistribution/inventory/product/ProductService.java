@@ -8,7 +8,7 @@ import com.techdistribution.inventory.outbox.ProductEventWriter;
 import com.techdistribution.inventory.product.ProductRequests.CreateProduct;
 import com.techdistribution.inventory.product.ProductRequests.ListQuery;
 import com.techdistribution.inventory.product.ProductRequests.UpdateProduct;
-import com.techdistribution.inventory.projection.UserDisplayNames;
+import com.techdistribution.inventory.projection.UserFullNames;
 import com.techdistribution.inventory.security.AuthenticatedActor;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceException;
@@ -36,7 +36,7 @@ public class ProductService {
     private final ProductRepository products;
     private final ProductEventWriter events;
     private final EntityManager entityManager;
-    private final UserDisplayNames displayNames;
+    private final UserFullNames fullNames;
     private final Clock clock;
     private final StockAdjustmentRepository adjustments;
     private final NotificationService notifications;
@@ -45,14 +45,14 @@ public class ProductService {
             ProductRepository products,
             ProductEventWriter events,
             EntityManager entityManager,
-            UserDisplayNames displayNames,
+            UserFullNames fullNames,
             Clock clock,
             StockAdjustmentRepository adjustments,
             NotificationService notifications) {
         this.products = products;
         this.events = events;
         this.entityManager = entityManager;
-        this.displayNames = displayNames;
+        this.fullNames = fullNames;
         this.clock = clock;
         this.adjustments = adjustments;
         this.notifications = notifications;
@@ -69,7 +69,7 @@ public class ProductService {
         if (!products.existsById(id)) throw notFound();
         Page<StockAdjustment> result = adjustments.findByProductId(id, PageRequest.of(page - 1, limit,
                 Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("productVersion"))));
-        var names = displayNames.resolve(result.stream().map(StockAdjustment::getActorUserId).toList());
+        var names = fullNames.resolve(result.stream().map(StockAdjustment::getActorUserId).toList());
         return new AdjustmentPage(result.stream().map(item -> StockAdjustmentView.from(item, names)).toList(),
                 PaginationMeta.of(page, limit, result.getTotalElements()));
     }
@@ -165,7 +165,7 @@ public class ProductService {
 
     /** Resuelve en una sola consulta los nombres de creadores y editores de la página. */
     private List<ProductView> views(List<Product> page) {
-        var names = displayNames.resolve(page.stream()
+        var names = fullNames.resolve(page.stream()
                 .flatMap(product -> Stream.of(product.getCreatedBy(), product.getUpdatedBy()))
                 .toList());
         return page.stream().map(product -> ProductView.from(product, names)).toList();

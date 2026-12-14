@@ -23,8 +23,8 @@ public record ProductView(
         @Schema(example = "2026-11-22T18:30:00.000000Z") String createdAt,
         @Schema(example = "2026-11-22T18:30:00.000000Z") String updatedAt) {
 
-    /** Construye la vista con los nombres de autor ya resueltos (ver UserDisplayNames). */
-    public static ProductView from(Product product, Map<UUID, String> displayNames) {
+    /** Construye la vista con los nombres de autor ya resueltos (ver UserFullNames). */
+    public static ProductView from(Product product, Map<UUID, String> fullNames) {
         return new ProductView(
                 product.getId(),
                 product.getSku(),
@@ -34,9 +34,9 @@ public record ProductView(
                 product.isActive(),
                 product.getVersion(),
                 product.getCreatedBy(),
-                displayNames.get(product.getCreatedBy()),
+                fullNames.get(product.getCreatedBy()),
                 product.getUpdatedBy(),
-                displayNames.get(product.getUpdatedBy()),
+                fullNames.get(product.getUpdatedBy()),
                 UtcTimestamps.format(product.getCreatedAt()),
                 UtcTimestamps.format(product.getUpdatedAt()));
     }
