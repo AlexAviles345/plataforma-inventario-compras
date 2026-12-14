@@ -203,6 +203,7 @@ INSTALLED_APPS = [
     "drf_spectacular",
     "orders",
     "projections",
+    "preferences",
 ]
 
 MIDDLEWARE = [

@@ -444,6 +444,17 @@ Copia local del snapshot público de Inventory escrita exclusivamente por
 particiones distintas. Las órdenes referencian `product_id`; copian SKU, nombre y
 unidad a sus líneas. `stock_on_hand` nunca autoriza ni descuenta existencias.
 
+### `user_preferences`
+
+Preferencias de interfaz de cada usuario en la aplicación de Compras, independientes
+de las de Inventario y la consola. Sin FK a la proyección.
+
+| Columna | Tipo lógico | Nulo | Regla o propósito |
+| --- | --- | --- | --- |
+| `user_id` | UUID | No | PK; `sub` del JWT |
+| `theme` | varchar(16) | No | `light`, `dark` o `system`; default `system` |
+| `updated_at` | timestamp UTC | No | Último guardado |
+
 ## Transacciones y orden de migraciones
 
 - Auth confirma `users`/`user_systems` + `auth_audit_log` + `outbox_events` en una
