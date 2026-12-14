@@ -22,7 +22,13 @@ interface Envelope<T = unknown> {
 interface UserBody {
   id: string;
   email: string;
-  displayName: string;
+  givenNames: string;
+  firstSurname: string;
+  secondSurname: string | null;
+  fullName: string;
+  phone: string | null;
+  jobTitle: string | null;
+  employeeNumber: string | null;
   active: boolean;
   consoleAccess: boolean;
   version: number;
@@ -65,7 +71,8 @@ describe('Admin endpoints (HTTP)', () => {
 
   const newUser = (overrides: Record<string, unknown> = {}) => ({
     email: 'nuevo@techdistribution.com',
-    displayName: 'Usuario nuevo',
+    givenNames: 'Usuario',
+    firstSurname: 'Nuevo',
     password: PASSWORD,
     assignments: [{ system: 'PURCHASES', role: 'PURCHASES_AGENT' }],
     ...overrides,
@@ -83,7 +90,8 @@ describe('Admin endpoints (HTTP)', () => {
     admin = await users.createUser(
       {
         email: 'admin@techdistribution.com',
-        displayName: 'Administrador',
+        givenNames: 'Administrador',
+        firstSurname: 'Prueba',
         password: PASSWORD,
         assignments: [
           { system: 'INVENTORY', role: 'ADMIN' },
@@ -96,7 +104,8 @@ describe('Admin endpoints (HTTP)', () => {
     await users.createUser(
       {
         email: 'gestor@techdistribution.com',
-        displayName: 'Gestor',
+        givenNames: 'Gestor',
+        firstSurname: 'Prueba',
         password: PASSWORD,
         assignments: [{ system: 'INVENTORY', role: 'INVENTORY_MANAGER' }],
       },
@@ -163,7 +172,13 @@ describe('Admin endpoints (HTTP)', () => {
         message: 'Usuario creado exitosamente',
         data: {
           email: 'nuevo@techdistribution.com',
-          displayName: 'Usuario nuevo',
+          givenNames: 'Usuario',
+          firstSurname: 'Nuevo',
+          secondSurname: null,
+          fullName: 'Usuario Nuevo',
+          phone: null,
+          jobTitle: null,
+          employeeNumber: null,
           active: true,
           version: 1,
           assignments: [{ system: 'PURCHASES', role: 'PURCHASES_AGENT' }],
@@ -177,9 +192,15 @@ describe('Admin endpoints (HTTP)', () => {
         'assignments',
         'consoleAccess',
         'createdAt',
-        'displayName',
         'email',
+        'employeeNumber',
+        'firstSurname',
+        'fullName',
+        'givenNames',
         'id',
+        'jobTitle',
+        'phone',
+        'secondSurname',
         'updatedAt',
         'version',
       ]);
@@ -199,14 +220,16 @@ describe('Admin endpoints (HTTP)', () => {
         .post('/api/auth/users')
         .send(
           newUser({
-            displayName: undefined,
+            givenNames: undefined,
+            phone: 52,
             assignments: [{ system: 'INVENTORY', role: 7 }],
           }),
         );
       expect(response.status).toBe(400);
       expect(fields(response)).toEqual(
         expect.arrayContaining([
-          'displayName:IS_STRING',
+          'givenNames:IS_STRING',
+          'phone:IS_STRING',
           'assignments[0].role:IS_STRING',
         ]),
       );
@@ -247,6 +270,44 @@ describe('Admin endpoints (HTTP)', () => {
       expect(response.status).toBe(409);
       expect(body(response).code).toBe('EMAIL_ALREADY_EXISTS');
     });
+
+    it('stores the person data and rejects a duplicated employee number', async () => {
+      const response = await as(adminToken)
+        .post('/api/auth/users')
+        .send(
+          newUser({
+            givenNames: ' María   Fernanda ',
+            secondSurname: 'Hernández',
+            phone: '+52 777 123 4567',
+            jobTitle: 'Jefa de almacén',
+            employeeNumber: 'emp-0042',
+          }),
+        );
+      expect(response.status).toBe(201);
+      expect(body<UserBody>(response).data).toMatchObject({
+        givenNames: 'María Fernanda',
+        firstSurname: 'Nuevo',
+        secondSurname: 'Hernández',
+        fullName: 'María Fernanda Nuevo Hernández',
+        phone: '+52 777 123 4567',
+        jobTitle: 'Jefa de almacén',
+        employeeNumber: 'EMP-0042',
+      });
+
+      const duplicated = await as(adminToken)
+        .post('/api/auth/users')
+        .send(
+          newUser({
+            email: 'otro@techdistribution.com',
+            employeeNumber: 'EMP-0042',
+          }),
+        );
+      expect(duplicated.status).toBe(409);
+      expect(body(duplicated).code).toBe('EMPLOYEE_NUMBER_ALREADY_EXISTS');
+      expect(fields(duplicated)).toEqual([
+        'employeeNumber:EMPLOYEE_NUMBER_ALREADY_EXISTS',
+      ]);
+    });
   });
 
   describe('GET /api/auth/users', () => {
@@ -255,7 +316,8 @@ describe('Admin endpoints (HTTP)', () => {
         await users.createUser(
           {
             email: `${name}@techdistribution.com`,
-            displayName: name,
+            givenNames: name,
+            firstSurname: 'Prueba',
             password: PASSWORD,
             assignments: [],
           },
@@ -334,7 +396,8 @@ describe('Admin endpoints (HTTP)', () => {
       const created = await users.createUser(newUser(), { actorUserId: null });
       const response = await put(created.id, {
         expectedVersion: 1,
-        displayName: 'Renombrado',
+        givenNames: 'Renombrado',
+        phone: '777 100 2000',
         assignments: [
           { system: 'PURCHASES', role: 'PURCHASES_AGENT' },
           { system: 'INVENTORY', role: 'INVENTORY_MANAGER' },
@@ -344,7 +407,9 @@ describe('Admin endpoints (HTTP)', () => {
       expect(body(response)).toMatchObject({
         message: 'Usuario actualizado exitosamente',
         data: {
-          displayName: 'Renombrado',
+          givenNames: 'Renombrado',
+          fullName: 'Renombrado Nuevo',
+          phone: '777 100 2000',
           version: 2,
           assignments: [
             { system: 'INVENTORY', role: 'INVENTORY_MANAGER' },
@@ -428,7 +493,8 @@ describe('Admin endpoints (HTTP)', () => {
       await users.createUser(
         {
           email: 'compras-admin@techdistribution.com',
-          displayName: 'Admin de Compras',
+          givenNames: 'Admin de Compras',
+          firstSurname: 'Prueba',
           password: PASSWORD,
           assignments: [
             { system: 'INVENTORY', role: 'INVENTORY_MANAGER' },
@@ -612,7 +678,7 @@ describe('Admin endpoints (HTTP)', () => {
         .put(`/api/auth/users/${user.id}`)
         .send({
           expectedVersion: user.version,
-          displayName: 'Agente renombrado',
+          givenNames: 'Agente renombrado',
           password: 'Nueva-Clave-2026',
           active: false,
         });

@@ -60,20 +60,21 @@ En la imagen Docker se ejecutan con `node dist/database/migrate.js run`. Cada co
 
 ## Primer administrador (bootstrap)
 
-No existe contraseña ni usuario por defecto. El primer ADMIN se crea con un comando local, fuera del HTTP público. Email y nombre se pasan como variables **solo para esa ejecución**, no las guardes en `.env`. La contraseña se pide dos veces y no se muestra mientras se escribe:
+No existe contraseña ni usuario por defecto. El primer ADMIN se crea con un comando local, fuera del HTTP público. Email, nombre(s) y apellidos se pasan como variables **solo para esa ejecución**, no las guardes en `.env`. La contraseña se pide dos veces y no se muestra mientras se escribe:
 
 ```bash
-BOOTSTRAP_ADMIN_EMAIL=admin@techdistribution.com BOOTSTRAP_ADMIN_DISPLAY_NAME="Administrador" npm run bootstrap:admin
+BOOTSTRAP_ADMIN_EMAIL=admin@techdistribution.com BOOTSTRAP_ADMIN_GIVEN_NAMES="Ana" BOOTSTRAP_ADMIN_FIRST_SURNAME="Administradora" npm run bootstrap:admin
 ```
 
 ```powershell
-$env:BOOTSTRAP_ADMIN_EMAIL='admin@techdistribution.com'; $env:BOOTSTRAP_ADMIN_DISPLAY_NAME='Administrador'; npm run bootstrap:admin; Remove-Item Env:BOOTSTRAP_ADMIN_*
+$env:BOOTSTRAP_ADMIN_EMAIL='admin@techdistribution.com'; $env:BOOTSTRAP_ADMIN_GIVEN_NAMES='Ana'; $env:BOOTSTRAP_ADMIN_FIRST_SURNAME='Administradora'; npm run bootstrap:admin; Remove-Item Env:BOOTSTRAP_ADMIN_*
 ```
 
+- `BOOTSTRAP_ADMIN_SECOND_SURNAME` es opcional. Teléfono, puesto y número de empleado se capturan después desde la consola.
 - Crea un usuario con rol ADMIN en INVENTORY y PURCHASES, registra `BOOTSTRAP_ADMIN` en la auditoría (sin credenciales) y deja `UserCreated` en el outbox.
 - Es idempotente: si ya hay un ADMIN activo, termina con código 0 sin pedir la contraseña ni cambiar nada. Nunca reactiva, promueve ni sobrescribe un usuario existente; un email ya registrado termina con código 1.
 - Para automatizar, la contraseña se puede enviar por tubería en una sola línea: `printf '%s\n' "$CLAVE" | npm run bootstrap:admin`. Nunca se acepta como variable de entorno ni como argumento.
-- En la imagen Docker: `docker run --rm -it -e DB_HOST=... -e BOOTSTRAP_ADMIN_EMAIL=... -e BOOTSTRAP_ADMIN_DISPLAY_NAME=... <imagen> node dist/cli/bootstrap-admin.js`.
+- En la imagen Docker: `docker run --rm -it -e DB_HOST=... -e BOOTSTRAP_ADMIN_EMAIL=... -e BOOTSTRAP_ADMIN_GIVEN_NAMES=... -e BOOTSTRAP_ADMIN_FIRST_SURNAME=... <imagen> node dist/cli/bootstrap-admin.js`.
 - En la ventana independiente de Git Bash (mintty), Node no detecta una terminal y la contraseña se vería al escribirla. Usa la terminal integrada de VS Code, PowerShell, `winpty npm run bootstrap:admin` o la tubería.
 
 ## Login y tokens

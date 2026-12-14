@@ -14,7 +14,9 @@ export const USER_EVENT_SCHEMA_VERSION = 1;
 export interface PublicUserSnapshot {
   userId: string;
   email: string;
-  displayName: string;
+  givenNames: string;
+  firstSurname: string;
+  secondSurname: string | null;
   active: boolean;
   assignments: Assignment[];
 }
@@ -79,7 +81,9 @@ export function buildUserEvent(params: {
     data: {
       userId: params.snapshot.userId,
       email: params.snapshot.email,
-      displayName: params.snapshot.displayName,
+      givenNames: params.snapshot.givenNames,
+      firstSurname: params.snapshot.firstSurname,
+      secondSurname: params.snapshot.secondSurname,
       active: params.snapshot.active,
       assignments: params.snapshot.assignments.map(({ system, role }) => ({
         system,

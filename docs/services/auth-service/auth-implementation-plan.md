@@ -76,7 +76,7 @@ Este documento detalla el plan técnico secuencial para implementar el microserv
 
 ## Fase 3: Bootstrap administrativo — [COMPLETADA]
 
-- `npm run bootstrap:admin` (`node dist/cli/bootstrap-admin.js` en la imagen) arranca un contexto Nest sin HTTP. Email y nombre llegan en `BOOTSTRAP_ADMIN_EMAIL` y `BOOTSTRAP_ADMIN_DISPLAY_NAME`, variables temporales.
+- `npm run bootstrap:admin` (`node dist/cli/bootstrap-admin.js` en la imagen) arranca un contexto Nest sin HTTP. Email, nombre(s) y apellidos llegan en `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_GIVEN_NAMES`, `BOOTSTRAP_ADMIN_FIRST_SURNAME` y, opcional, `BOOTSTRAP_ADMIN_SECOND_SURNAME`, variables temporales.
 - `src/cli/password-prompt.ts`:
   - En terminal lee en modo raw, sin eco ni asteriscos, y pide la contraseña dos veces. Ctrl+C cancela con código 130.
   - Sin terminal lee una sola línea de la tubería y lo avisa por stderr.

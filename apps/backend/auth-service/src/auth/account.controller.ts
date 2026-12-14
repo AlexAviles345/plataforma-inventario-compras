@@ -109,7 +109,8 @@ export class AccountController {
     summary: 'Perfil y asignaciones actuales del usuario autenticado',
   })
   @ApiOkResponse({
-    description: 'id, email, displayName y assignments; nunca credenciales',
+    description:
+      'id, email, nombre(s), apellidos, fullName y assignments; nunca credenciales',
     schema: {
       type: 'object',
       properties: {
@@ -118,11 +119,25 @@ export class AccountController {
         message: { type: 'string' },
         data: {
           type: 'object',
-          required: ['id', 'email', 'displayName', 'assignments'],
+          required: [
+            'id',
+            'email',
+            'givenNames',
+            'firstSurname',
+            'secondSurname',
+            'fullName',
+            'assignments',
+          ],
           properties: {
             id: { type: 'string', format: 'uuid' },
             email: { type: 'string', format: 'email' },
-            displayName: { type: 'string' },
+            givenNames: { type: 'string' },
+            firstSurname: { type: 'string' },
+            secondSurname: { type: 'string', nullable: true },
+            fullName: {
+              type: 'string',
+              description: 'Nombre(s) y apellidos; solo lectura',
+            },
             assignments: {
               type: 'array',
               items: {
@@ -146,7 +161,10 @@ export class AccountController {
     return {
       id: user.id,
       email: user.email,
-      displayName: user.displayName,
+      givenNames: user.givenNames,
+      firstSurname: user.firstSurname,
+      secondSurname: user.secondSurname,
+      fullName: user.fullName,
       assignments: user.assignments,
     };
   }

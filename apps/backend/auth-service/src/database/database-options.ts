@@ -16,6 +16,7 @@ import { CreateRefreshSessions1794614400006 } from './migrations/1794614400006-C
 import { AddUserConsoleAccess1794614400007 } from './migrations/1794614400007-AddUserConsoleAccess';
 import { CreateConsolePreferences1794614400008 } from './migrations/1794614400008-CreateConsolePreferences';
 import { CreateConsoleNotifications1794614400009 } from './migrations/1794614400009-CreateConsoleNotifications';
+import { SplitUserPersonName1794614400010 } from './migrations/1794614400010-SplitUserPersonName';
 
 /** Listas explícitas: no dependen de globs ni de si se ejecuta .ts o .js. */
 export const ENTITIES = [
@@ -39,6 +40,7 @@ export const MIGRATIONS = [
   AddUserConsoleAccess1794614400007,
   CreateConsolePreferences1794614400008,
   CreateConsoleNotifications1794614400009,
+  SplitUserPersonName1794614400010,
 ];
 
 export interface DatabaseSettings {

@@ -9,6 +9,8 @@ export const ErrorCode = {
   VERSION_CONFLICT: 'VERSION_CONFLICT',
   /** Auth: el email normalizado ya pertenece a otro usuario. */
   EMAIL_ALREADY_EXISTS: 'EMAIL_ALREADY_EXISTS',
+  /** Auth: el número de empleado ya pertenece a otro usuario. */
+  EMPLOYEE_NUMBER_ALREADY_EXISTS: 'EMPLOYEE_NUMBER_ALREADY_EXISTS',
   /** Auth: el cambio dejaría al sistema sin ningún ADMIN activo. */
   LAST_ACTIVE_ADMIN: 'LAST_ACTIVE_ADMIN',
   /** Auth: login fallido; no revela si el usuario existe, está inactivo o sin asignación. */

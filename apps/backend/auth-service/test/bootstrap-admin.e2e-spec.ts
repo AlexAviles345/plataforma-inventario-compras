@@ -6,7 +6,8 @@ import { DataSource } from 'typeorm';
 import { AppModule } from '../src/app.module';
 import {
   BOOTSTRAP_EMAIL_VAR,
-  BOOTSTRAP_NAME_VAR,
+  BOOTSTRAP_FIRST_SURNAME_VAR,
+  BOOTSTRAP_GIVEN_NAMES_VAR,
   runBootstrapAdmin,
 } from '../src/cli/bootstrap-admin';
 import { AuthDomainError } from '../src/common/errors';
@@ -15,7 +16,8 @@ import { UsersService } from '../src/users/users.service';
 const PASSWORD = 'Bootstrap-Seguro-2026';
 const ADMIN = {
   email: 'Root@TechDistribution.com',
-  displayName: 'Administrador inicial',
+  givenNames: 'Administrador',
+  firstSurname: 'Inicial',
   password: PASSWORD,
 };
 
@@ -170,13 +172,15 @@ describe('Admin bootstrap', () => {
     };
     const env = {
       [BOOTSTRAP_EMAIL_VAR]: ADMIN.email,
-      [BOOTSTRAP_NAME_VAR]: ADMIN.displayName,
+      [BOOTSTRAP_GIVEN_NAMES_VAR]: ADMIN.givenNames,
+      [BOOTSTRAP_FIRST_SURNAME_VAR]: ADMIN.firstSurname,
     };
 
-    it('requires both variables and never asks for the password otherwise', async () => {
+    it('requires the email and name variables and never asks for the password otherwise', async () => {
       const result = run({ [BOOTSTRAP_EMAIL_VAR]: ADMIN.email });
       await expect(result.code).resolves.toBe(1);
-      expect(result.err.join('\n')).toContain(BOOTSTRAP_NAME_VAR);
+      expect(result.err.join('\n')).toContain(BOOTSTRAP_GIVEN_NAMES_VAR);
+      expect(result.err.join('\n')).toContain(BOOTSTRAP_FIRST_SURNAME_VAR);
       expect(result.readPassword).not.toHaveBeenCalled();
     });
 
@@ -213,7 +217,8 @@ describe('Admin bootstrap', () => {
           env: {
             ...process.env,
             [BOOTSTRAP_EMAIL_VAR]: 'cli@techdistribution.com',
-            [BOOTSTRAP_NAME_VAR]: 'Administrador CLI',
+            [BOOTSTRAP_GIVEN_NAMES_VAR]: 'Administrador',
+            [BOOTSTRAP_FIRST_SURNAME_VAR]: 'CLI',
           },
         },
       );

@@ -12,8 +12,8 @@ describe('Auth PostgreSQL schema', () => {
 
   const insertUser = (email = 'admin@techdistribution.com', name = 'Admin') =>
     dataSource.query<{ id: string }[]>(
-      `INSERT INTO users (email, display_name, password_hash)
-       VALUES ($1, $2, 'argon2-hash') RETURNING id`,
+      `INSERT INTO users (email, given_names, first_surname, password_hash)
+       VALUES ($1, $2, 'Prueba', 'argon2-hash') RETURNING id`,
       [email, name],
     );
 
@@ -93,8 +93,8 @@ describe('Auth PostgreSQL schema', () => {
     it.each([
       ['uppercase email', 'Admin@TechDistribution.com', 'Admin'],
       ['email with spaces', ' admin@techdistribution.com', 'Admin'],
-      ['untrimmed display name', 'a@b.com', ' Admin '],
-      ['empty display name', 'a@b.com', ''],
+      ['untrimmed given names', 'a@b.com', ' Admin '],
+      ['empty given names', 'a@b.com', ''],
     ])('rejects %s', async (_case, email, name) => {
       await expect(insertUser(email, name)).rejects.toThrow(/ck_users_/);
     });

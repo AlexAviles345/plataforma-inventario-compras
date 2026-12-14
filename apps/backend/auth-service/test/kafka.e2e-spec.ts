@@ -105,7 +105,8 @@ describeKafka('Outbox → Kafka (real broker)', () => {
       const user = await users.createUser(
         {
           email: `kafka-${randomUUID().slice(0, 8)}@techdistribution.com`,
-          displayName: 'Kafka',
+          givenNames: 'Kafka',
+          firstSurname: 'Prueba',
           password: 'Kafka-Seguro-2026',
           assignments: [{ system: 'PURCHASES', role: 'PURCHASES_AGENT' }],
         },
@@ -140,7 +141,8 @@ describeKafka('Outbox → Kafka (real broker)', () => {
     const user = await users.createUser(
       {
         email: `caido-${randomUUID().slice(0, 8)}@techdistribution.com`,
-        displayName: 'Kafka caído',
+        givenNames: 'Kafka caído',
+        firstSurname: 'Prueba',
         password: 'Kafka-Seguro-2026',
         assignments: [],
       },

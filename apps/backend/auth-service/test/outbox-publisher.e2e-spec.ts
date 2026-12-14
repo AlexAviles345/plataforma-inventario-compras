@@ -55,7 +55,8 @@ describe('OutboxPublisher (PostgreSQL)', () => {
     users.createUser(
       {
         email,
-        displayName: email,
+        givenNames: email,
+        firstSurname: 'Prueba',
         password: 'Outbox-Seguro-2026',
         assignments: [{ system: 'INVENTORY', role: 'INVENTORY_MANAGER' }],
       },
@@ -65,7 +66,7 @@ describe('OutboxPublisher (PostgreSQL)', () => {
   const rename = (user: UserView, version: number, name: string) =>
     users.updateUser(
       user.id,
-      { expectedVersion: version, displayName: name },
+      { expectedVersion: version, givenNames: name },
       { actorUserId: null },
     );
 

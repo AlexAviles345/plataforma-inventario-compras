@@ -15,7 +15,10 @@ import { COMMON_PASSWORDS } from './common-passwords';
  */
 
 export const EMAIL_MAX_LENGTH = 254;
-export const DISPLAY_NAME_MAX_LENGTH = 200;
+export const PERSON_NAME_MAX_LENGTH = 100;
+export const PHONE_MAX_LENGTH = 20;
+export const JOB_TITLE_MAX_LENGTH = 100;
+export const EMPLOYEE_NUMBER_MAX_LENGTH = 30;
 export const PASSWORD_MIN_LENGTH = 8;
 export const PASSWORD_MAX_LENGTH = 128;
 
@@ -39,10 +42,6 @@ export function normalizeEmail(raw: string): string {
   return raw.trim().toLowerCase();
 }
 
-export function normalizeDisplayName(raw: string): string {
-  return raw.trim();
-}
-
 export function emailViolations(email: string, field = 'email'): ErrorDetail[] {
   if (length(email) > EMAIL_MAX_LENGTH)
     return [
@@ -59,20 +58,132 @@ export function emailViolations(email: string, field = 'email'): ErrorDetail[] {
   return [];
 }
 
-export function displayNameViolations(
-  displayName: string,
-  field = 'displayName',
-): ErrorDetail[] {
-  const size = length(displayName);
-  if (size < 1 || size > DISPLAY_NAME_MAX_LENGTH)
-    return [
-      {
-        field,
-        code: 'INVALID_LENGTH',
-        message: `Debe tener entre 1 y ${DISPLAY_NAME_MAX_LENGTH} caracteres`,
-      },
-    ];
-  return [];
+/** Datos de la persona. Los opcionales son `null` cuando no se capturan. */
+export interface PersonFields {
+  givenNames: string;
+  firstSurname: string;
+  secondSurname: string | null;
+  phone: string | null;
+  jobTitle: string | null;
+  employeeNumber: string | null;
+}
+
+/**
+ * Entrada de los datos de la persona: un campo omitido se conserva y, en los
+ * opcionales, `null` o una cadena vacía lo borran.
+ */
+export type PersonInput = { [K in keyof PersonFields]?: string | null };
+
+export const PERSON_FIELDS = [
+  'givenNames',
+  'firstSurname',
+  'secondSurname',
+  'phone',
+  'jobTitle',
+  'employeeNumber',
+] as const satisfies readonly (keyof PersonFields)[];
+
+/** Campos de la persona que viajan en el evento público. */
+export const PUBLIC_PERSON_FIELDS = [
+  'givenNames',
+  'firstSurname',
+  'secondSurname',
+] as const satisfies readonly (keyof PersonFields)[];
+
+/** Dígitos, espacios, paréntesis y guiones, con un `+` inicial opcional. */
+const PHONE_PATTERN = /^\+?[0-9 ()-]{7,20}$/;
+const EMPLOYEE_NUMBER_PATTERN = /^[A-Z0-9-]{1,30}$/;
+
+/** Recorta y deja un solo espacio entre palabras. */
+const collapseSpaces = (raw: string) => raw.trim().replace(/\s+/gu, ' ');
+
+const lengthViolation = (field: string, max: number): ErrorDetail => ({
+  field,
+  code: 'INVALID_LENGTH',
+  message: `Debe tener entre 1 y ${max} caracteres`,
+});
+
+/** Nombre(s), primer apellido y segundo apellido, separados por un espacio. */
+export function fullName(
+  person: Pick<PersonFields, 'givenNames' | 'firstSurname' | 'secondSurname'>,
+): string {
+  return [person.givenNames, person.firstSurname, person.secondSurname]
+    .filter(Boolean)
+    .join(' ');
+}
+
+/**
+ * Normaliza y valida los datos de la persona presentes en `input`. Con
+ * `required`, nombre(s) y primer apellido son obligatorios (alta); sin él, solo
+ * se devuelven los campos que vienen en la solicitud (edición).
+ */
+export function normalizePerson(
+  input: PersonInput,
+  options: { required: boolean },
+): { person: Partial<PersonFields>; details: ErrorDetail[] } {
+  const person: Partial<PersonFields> = {};
+  const details: ErrorDetail[] = [];
+
+  for (const field of ['givenNames', 'firstSurname'] as const) {
+    const raw = input[field];
+    if (raw === undefined && !options.required) continue;
+    const value = typeof raw === 'string' ? collapseSpaces(raw) : '';
+    const size = length(value);
+    if (size < 1 || size > PERSON_NAME_MAX_LENGTH)
+      details.push(lengthViolation(field, PERSON_NAME_MAX_LENGTH));
+    person[field] = value;
+  }
+
+  const optional = (
+    field: 'secondSurname' | 'phone' | 'jobTitle' | 'employeeNumber',
+    normalize: (raw: string) => string,
+    violation: (value: string) => ErrorDetail | null,
+  ) => {
+    const raw = input[field];
+    if (raw === undefined) return;
+    const value = typeof raw === 'string' ? normalize(raw) : '';
+    if (value === '') {
+      person[field] = null;
+      return;
+    }
+    const problem = violation(value);
+    if (problem) details.push(problem);
+    person[field] = value;
+  };
+
+  optional('secondSurname', collapseSpaces, (value) =>
+    length(value) > PERSON_NAME_MAX_LENGTH
+      ? lengthViolation('secondSurname', PERSON_NAME_MAX_LENGTH)
+      : null,
+  );
+  optional('phone', collapseSpaces, (value) =>
+    PHONE_PATTERN.test(value)
+      ? null
+      : {
+          field: 'phone',
+          code: 'INVALID_PHONE',
+          message: `Debe tener de 7 a ${PHONE_MAX_LENGTH} caracteres: dígitos, espacios, paréntesis, guiones y un + inicial`,
+        },
+  );
+  optional('jobTitle', collapseSpaces, (value) =>
+    length(value) > JOB_TITLE_MAX_LENGTH
+      ? lengthViolation('jobTitle', JOB_TITLE_MAX_LENGTH)
+      : null,
+  );
+  optional(
+    'employeeNumber',
+    (raw) => raw.trim().toUpperCase(),
+    (value) =>
+      EMPLOYEE_NUMBER_PATTERN.test(value)
+        ? null
+        : {
+            field: 'employeeNumber',
+            code: 'INVALID_EMPLOYEE_NUMBER',
+            message: `Debe tener como máximo ${EMPLOYEE_NUMBER_MAX_LENGTH} letras, dígitos o guiones`,
+          },
+  );
+
+  return { person, details };
 }
 
 /**
@@ -176,9 +287,10 @@ export const hasAdminRole = (assignments: readonly Assignment[]) =>
 /**
  * Alcance administrativo: sistemas en los que el actor es ADMIN. Un ADMIN de un
  * solo sistema gestiona únicamente las asignaciones de ese sistema y solo
- * modifica los datos de cuenta (email, nombre, contraseña, estado) de usuarios
- * cuyas asignaciones administra por completo; si no, podría tomar el control de
- * cuentas del otro sistema (por ejemplo, restableciendo su contraseña).
+ * modifica los datos de cuenta (email, datos de la persona, contraseña, estado)
+ * de usuarios cuyas asignaciones administra por completo; si no, podría tomar
+ * el control de cuentas del otro sistema (por ejemplo, restableciendo su
+ * contraseña).
  */
 export type AdminScope = readonly SystemCode[];
 
@@ -237,7 +349,7 @@ export function adminScopeViolations(input: {
       field: 'account',
       code: 'USER_OUTSIDE_ADMIN_SCOPE',
       message:
-        'Solo quien administra todos los sistemas del usuario y, si entra a la consola, tiene ese acceso puede cambiar su email, nombre, contraseña o estado',
+        'Solo quien administra todos los sistemas del usuario y, si entra a la consola, tiene ese acceso puede cambiar su email, sus datos personales, su contraseña o su estado',
     });
   return details;
 }

@@ -1,10 +1,10 @@
 import { AuthDomainError } from '../common/errors';
 import {
   adminScopeViolations,
-  displayNameViolations,
   emailViolations,
-  normalizeDisplayName,
+  fullName,
   normalizeEmail,
+  normalizePerson,
   passwordViolations,
   sameAssignments,
   throwIfInvalid,
@@ -44,17 +44,88 @@ describe('email', () => {
   });
 });
 
-describe('displayName', () => {
-  it('trims and accepts 1 to 200 characters', () => {
-    expect(normalizeDisplayName('  Ana  ')).toBe('Ana');
-    expect(displayNameViolations('A')).toEqual([]);
-    expect(displayNameViolations('é'.repeat(200))).toEqual([]);
+describe('person', () => {
+  it('collapses spaces and requires given names and first surname', () => {
+    expect(
+      normalizePerson(
+        { givenNames: '  Ana   María ', firstSurname: ' López ' },
+        { required: true },
+      ),
+    ).toEqual({
+      person: { givenNames: 'Ana María', firstSurname: 'López' },
+      details: [],
+    });
+    expect(normalizePerson({}, { required: true }).details).toEqual([
+      expect.objectContaining({ field: 'givenNames', code: 'INVALID_LENGTH' }),
+      expect.objectContaining({
+        field: 'firstSurname',
+        code: 'INVALID_LENGTH',
+      }),
+    ]);
   });
 
-  it.each(['', 'x'.repeat(201)])('rejects length %#', (name) => {
-    expect(displayNameViolations(name)).toEqual([
-      expect.objectContaining({ field: 'displayName', code: 'INVALID_LENGTH' }),
+  it('keeps omitted fields out of an update', () => {
+    expect(
+      normalizePerson({ jobTitle: 'Jefa de almacén' }, { required: false }),
+    ).toEqual({ person: { jobTitle: 'Jefa de almacén' }, details: [] });
+  });
+
+  it.each(['', 'x'.repeat(101)])('rejects a name of length %#', (name) => {
+    expect(
+      normalizePerson({ givenNames: name }, { required: false }).details,
+    ).toEqual([
+      expect.objectContaining({ field: 'givenNames', code: 'INVALID_LENGTH' }),
     ]);
+  });
+
+  it('clears optional fields with null or blank text', () => {
+    expect(
+      normalizePerson(
+        { secondSurname: '  ', phone: null, employeeNumber: '' },
+        { required: false },
+      ).person,
+    ).toEqual({ secondSurname: null, phone: null, employeeNumber: null });
+  });
+
+  it('validates phone and employee number', () => {
+    expect(
+      normalizePerson(
+        { phone: '+52 (777) 123-4567', employeeNumber: ' emp-0042 ' },
+        { required: false },
+      ),
+    ).toEqual({
+      person: { phone: '+52 (777) 123-4567', employeeNumber: 'EMP-0042' },
+      details: [],
+    });
+    expect(
+      normalizePerson(
+        { phone: 'ext. 12', employeeNumber: 'EMP 42' },
+        { required: false },
+      ).details,
+    ).toEqual([
+      expect.objectContaining({ field: 'phone', code: 'INVALID_PHONE' }),
+      expect.objectContaining({
+        field: 'employeeNumber',
+        code: 'INVALID_EMPLOYEE_NUMBER',
+      }),
+    ]);
+  });
+
+  it('builds the full name with the surnames present', () => {
+    expect(
+      fullName({
+        givenNames: 'Ana',
+        firstSurname: 'López',
+        secondSurname: 'Ruiz',
+      }),
+    ).toBe('Ana López Ruiz');
+    expect(
+      fullName({
+        givenNames: 'Ana',
+        firstSurname: 'López',
+        secondSurname: null,
+      }),
+    ).toBe('Ana López');
   });
 });
 

@@ -47,7 +47,8 @@ describe('UsersService (PostgreSQL)', () => {
     overrides: Partial<CreateUserInput> = {},
   ): CreateUserInput => ({
     email: 'inventario@techdistribution.com',
-    displayName: 'Gestor de inventario',
+    givenNames: 'Gestor',
+    firstSurname: 'Inventario',
     password: PASSWORD,
     assignments: [{ system: 'INVENTORY', role: 'INVENTORY_MANAGER' }],
     ...overrides,
@@ -57,7 +58,6 @@ describe('UsersService (PostgreSQL)', () => {
     users.createUser(
       input({
         email,
-        displayName: email,
         assignments: [{ system: 'INVENTORY', role: 'ADMIN' }],
       }),
       ACTOR,
@@ -121,7 +121,7 @@ describe('UsersService (PostgreSQL)', () => {
         users.createUser(
           input({
             email: '  Inventario@TechDistribution.com ',
-            displayName: '  Gestor de inventario ',
+            givenNames: '  Gestor ',
             assignments: [
               { system: 'PURCHASES', role: 'ADMIN' },
               { system: 'INVENTORY', role: 'INVENTORY_MANAGER' },
@@ -133,7 +133,10 @@ describe('UsersService (PostgreSQL)', () => {
 
       expect(view).toMatchObject({
         email: 'inventario@techdistribution.com',
-        displayName: 'Gestor de inventario',
+        givenNames: 'Gestor',
+        firstSurname: 'Inventario',
+        secondSurname: null,
+        fullName: 'Gestor Inventario',
         active: true,
         version: 1,
         assignments: [
@@ -160,7 +163,9 @@ describe('UsersService (PostgreSQL)', () => {
         data: {
           userId: view.id,
           email: view.email,
-          displayName: view.displayName,
+          givenNames: view.givenNames,
+          firstSurname: view.firstSurname,
+          secondSurname: null,
           active: true,
           assignments: view.assignments,
         },
@@ -220,7 +225,8 @@ describe('UsersService (PostgreSQL)', () => {
         users.createUser(
           input({
             email: 'no-es-email',
-            displayName: '   ',
+            givenNames: '   ',
+            employeeNumber: 'EMP 1',
             password: 'password',
             assignments: [{ system: 'INVENTORY', role: 'PURCHASES_AGENT' }],
           }),
@@ -231,7 +237,8 @@ describe('UsersService (PostgreSQL)', () => {
       );
       expect(error.details.map((detail) => detail.field)).toEqual([
         'email',
-        'displayName',
+        'givenNames',
+        'employeeNumber',
         'password',
         'assignments[0].role',
       ]);
@@ -265,11 +272,12 @@ describe('UsersService (PostgreSQL)', () => {
     it('applies public changes, bumps the version and publishes UserUpdated', async () => {
       const updated = await users.updateUser(
         user.id,
-        { expectedVersion: 1, displayName: ' Nuevo nombre ' },
+        { expectedVersion: 1, secondSurname: ' De la   Cruz ' },
         ACTOR,
       );
       expect(updated).toMatchObject({
-        displayName: 'Nuevo nombre',
+        secondSurname: 'De la Cruz',
+        fullName: 'Gestor Inventario De la Cruz',
         version: 2,
       });
       expect(updated.updatedAt.getTime()).toBeGreaterThanOrEqual(
@@ -281,11 +289,11 @@ describe('UsersService (PostgreSQL)', () => {
         ['UserCreated', '1'],
         ['UserUpdated', '2'],
       ]);
-      expect(events[1].payload.data.displayName).toBe('Nuevo nombre');
+      expect(events[1].payload.data.secondSurname).toBe('De la Cruz');
       expect((await audit()).at(-1)).toMatchObject({
         action: 'USER_UPDATED',
         target_version: '2',
-        details: { changes: ['displayName'] },
+        details: { changes: ['secondSurname'] },
       });
     });
 
@@ -446,7 +454,7 @@ describe('UsersService (PostgreSQL)', () => {
       await expectDomainError(
         users.updateUser(
           selfAdmin.id,
-          { expectedVersion: 1, displayName: 'Intento propio' },
+          { expectedVersion: 1, givenNames: 'Intento propio' },
           { actorUserId: selfAdmin.id },
         ),
         403,
@@ -561,12 +569,12 @@ describe('UsersService (PostgreSQL)', () => {
       const results = await Promise.allSettled([
         users.updateUser(
           user.id,
-          { expectedVersion: 1, displayName: 'A' },
+          { expectedVersion: 1, givenNames: 'A' },
           ACTOR,
         ),
         users.updateUser(
           user.id,
-          { expectedVersion: 1, displayName: 'B' },
+          { expectedVersion: 1, givenNames: 'B' },
           ACTOR,
         ),
       ]);

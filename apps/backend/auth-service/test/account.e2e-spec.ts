@@ -33,7 +33,8 @@ describe('Cuenta central (HTTP)', () => {
     const user = await app.get(UsersService).createUser(
       {
         email: 'cuenta@example.com',
-        displayName: 'Cuenta operativa',
+        givenNames: 'Cuenta',
+        firstSurname: 'Operativa',
         password: PASSWORD,
         assignments: [
           { system: 'INVENTORY', role: 'INVENTORY_MANAGER' },
@@ -77,7 +78,10 @@ describe('Cuenta central (HTTP)', () => {
     expect(body(response).data).toEqual({
       id: userId,
       email: 'cuenta@example.com',
-      displayName: 'Cuenta operativa',
+      givenNames: 'Cuenta',
+      firstSurname: 'Operativa',
+      secondSurname: null,
+      fullName: 'Cuenta Operativa',
       assignments: [
         { system: 'INVENTORY', role: 'INVENTORY_MANAGER' },
         { system: 'PURCHASES', role: 'PURCHASES_AGENT' },
@@ -373,7 +377,8 @@ describe('Cuenta central (HTTP)', () => {
       const other = await app.get(UsersService).createUser(
         {
           email: 'otra@example.com',
-          displayName: 'Otra cuenta',
+          givenNames: 'Otra cuenta',
+          firstSurname: 'Prueba',
           password: PASSWORD,
           assignments: [{ system: 'INVENTORY', role: 'INVENTORY_MANAGER' }],
           consoleAccess: true,
@@ -466,7 +471,7 @@ describe('Cuenta central (HTTP)', () => {
         .get(UsersService)
         .updateUser(
           userId,
-          { expectedVersion: 2, displayName: 'Cuenta renombrada' },
+          { expectedVersion: 2, givenNames: 'Cuenta renombrada' },
           { actorUserId: null },
         );
       expect(

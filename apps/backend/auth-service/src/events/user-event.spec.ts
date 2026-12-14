@@ -20,7 +20,9 @@ const snapshot = (
 ): PublicUserSnapshot => ({
   userId: randomUUID(),
   email: 'usuario@techdistribution.com',
-  displayName: 'Usuario de inventario',
+  givenNames: 'Ana María',
+  firstSurname: 'López',
+  secondSurname: null,
   active: true,
   assignments: [{ system: 'INVENTORY', role: 'INVENTORY_MANAGER' }],
   ...overrides,
@@ -66,8 +68,10 @@ describe('buildUserEvent', () => {
     expect(Object.keys(build(leaky).data).sort()).toEqual([
       'active',
       'assignments',
-      'displayName',
       'email',
+      'firstSurname',
+      'givenNames',
+      'secondSurname',
       'userId',
     ]);
   });

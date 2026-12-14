@@ -19,10 +19,13 @@ import {
   type SystemCode,
 } from '../access/access-matrix';
 import {
-  DISPLAY_NAME_MAX_LENGTH,
   EMAIL_MAX_LENGTH,
+  EMPLOYEE_NUMBER_MAX_LENGTH,
+  JOB_TITLE_MAX_LENGTH,
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
+  PERSON_NAME_MAX_LENGTH,
+  PHONE_MAX_LENGTH,
 } from './user-rules';
 
 /**
@@ -30,6 +33,49 @@ import {
  * de contraseñas y matriz rol/sistema los aplica el dominio (`user-rules.ts`)
  * con los mismos `details[].field`, porque también los usa el bootstrap.
  */
+
+const PERSON_DOCS = {
+  givenNames: {
+    example: 'María Fernanda',
+    minLength: 1,
+    maxLength: PERSON_NAME_MAX_LENGTH,
+    description: 'Se recortan y colapsan los espacios',
+  },
+  firstSurname: {
+    example: 'López',
+    minLength: 1,
+    maxLength: PERSON_NAME_MAX_LENGTH,
+  },
+  secondSurname: {
+    type: String,
+    example: 'Hernández',
+    maxLength: PERSON_NAME_MAX_LENGTH,
+    nullable: true,
+    description: 'Opcional; null o cadena vacía lo borran',
+  },
+  phone: {
+    type: String,
+    example: '+52 777 123 4567',
+    maxLength: PHONE_MAX_LENGTH,
+    nullable: true,
+    description:
+      'Teléfono o extensión de trabajo: 7 a 20 dígitos, espacios, paréntesis, guiones y un + inicial',
+  },
+  jobTitle: {
+    type: String,
+    example: 'Jefa de almacén',
+    maxLength: JOB_TITLE_MAX_LENGTH,
+    nullable: true,
+  },
+  employeeNumber: {
+    type: String,
+    example: 'EMP-0042',
+    maxLength: EMPLOYEE_NUMBER_MAX_LENGTH,
+    nullable: true,
+    description:
+      'Letras, dígitos y guiones; se guarda en mayúsculas y es único cuando se captura',
+  },
+} as const;
 
 export class AssignmentDto {
   @ApiProperty({ enum: SYSTEM_CODES, example: 'INVENTORY' })
@@ -55,13 +101,33 @@ export class CreateUserDto {
   @IsString()
   email!: string;
 
-  @ApiProperty({
-    example: 'Gestor de inventario',
-    minLength: 1,
-    maxLength: DISPLAY_NAME_MAX_LENGTH,
-  })
+  @ApiProperty(PERSON_DOCS.givenNames)
   @IsString()
-  displayName!: string;
+  givenNames!: string;
+
+  @ApiProperty(PERSON_DOCS.firstSurname)
+  @IsString()
+  firstSurname!: string;
+
+  @ApiPropertyOptional(PERSON_DOCS.secondSurname)
+  @IsOptional()
+  @IsString()
+  secondSurname?: string | null;
+
+  @ApiPropertyOptional(PERSON_DOCS.phone)
+  @IsOptional()
+  @IsString()
+  phone?: string | null;
+
+  @ApiPropertyOptional(PERSON_DOCS.jobTitle)
+  @IsOptional()
+  @IsString()
+  jobTitle?: string | null;
+
+  @ApiPropertyOptional(PERSON_DOCS.employeeNumber)
+  @IsOptional()
+  @IsString()
+  employeeNumber?: string | null;
 
   @ApiProperty({
     format: 'password',
@@ -102,10 +168,35 @@ export class UpdateUserDto {
   @IsString()
   email?: string;
 
-  @ApiPropertyOptional({ example: 'Gestor de inventario' })
+  @ApiPropertyOptional(PERSON_DOCS.givenNames)
   @IsOptional()
   @IsString()
-  displayName?: string;
+  givenNames?: string;
+
+  @ApiPropertyOptional(PERSON_DOCS.firstSurname)
+  @IsOptional()
+  @IsString()
+  firstSurname?: string;
+
+  @ApiPropertyOptional(PERSON_DOCS.secondSurname)
+  @IsOptional()
+  @IsString()
+  secondSurname?: string | null;
+
+  @ApiPropertyOptional(PERSON_DOCS.phone)
+  @IsOptional()
+  @IsString()
+  phone?: string | null;
+
+  @ApiPropertyOptional(PERSON_DOCS.jobTitle)
+  @IsOptional()
+  @IsString()
+  jobTitle?: string | null;
+
+  @ApiPropertyOptional(PERSON_DOCS.employeeNumber)
+  @IsOptional()
+  @IsString()
+  employeeNumber?: string | null;
 
   @ApiPropertyOptional({
     format: 'password',
@@ -174,7 +265,21 @@ export class AssignmentResponseDto {
 export class UserResponseDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty({ example: 'gestor@techdistribution.com' }) email!: string;
-  @ApiProperty({ example: 'Gestor de inventario' }) displayName!: string;
+  @ApiProperty({ example: 'María Fernanda' }) givenNames!: string;
+  @ApiProperty({ example: 'López' }) firstSurname!: string;
+  @ApiProperty({ example: 'Hernández', type: String, nullable: true })
+  secondSurname!: string | null;
+  @ApiProperty({
+    example: 'María Fernanda López Hernández',
+    description: 'Calculado con nombre(s) y apellidos; solo lectura',
+  })
+  fullName!: string;
+  @ApiProperty({ example: '+52 777 123 4567', type: String, nullable: true })
+  phone!: string | null;
+  @ApiProperty({ example: 'Jefa de almacén', type: String, nullable: true })
+  jobTitle!: string | null;
+  @ApiProperty({ example: 'EMP-0042', type: String, nullable: true })
+  employeeNumber!: string | null;
   @ApiProperty({ example: true }) active!: boolean;
   @ApiProperty({ example: false }) consoleAccess!: boolean;
   @ApiProperty({ example: 1 }) version!: number;

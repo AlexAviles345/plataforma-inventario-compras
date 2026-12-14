@@ -7,7 +7,10 @@ import { UsersService } from '../users/users.service';
 import { PromptCancelledError, readNewPassword } from './password-prompt';
 
 export const BOOTSTRAP_EMAIL_VAR = 'BOOTSTRAP_ADMIN_EMAIL';
-export const BOOTSTRAP_NAME_VAR = 'BOOTSTRAP_ADMIN_DISPLAY_NAME';
+export const BOOTSTRAP_GIVEN_NAMES_VAR = 'BOOTSTRAP_ADMIN_GIVEN_NAMES';
+export const BOOTSTRAP_FIRST_SURNAME_VAR = 'BOOTSTRAP_ADMIN_FIRST_SURNAME';
+/** Opcional. */
+export const BOOTSTRAP_SECOND_SURNAME_VAR = 'BOOTSTRAP_ADMIN_SECOND_SURNAME';
 
 export interface BootstrapDependencies {
   env: NodeJS.ProcessEnv;
@@ -26,10 +29,12 @@ export async function runBootstrapAdmin(
   deps: BootstrapDependencies,
 ): Promise<number> {
   const email = deps.env[BOOTSTRAP_EMAIL_VAR]?.trim();
-  const displayName = deps.env[BOOTSTRAP_NAME_VAR]?.trim();
-  if (!email || !displayName) {
+  const givenNames = deps.env[BOOTSTRAP_GIVEN_NAMES_VAR]?.trim();
+  const firstSurname = deps.env[BOOTSTRAP_FIRST_SURNAME_VAR]?.trim();
+  const secondSurname = deps.env[BOOTSTRAP_SECOND_SURNAME_VAR]?.trim() || null;
+  if (!email || !givenNames || !firstSurname) {
     deps.err(
-      `Define ${BOOTSTRAP_EMAIL_VAR} y ${BOOTSTRAP_NAME_VAR} solo para esta ejecución; la contraseña se solicita aparte.`,
+      `Define ${BOOTSTRAP_EMAIL_VAR}, ${BOOTSTRAP_GIVEN_NAMES_VAR} y ${BOOTSTRAP_FIRST_SURNAME_VAR} (${BOOTSTRAP_SECOND_SURNAME_VAR} es opcional) solo para esta ejecución; la contraseña se solicita aparte.`,
     );
     return 1;
   }
@@ -44,7 +49,13 @@ export async function runBootstrapAdmin(
   const password = await deps.readPassword();
   try {
     const result = await runWithRequestId(randomUUID(), () =>
-      deps.users.bootstrapAdmin({ email, displayName, password }),
+      deps.users.bootstrapAdmin({
+        email,
+        givenNames,
+        firstSurname,
+        secondSurname,
+        password,
+      }),
     );
     if (!result.created) {
       deps.out('Ya existe un administrador activo; no se realizaron cambios.');

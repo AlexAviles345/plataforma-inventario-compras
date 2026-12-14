@@ -55,7 +55,7 @@ Resultado esperado: 132 pruebas unitarias y 154 e2e, todas en verde.
 ## 2. Primer administrador
 
 ```powershell
-$env:BOOTSTRAP_ADMIN_EMAIL='admin@techdistribution.com'; $env:BOOTSTRAP_ADMIN_DISPLAY_NAME='Administrador'; npm run bootstrap:admin; Remove-Item Env:BOOTSTRAP_ADMIN_*
+$env:BOOTSTRAP_ADMIN_EMAIL='admin@techdistribution.com'; $env:BOOTSTRAP_ADMIN_GIVEN_NAMES='Ana'; $env:BOOTSTRAP_ADMIN_FIRST_SURNAME='Administradora'; npm run bootstrap:admin; Remove-Item Env:BOOTSTRAP_ADMIN_*
 ```
 
 - Pide la contraseña dos veces sin mostrarla. Usa una de 8 o más caracteres que no sea común, por ejemplo `Admin-Seguro-2026`.

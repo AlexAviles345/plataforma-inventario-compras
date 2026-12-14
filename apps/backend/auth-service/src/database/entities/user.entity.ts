@@ -15,9 +15,27 @@ import { UserSystemEntity } from './user-system.entity';
   'ck_users_email_normalized',
   'email = lower(btrim(email)) AND char_length(email) BETWEEN 3 AND 254',
 )
+@Unique('uq_users_employee_number', ['employeeNumber'])
 @Check(
-  'ck_users_display_name',
-  'display_name = btrim(display_name) AND char_length(display_name) BETWEEN 1 AND 200',
+  'ck_users_given_names',
+  'given_names = btrim(given_names) AND char_length(given_names) BETWEEN 1 AND 100',
+)
+@Check(
+  'ck_users_first_surname',
+  'first_surname = btrim(first_surname) AND char_length(first_surname) BETWEEN 1 AND 100',
+)
+@Check(
+  'ck_users_second_surname',
+  'second_surname IS NULL OR (second_surname = btrim(second_surname) AND char_length(second_surname) BETWEEN 1 AND 100)',
+)
+@Check('ck_users_phone', "phone IS NULL OR phone ~ '^\\+?[0-9 ()-]{7,20}$'")
+@Check(
+  'ck_users_job_title',
+  'job_title IS NULL OR (job_title = btrim(job_title) AND char_length(job_title) BETWEEN 1 AND 100)',
+)
+@Check(
+  'ck_users_employee_number',
+  "employee_number IS NULL OR employee_number ~ '^[A-Z0-9-]{1,30}$'",
 )
 @Check('ck_users_version', 'version >= 1')
 export class UserEntity {
@@ -29,8 +47,36 @@ export class UserEntity {
   @Column({ type: 'varchar', length: 254 })
   email!: string;
 
-  @Column({ name: 'display_name', type: 'varchar', length: 200 })
-  displayName!: string;
+  /** Nombre(s) de la persona; el nombre completo se arma con los apellidos. */
+  @Column({ name: 'given_names', type: 'varchar', length: 100 })
+  givenNames!: string;
+
+  @Column({ name: 'first_surname', type: 'varchar', length: 100 })
+  firstSurname!: string;
+
+  @Column({
+    name: 'second_surname',
+    type: 'varchar',
+    length: 100,
+    nullable: true,
+  })
+  secondSurname!: string | null;
+
+  /** Teléfono o extensión de trabajo. */
+  @Column({ type: 'varchar', length: 20, nullable: true })
+  phone!: string | null;
+
+  @Column({ name: 'job_title', type: 'varchar', length: 100, nullable: true })
+  jobTitle!: string | null;
+
+  /** Único cuando se captura; se guarda en mayúsculas. */
+  @Column({
+    name: 'employee_number',
+    type: 'varchar',
+    length: 30,
+    nullable: true,
+  })
+  employeeNumber!: string | null;
 
   /** Hash Argon2id. Excluido de los SELECT por defecto: nunca sale de Auth. */
   @Column({

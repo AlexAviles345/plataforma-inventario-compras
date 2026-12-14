@@ -59,7 +59,8 @@ describe('Refresh sessions (HTTP)', () => {
     await users.createUser(
       {
         email: 'sesion@techdistribution.com',
-        displayName: 'Usuario de sesión',
+        givenNames: 'Usuario de sesión',
+        firstSurname: 'Prueba',
         password: PASSWORD,
         assignments: [
           { system: 'INVENTORY', role: 'INVENTORY_MANAGER' },

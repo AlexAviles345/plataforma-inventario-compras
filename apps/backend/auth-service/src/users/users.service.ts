@@ -14,35 +14,39 @@ import { buildUserEvent, type PublicUserSnapshot } from '../events/user-event';
 import { PasswordHasher } from './password-hasher';
 import {
   adminScopeViolations,
-  displayNameViolations,
   emailViolations,
+  fullName,
   hasAdminRole,
-  normalizeDisplayName,
   normalizeEmail,
+  normalizePerson,
   passwordViolations,
   sameAssignments,
   sortAssignments,
   throwIfInvalid,
   throwIfOutsideAdminScope,
   validateAssignments,
+  PERSON_FIELDS,
+  PUBLIC_PERSON_FIELDS,
   type AdminScope,
   type Assignment,
   type AssignmentInput,
+  type PersonFields,
+  type PersonInput,
 } from './user-rules';
 
-export interface CreateUserInput {
+export interface CreateUserInput extends PersonInput {
   email: string;
-  displayName: string;
+  givenNames: string;
+  firstSurname: string;
   password: string;
   assignments: AssignmentInput[];
   consoleAccess?: boolean;
 }
 
 /** Campos omitidos se conservan; `assignments` reemplaza la lista completa. */
-export interface UpdateUserInput {
+export interface UpdateUserInput extends PersonInput {
   expectedVersion: number;
   email?: string;
-  displayName?: string;
   password?: string;
   active?: boolean;
   assignments?: AssignmentInput[];
@@ -58,7 +62,9 @@ export interface UserListFilter {
 
 export interface BootstrapAdminInput {
   email: string;
-  displayName: string;
+  givenNames: string;
+  firstSurname: string;
+  secondSurname?: string | null;
   password: string;
 }
 
@@ -74,7 +80,7 @@ const BOOTSTRAP_ASSIGNMENTS: AssignmentInput[] = [
 /** Usuario ya validado y normalizado, listo para insertar. */
 interface NewUser {
   email: string;
-  displayName: string;
+  person: PersonFields;
   passwordHash: string;
   assignments: Assignment[];
   consoleAccess: boolean;
@@ -94,11 +100,14 @@ export interface ActorContext {
   consoleAccess?: boolean;
 }
 
-/** Vista de lectura de un usuario: nunca contiene el hash. */
-export interface UserView {
+/**
+ * Vista de lectura de un usuario: nunca contiene el hash. `fullName` se arma
+ * con nombre(s) y apellidos; no se guarda.
+ */
+export interface UserView extends PersonFields {
   id: string;
   email: string;
-  displayName: string;
+  fullName: string;
   active: boolean;
   consoleAccess: boolean;
   version: number;
@@ -118,7 +127,7 @@ export interface UserStatsView {
 
 type ChangedField =
   | 'email'
-  | 'displayName'
+  | keyof PersonFields
   | 'password'
   | 'active'
   | 'assignments'
@@ -127,7 +136,7 @@ type ChangedField =
 /** Campos que forman parte del snapshot público y por lo tanto publican evento. */
 const PUBLIC_FIELDS: readonly ChangedField[] = [
   'email',
-  'displayName',
+  ...PUBLIC_PERSON_FIELDS,
   'active',
   'assignments',
 ];
@@ -165,6 +174,19 @@ function translateWriteError(error: unknown): never {
           field: 'email',
           code: ErrorCode.EMAIL_ALREADY_EXISTS,
           message: 'Ya existe un usuario con ese email',
+        },
+      ],
+    );
+  if (isUniqueViolation(error, 'uq_users_employee_number'))
+    throw new AuthDomainError(
+      409,
+      ErrorCode.EMPLOYEE_NUMBER_ALREADY_EXISTS,
+      'Ya existe un usuario con ese número de empleado',
+      [
+        {
+          field: 'employeeNumber',
+          code: ErrorCode.EMPLOYEE_NUMBER_ALREADY_EXISTS,
+          message: 'Ya existe un usuario con ese número de empleado',
         },
       ],
     );
@@ -210,7 +232,13 @@ function toView(user: UserEntity, assignments: Assignment[]): UserView {
   return {
     id: user.id,
     email: user.email,
-    displayName: user.displayName,
+    givenNames: user.givenNames,
+    firstSurname: user.firstSurname,
+    secondSurname: user.secondSurname,
+    fullName: fullName(user),
+    phone: user.phone,
+    jobTitle: user.jobTitle,
+    employeeNumber: user.employeeNumber,
     active: user.active,
     consoleAccess: user.consoleAccess,
     version: user.version,
@@ -224,7 +252,9 @@ function toSnapshot(view: UserView): PublicUserSnapshot {
   return {
     userId: view.id,
     email: view.email,
-    displayName: view.displayName,
+    givenNames: view.givenNames,
+    firstSurname: view.firstSurname,
+    secondSurname: view.secondSurname,
     active: view.active,
     assignments: view.assignments,
   };
@@ -483,18 +513,27 @@ export class UsersService {
   /** Valida y calcula el hash antes de abrir la transacción (Argon2 es costoso). */
   private async prepareNewUser(input: CreateUserInput): Promise<NewUser> {
     const email = normalizeEmail(input.email);
-    const displayName = normalizeDisplayName(input.displayName);
+    const { person, details: personDetails } = normalizePerson(input, {
+      required: true,
+    });
     const { assignments, details } = validateAssignments(input.assignments);
     throwIfInvalid([
       ...emailViolations(email),
-      ...displayNameViolations(displayName),
+      ...personDetails,
       ...passwordViolations(input.password),
       ...details,
     ]);
     const passwordHash = await this.hasher.hash(input.password);
     return {
       email,
-      displayName,
+      person: {
+        givenNames: person.givenNames ?? '',
+        firstSurname: person.firstSurname ?? '',
+        secondSurname: person.secondSurname ?? null,
+        phone: person.phone ?? null,
+        jobTitle: person.jobTitle ?? null,
+        employeeNumber: person.employeeNumber ?? null,
+      },
       passwordHash,
       assignments,
       consoleAccess: input.consoleAccess ?? false,
@@ -511,10 +550,9 @@ export class UsersService {
       details: Record<string, unknown>;
     },
   ): Promise<UserView> {
-    const { email, displayName, passwordHash, assignments, consoleAccess } =
-      user;
+    const { email, person, passwordHash, assignments, consoleAccess } = user;
     const { id } = await manager
-      .insert(UserEntity, { email, displayName, passwordHash, consoleAccess })
+      .insert(UserEntity, { email, ...person, passwordHash, consoleAccess })
       .then((result) => result.identifiers[0] as { id: string });
     if (assignments.length > 0)
       await manager.insert(
@@ -558,12 +596,10 @@ export class UsersService {
     const email =
       input.email === undefined ? undefined : normalizeEmail(input.email);
     if (email !== undefined) violations.push(...emailViolations(email));
-    const displayName =
-      input.displayName === undefined
-        ? undefined
-        : normalizeDisplayName(input.displayName);
-    if (displayName !== undefined)
-      violations.push(...displayNameViolations(displayName));
+    const { person, details: personDetails } = normalizePerson(input, {
+      required: false,
+    });
+    violations.push(...personDetails);
     if (input.password !== undefined)
       violations.push(...passwordViolations(input.password));
     let assignments: Assignment[] | undefined;
@@ -600,16 +636,31 @@ export class UsersService {
         const current = toAssignments(
           await manager.find(UserSystemEntity, { where: { userId: id } }),
         );
+        const nextPerson: PersonFields = {
+          givenNames: person.givenNames ?? user.givenNames,
+          firstSurname: person.firstSurname ?? user.firstSurname,
+          secondSurname:
+            person.secondSurname === undefined
+              ? user.secondSurname
+              : person.secondSurname,
+          phone: person.phone === undefined ? user.phone : person.phone,
+          jobTitle:
+            person.jobTitle === undefined ? user.jobTitle : person.jobTitle,
+          employeeNumber:
+            person.employeeNumber === undefined
+              ? user.employeeNumber
+              : person.employeeNumber,
+        };
         const next = {
           email: email ?? user.email,
-          displayName: displayName ?? user.displayName,
           active: input.active ?? user.active,
           assignments: assignments ?? current,
           consoleAccess: input.consoleAccess ?? user.consoleAccess,
         };
         const changes: ChangedField[] = [];
         if (next.email !== user.email) changes.push('email');
-        if (next.displayName !== user.displayName) changes.push('displayName');
+        for (const field of PERSON_FIELDS)
+          if (nextPerson[field] !== user[field]) changes.push(field);
         if (passwordHash !== undefined) changes.push('password');
         if (next.active !== user.active) changes.push('active');
         if (!sameAssignments(next.assignments, current))
@@ -653,7 +704,7 @@ export class UsersService {
           { id },
           {
             email: next.email,
-            displayName: next.displayName,
+            ...nextPerson,
             active: next.active,
             consoleAccess: next.consoleAccess,
             ...(passwordHash === undefined ? {} : { passwordHash }),

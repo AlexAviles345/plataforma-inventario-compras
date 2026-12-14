@@ -86,7 +86,8 @@ describe('Login and admin authorization (HTTP)', () => {
     users.createUser(
       {
         email: 'usuario@techdistribution.com',
-        displayName: 'Usuario',
+        givenNames: 'Usuario',
+        firstSurname: 'Prueba',
         password: PASSWORD,
         assignments: [],
         ...overrides,
