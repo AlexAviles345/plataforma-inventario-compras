@@ -41,7 +41,7 @@ export function OrderLinesEditor({
   const total = sumMoney(totals);
 
   return (
-    <section className="rounded-xl border border-line bg-surface p-5">
+    <section className="purchase-panel">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h2 className="font-semibold">Líneas de la orden</h2>
@@ -53,7 +53,7 @@ export function OrderLinesEditor({
           type="button"
           disabled={disabled || fields.length >= 100}
           onClick={() => append({ productId: '', quantity: 1, unitPrice: '' })}
-          className="flex items-center justify-center gap-2 rounded-lg border border-line px-4 py-2 text-sm font-medium disabled:opacity-50"
+          className="purchase-secondary"
         >
           <Plus className="size-4" /> Agregar línea
         </button>
@@ -68,9 +68,12 @@ export function OrderLinesEditor({
             <fieldset
               key={field.id}
               disabled={disabled}
-              className="grid gap-4 rounded-xl border border-line bg-canvas/50 p-4 xl:grid-cols-[minmax(18rem,1.6fr)_8rem_11rem_11rem_auto] xl:items-start"
+              className="relative grid gap-4 rounded-2xl border border-line bg-canvas/50 p-4 pt-12 sm:p-5 sm:pt-12 xl:grid-cols-[minmax(18rem,1.6fr)_8rem_11rem_11rem_auto] xl:items-start"
             >
               <legend className="sr-only">Línea {index + 1}</legend>
+              <span className="absolute top-4 left-4 rounded-full bg-brand-soft px-3 py-1 text-xs font-semibold text-brand">
+                Línea {index + 1}
+              </span>
               <div className="grid gap-2">
                 <span className="text-sm font-medium">Producto</span>
                 <Controller
@@ -175,7 +178,7 @@ export function OrderLinesEditor({
                 disabled={disabled || fields.length === 1}
                 onClick={() => remove(index)}
                 aria-label={`Eliminar línea ${index + 1}`}
-                className="mt-7 rounded-lg p-2.5 text-red-800 hover:bg-red-50 disabled:opacity-30"
+                className="mt-7 grid size-11 place-items-center rounded-xl border border-red-100 text-red-800 hover:bg-red-50 disabled:opacity-30"
               >
                 <Trash2 className="size-5" />
               </button>
@@ -191,7 +194,7 @@ export function OrderLinesEditor({
       )}
 
       <div className="mt-5 flex justify-end">
-        <div className="min-w-64 rounded-xl bg-brand p-4 text-on-brand">
+        <div className="w-full rounded-2xl bg-brand p-5 text-on-brand shadow-lg shadow-brand/15 sm:w-auto sm:min-w-72">
           <p className="text-xs font-medium uppercase">Total estimado</p>
           <p className="mt-1 text-2xl font-semibold">
             {formatMxn(total.toFixed(2))}

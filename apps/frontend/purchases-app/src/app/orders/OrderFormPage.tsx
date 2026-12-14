@@ -160,16 +160,16 @@ function OrderForm({
       className="space-y-6"
       onSubmit={form.handleSubmit((values) => mutation.mutate(values))}
     >
-      <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+      <header className="purchase-page-header">
         <div>
           <Link
             to="/ordenes"
-            className="mb-4 inline-flex items-center gap-2 text-sm text-muted hover:text-brand"
+            className="mb-4 inline-flex items-center gap-2 text-sm font-semibold text-muted hover:text-brand"
           >
             <ArrowLeft className="size-4" /> Volver a órdenes
           </Link>
-          <p className="text-sm font-semibold text-brand">Compras</p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight">
+          <p className="purchase-eyebrow">Documento de compra</p>
+          <h1 className="mt-2 text-4xl tracking-tight">
             {order ? 'Editar orden' : 'Nueva orden de compra'}
           </h1>
           <p className="mt-2 max-w-2xl text-muted">
@@ -182,7 +182,7 @@ function OrderForm({
           type="submit"
           disabled={mutation.isPending}
           aria-describedby={syncing ? 'projection-sync-status' : undefined}
-          className="flex items-center justify-center gap-2 rounded-lg bg-brand px-5 py-3 font-semibold text-on-brand disabled:opacity-60"
+          className="purchase-primary sm:min-w-44"
         >
           {mutation.isPending ? (
             <LoaderCircle className="size-5 animate-spin" />
@@ -239,8 +239,8 @@ function OrderForm({
         </p>
       )}
 
-      <section className="rounded-xl border border-line bg-surface p-5">
-        <h2 className="font-semibold">Datos generales</h2>
+      <section className="purchase-panel">
+        <h2 className="text-xl font-semibold">Datos generales</h2>
         <p className="mt-1 text-sm text-muted">
           La orden quedará asociada al usuario de la sesión.
         </p>
@@ -259,7 +259,7 @@ function OrderForm({
                 : undefined
             }
             placeholder="Nombre comercial del proveedor"
-            className="rounded-lg border border-line bg-canvas px-3 py-2.5"
+            className="purchase-field"
             {...form.register('supplierName')}
           />
           {form.formState.errors.supplierName?.message && (

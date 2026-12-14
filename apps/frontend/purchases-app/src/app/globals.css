@@ -133,14 +133,15 @@ textarea {
     @apply flex min-h-11 max-w-56 items-center gap-2 rounded-xl border border-line bg-surface px-1.5 pr-2 transition hover:border-brand/25 hover:bg-brand-soft;
   }
   .purchase-paper {
-    @apply rounded-xl border border-line bg-surface;
-    box-shadow: 0 3px 12px rgb(36 40 64 / 3%);
+    @apply rounded-2xl border border-line bg-surface;
+    box-shadow: 0 14px 40px rgb(36 40 64 / 5%);
   }
   .purchase-eyebrow {
     @apply text-xs font-semibold tracking-[0.18em] text-brand uppercase;
   }
   .purchase-metric {
-    @apply rounded-xl border border-line bg-surface p-5;
+    @apply rounded-2xl border border-line bg-surface p-5;
+    box-shadow: 0 10px 28px rgb(36 40 64 / 4%);
   }
   .purchase-metric-amount {
     @apply border-t-3 border-t-brand bg-brand-soft;
@@ -149,13 +150,29 @@ textarea {
     @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-on-brand shadow-sm transition hover:-translate-y-px hover:bg-brand-strong hover:shadow-md disabled:translate-y-0 disabled:opacity-50;
   }
   .purchase-panel {
-    @apply rounded-xl border border-line bg-surface p-5 sm:p-6;
+    @apply rounded-2xl border border-line bg-surface p-5 sm:p-6;
+    box-shadow: 0 14px 40px rgb(36 40 64 / 4%);
   }
   .purchase-secondary {
     @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line bg-surface px-4 py-2.5 text-sm font-semibold hover:bg-surface-muted disabled:opacity-50;
   }
   .purchase-field {
     @apply min-h-11 w-full rounded-lg border border-line bg-canvas px-3 py-2.5 text-ink;
+  }
+  .purchase-page-header {
+    @apply flex flex-col gap-5 rounded-2xl border border-line bg-surface p-5 sm:flex-row sm:items-end sm:justify-between sm:p-7;
+    box-shadow: 0 14px 40px rgb(36 40 64 / 5%);
+  }
+  .purchase-filter-panel {
+    @apply rounded-2xl border border-line bg-surface p-5;
+    box-shadow: 0 8px 24px rgb(36 40 64 / 3%);
+  }
+  .purchase-table-shell {
+    @apply overflow-hidden rounded-2xl border border-line bg-surface;
+    box-shadow: 0 10px 28px rgb(36 40 64 / 4%);
+  }
+  .purchase-empty {
+    @apply grid place-items-center rounded-2xl border border-dashed border-line bg-surface/70 px-6 py-14 text-center;
   }
   .purchase-login {
     background:
@@ -164,6 +181,74 @@ textarea {
   }
   .purchase-login-card {
     box-shadow: 0 24px 60px rgb(36 40 64 / 8%);
+  }
+}
+
+@media (max-width: 767px) {
+  .purchase-responsive-table {
+    overflow: visible;
+    border: 0;
+    box-shadow: none;
+    background: transparent;
+  }
+  .purchase-responsive-table table,
+  .purchase-responsive-table tbody {
+    display: block;
+    min-width: 0;
+    width: 100%;
+  }
+  .purchase-responsive-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  .purchase-responsive-table tr {
+    display: grid;
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+    padding: 1rem;
+    border: 1px solid var(--color-line);
+    border-radius: 1rem;
+    background: var(--color-surface);
+    box-shadow: 0 6px 18px rgb(36 40 64 / 4%);
+  }
+  .purchase-responsive-table td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0;
+    border: 0;
+    text-align: right;
+  }
+  .purchase-responsive-table td::before {
+    content: attr(data-label);
+    color: var(--color-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-align: left;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .purchase-responsive-table td[data-primary='true'] {
+    display: block;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--color-line);
+    text-align: left;
+  }
+  .purchase-responsive-table td[data-primary='true']::before,
+  .purchase-responsive-table td[data-action='true']::before {
+    display: none;
+  }
+  .purchase-responsive-table td[data-action='true'] {
+    justify-content: flex-end;
+    padding-top: 0.25rem;
   }
 }
 

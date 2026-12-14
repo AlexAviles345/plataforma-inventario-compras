@@ -4,7 +4,14 @@ import {
   getCoreRowModel,
   useReactTable,
 } from '@tanstack/react-table';
-import { Eye, Filter, Pencil, RotateCcw, ShoppingCart } from 'lucide-react';
+import {
+  Eye,
+  Filter,
+  Pencil,
+  Plus,
+  RotateCcw,
+  ShoppingCart,
+} from 'lucide-react';
 import { useMemo, useState, type FormEvent } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 
@@ -90,7 +97,7 @@ function OrdersFiltersPanel({
   return (
     <form
       onSubmit={apply}
-      className="grid gap-4 rounded-xl border border-line bg-surface p-5 lg:grid-cols-[0.7fr_1fr_auto] lg:items-end"
+      className="purchase-filter-panel grid gap-4 lg:grid-cols-[0.7fr_1fr_auto] lg:items-end"
     >
       <label className="grid gap-2 text-sm font-medium" htmlFor="status">
         Estado
@@ -107,7 +114,7 @@ function OrdersFiltersPanel({
               requesterId: filters.requesterId,
             });
           }}
-          className="rounded-lg border border-line bg-canvas px-3 py-2.5"
+          className="purchase-field"
         >
           <option value="">Todos los estados</option>
           <option value="DRAFT">Borrador</option>
@@ -125,7 +132,7 @@ function OrdersFiltersPanel({
             onChange={(event) => setRequesterId(event.target.value)}
             placeholder="Filtrar órdenes de un usuario"
             aria-invalid={Boolean(requesterError)}
-            className="rounded-lg border border-line bg-canvas px-3 py-2.5"
+            className="purchase-field"
           />
           {requesterError && (
             <span className="text-xs text-red-800">{requesterError}</span>
@@ -139,10 +146,7 @@ function OrdersFiltersPanel({
 
       <div className="flex flex-wrap gap-2">
         {isAdmin && (
-          <button
-            type="submit"
-            className="flex items-center gap-2 rounded-lg border border-line px-3 py-2.5 text-sm font-medium"
-          >
+          <button type="submit" className="purchase-secondary">
             <Filter className="size-4" /> Aplicar
           </button>
         )}
@@ -154,7 +158,7 @@ function OrdersFiltersPanel({
             setRequesterError(undefined);
             onApply({ limit: filters.limit });
           }}
-          className="rounded-lg border border-line p-2.5"
+          className="purchase-secondary px-3"
         >
           <RotateCcw className="size-4" />
         </button>
@@ -255,9 +259,9 @@ function OrdersTable({
   });
 
   return (
-    <div className="overflow-hidden rounded-xl border border-line bg-surface">
+    <div className="purchase-table-shell purchase-responsive-table">
       <div className="overflow-x-auto">
-        <table className="w-full border-collapse text-left">
+        <table className="w-full min-w-[58rem] border-collapse text-left">
           <caption className="sr-only">Listado de órdenes de compra</caption>
           <thead className="bg-canvas/60 text-xs text-muted uppercase">
             {table.getHeaderGroups().map((group) => (
@@ -283,7 +287,23 @@ function OrdersTable({
             {table.getRowModel().rows.map((row) => (
               <tr key={row.id} className="hover:bg-surface-muted/40">
                 {row.getVisibleCells().map((cell) => (
-                  <td key={cell.id} className="px-4 py-4">
+                  <td
+                    key={cell.id}
+                    data-label={
+                      {
+                        id: 'Orden',
+                        supplierName: 'Proveedor',
+                        requesterId: 'Solicitante',
+                        status: 'Estado',
+                        totalAmount: 'Importe',
+                        createdAt: 'Creada',
+                        actions: 'Acciones',
+                      }[cell.column.id]
+                    }
+                    data-primary={cell.column.id === 'supplierName'}
+                    data-action={cell.column.id === 'actions'}
+                    className="px-4 py-4"
+                  >
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
                   </td>
                 ))}
@@ -334,20 +354,16 @@ export function OrdersPage() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+      <header className="purchase-page-header">
         <div>
-          <p className="text-sm font-semibold text-brand">Compras</p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight">
-            Órdenes de compra
-          </h1>
+          <p className="purchase-eyebrow">Gestión documental</p>
+          <h1 className="mt-2 text-4xl tracking-tight">Órdenes de compra</h1>
           <p className="mt-2 text-muted">
             Consulta y filtra las órdenes disponibles para tu rol.
           </p>
         </div>
-        <Link
-          to="/ordenes/nueva"
-          className="rounded-lg bg-surface-muted px-4 py-2.5 text-center font-semibold text-on-brand"
-        >
+        <Link to="/ordenes/nueva" className="purchase-primary">
+          <Plus aria-hidden="true" className="size-4" />
           Nueva orden
         </Link>
       </header>
@@ -416,7 +432,7 @@ export function OrdersPage() {
         />
       )}
       {ordersQuery.data && ordersQuery.data.orders.length === 0 && (
-        <section className="rounded-xl border border-dashed border-line bg-surface/60 py-16 text-center">
+        <section className="purchase-empty">
           <ShoppingCart className="mx-auto size-10 text-muted" />
           <h2 className="mt-4 font-semibold">No hay órdenes</h2>
           <p className="mt-1 text-sm text-muted">
@@ -442,7 +458,7 @@ export function OrdersPage() {
               type="button"
               disabled={filters.page <= 1}
               onClick={() => setPage(filters.page - 1)}
-              className="rounded-lg border border-line px-4 py-2 text-sm disabled:opacity-40"
+              className="purchase-secondary"
             >
               Anterior
             </button>
@@ -453,7 +469,7 @@ export function OrdersPage() {
                 filters.page >= ordersQuery.data.meta.totalPages
               }
               onClick={() => setPage(filters.page + 1)}
-              className="rounded-lg border border-line px-4 py-2 text-sm disabled:opacity-40"
+              className="purchase-secondary"
             >
               Siguiente
             </button>

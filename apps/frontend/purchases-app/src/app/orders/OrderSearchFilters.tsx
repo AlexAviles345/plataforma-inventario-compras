@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { CalendarRange, Search } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 
 function localDay(value: string | null, exclusiveEnd = false) {
@@ -39,44 +40,56 @@ export function OrderSearchFilters() {
     <form
       key={params.toString()}
       onSubmit={submit}
-      className="grid gap-4 rounded-xl border border-line bg-surface p-5 sm:grid-cols-2 lg:grid-cols-4"
+      className="purchase-filter-panel grid gap-4 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_auto] lg:items-end"
     >
-      <label className="grid gap-2 text-sm">
+      <div className="flex items-center gap-3 sm:col-span-2 lg:col-span-4">
+        <span className="grid size-10 place-items-center rounded-xl bg-brand-soft text-brand">
+          <CalendarRange aria-hidden="true" className="size-5" />
+        </span>
+        <div>
+          <h2 className="text-base font-semibold">Buscar órdenes</h2>
+          <p className="text-xs text-muted">
+            Filtra por proveedor y periodo de captura.
+          </p>
+        </div>
+      </div>
+      <label className="grid gap-2 text-sm font-medium">
         Buscar proveedor
         <input
           type="search"
           name="search"
           maxLength={200}
           defaultValue={params.get('search') ?? ''}
-          className="rounded-lg border border-line bg-canvas p-2"
+          className="purchase-field"
         />
       </label>
-      <label className="grid gap-2 text-sm">
+      <label className="grid gap-2 text-sm font-medium">
         Desde
         <input
           type="date"
           name="from"
           defaultValue={localDay(params.get('createdFrom'))}
-          className="rounded-lg border border-line bg-canvas p-2"
+          className="purchase-field"
         />
       </label>
-      <label className="grid gap-2 text-sm">
+      <label className="grid gap-2 text-sm font-medium">
         Hasta (incluido)
         <input
           type="date"
           name="to"
           defaultValue={localDay(params.get('createdTo'), true)}
-          className="rounded-lg border border-line bg-canvas p-2"
+          className="purchase-field"
         />
       </label>
-      <button
-        type="submit"
-        className="self-end rounded-lg bg-brand px-4 py-2 text-on-brand"
-      >
+      <button type="submit" className="purchase-primary self-end">
+        <Search aria-hidden="true" className="size-4" />
         Buscar órdenes
       </button>
       {error && (
-        <p role="alert" className="text-red-800">
+        <p
+          role="alert"
+          className="rounded-lg bg-red-50 p-3 text-sm text-red-800 sm:col-span-2 lg:col-span-4"
+        >
           {error}
         </p>
       )}

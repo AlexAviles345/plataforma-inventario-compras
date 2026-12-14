@@ -4,6 +4,7 @@ import {
   FileCheck2,
   FileClock,
   Files,
+  Plus,
   ShoppingCart,
   TrendingUp,
   WalletCards,
@@ -72,12 +73,18 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-8">
-      <header className="border-b border-line pb-7">
-        <p className="purchase-eyebrow">Centro de compras</p>
-        <h1 className="mt-3 text-4xl tracking-tight sm:text-5xl">Resumen</h1>
-        <p className="mt-2 max-w-2xl text-muted">
-          Indicadores de las órdenes que puedes consultar según tu rol.
-        </p>
+      <header className="purchase-page-header">
+        <div>
+          <p className="purchase-eyebrow">Centro de compras</p>
+          <h1 className="mt-3 text-4xl tracking-tight sm:text-5xl">Resumen</h1>
+          <p className="mt-2 max-w-2xl text-muted">
+            Indicadores de las órdenes que puedes consultar según tu rol.
+          </p>
+        </div>
+        <Link to="/ordenes/nueva" className="purchase-primary">
+          <Plus aria-hidden="true" className="size-4" />
+          Nueva orden
+        </Link>
       </header>
 
       {statsQuery.isLoading && <LoadingCards />}
@@ -104,8 +111,8 @@ export function DashboardPage() {
                     {value}
                   </p>
                 </div>
-                <span className="grid size-10 place-items-center rounded-lg bg-brand/10 text-brand">
-                  <Icon className="size-5" />
+                <span className="grid size-11 place-items-center rounded-xl bg-brand/10 text-brand">
+                  <Icon className="size-5" aria-hidden="true" />
                 </span>
               </div>
             </article>
@@ -114,7 +121,7 @@ export function DashboardPage() {
       )}
 
       <div className="grid gap-6 xl:grid-cols-[1.2fr_1fr]">
-        <section className="rounded-xl border border-line bg-surface p-5">
+        <section className="purchase-panel">
           <div className="flex items-center justify-between gap-4">
             <div>
               <h2 className="font-semibold">Órdenes recientes</h2>
@@ -153,7 +160,7 @@ export function DashboardPage() {
                 <Link
                   key={order.id}
                   to={`/ordenes/${order.id}`}
-                  className="flex flex-wrap items-center justify-between gap-3 py-4"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl px-2 py-4 transition hover:bg-surface-muted/60"
                 >
                   <div>
                     <p className="font-medium">{order.supplierName}</p>
@@ -174,7 +181,7 @@ export function DashboardPage() {
           )}
         </section>
 
-        <section className="rounded-xl border border-line bg-surface p-5">
+        <section className="purchase-panel">
           <div className="flex items-center gap-2">
             <TrendingUp className="size-5 text-brand" />
             <h2 className="font-semibold">Principales proveedores</h2>

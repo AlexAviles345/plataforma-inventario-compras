@@ -101,7 +101,7 @@ function SignOutDialog({
         ¿Cerrar sesión?
       </h2>
       <p id="signout-description" className="mt-2 text-sm leading-6 text-muted">
-        Se cerrará tu sesión en las aplicaciones de TechDistribution abiertas.
+        Se cerrará únicamente tu sesión de Compras en este dispositivo.
       </p>
       {error && (
         <p
@@ -230,7 +230,7 @@ export function OperationalLayout() {
         <main
           id="main-content"
           tabIndex={-1}
-          className="mx-auto w-full max-w-7xl p-4 sm:p-6 lg:px-10 lg:py-9"
+          className="mx-auto w-full max-w-[92rem] p-4 sm:p-6 lg:px-10 lg:py-9"
         >
           <Outlet />
         </main>
