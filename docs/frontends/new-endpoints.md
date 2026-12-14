@@ -1,6 +1,6 @@
 # Endpoints nuevos para las apps de Inventario y Compras
 
-Estado: **E1 a E7 implementados**. Las mejoras opcionales están conectadas a las
+Estado: **E1 a E8 implementados**. Las mejoras opcionales están conectadas a las
 aplicaciones operativas. Perfil y contraseña también están disponibles en la
 consola. La integración real se verifica con la [suite global](../integration/README.md).
 
@@ -21,13 +21,14 @@ en [Auth](../services/auth-service/auth-service.md),
 | E5 — IMPLEMENTADO | P2 | Purchases | Filtros `search`, `createdFrom` y `createdTo` en `GET /api/purchases/orders` | Encontrar órdenes por proveedor y fecha | Ninguno |
 | E6 — IMPLEMENTADO | P3 | Purchases | `GET /api/purchases/suppliers` | Autocompletar el proveedor con nombres ya usados | Ninguno |
 | E7 — IMPLEMENTADO | P3 | Auth | `PUT /api/auth/me/password` | Que cada usuario cambie su contraseña | Límite de intentos en el Gateway |
+| E8 — IMPLEMENTADO | P3 | Auth, Inventory y Purchases | `GET`/`PUT /api/{auth,inventory,purchases}/me/preferences` | Tema por usuario y por sistema, guardado en la cuenta | Una tabla nueva por servicio |
 
 - **P1:** sin él la app no cumple su función principal.
 - **P2:** mejora clara de uso; la app puede salir sin él.
 - **P3:** opcional.
 
-Ninguno cambia eventos de Kafka, esquemas de `contracts/events` ni tablas. E4 y
-E5 pueden pedir índices nuevos si los volúmenes crecen.
+Ninguno cambia eventos de Kafka ni esquemas de `contracts/events`. Solo E8 agrega
+tablas, una por servicio. E4 y E5 pueden pedir índices nuevos si los volúmenes crecen.
 
 ## Reglas comunes
 
@@ -304,6 +305,31 @@ Los access tokens ya emitidos conservan su vigencia hasta `exp` (máximo
 `JWT_MAX_TTL_SECONDS`); la revocación inmediata afecta a las familias renovables.
 Las tres interfaces borran sus tokens en memoria y notifican el cierre mediante
 `BroadcastChannel` al guardar el cambio de contraseña.
+
+### E8. `GET` y `PUT /api/{auth,inventory,purchases}/me/preferences`
+
+**Para qué.** Cada usuario elige el tema (claro, oscuro o según el sistema) en cada
+aplicación y lo recupera al iniciar sesión en otro equipo. Cambiarlo en Compras no
+afecta a Inventario ni a la consola.
+
+**Diseño.** Cada servicio guarda las preferencias de su propia aplicación, sin
+eventos entre servicios:
+
+| Aplicación | Endpoint | Tabla | Acceso |
+| --- | --- | --- | --- |
+| Consola | `/api/auth/me/preferences` | `console_preferences` (Auth) | Usuario con acceso a la consola |
+| Inventario | `/api/inventory/me/preferences` | `user_preferences` (Inventory) | Token `INVENTORY` con rol permitido |
+| Compras | `/api/purchases/me/preferences` | `user_preferences` (Purchases) | Token `PURCHASES` con rol permitido |
+
+- `GET` responde `{theme, updatedAt}`; sin preferencia guardada, `theme: "system"`
+  y `updatedAt: null`. Lleva `Cache-Control: no-store`.
+- `PUT {theme}` crea o reemplaza la preferencia. Un tema desconocido o un campo
+  extra responde 400 `VALIDATION_ERROR`.
+- El cliente aplica el tema guardado al iniciar sesión solo si `updatedAt` no es
+  nulo; si no, conserva el del equipo. Cada app recuerda el último tema en
+  `localStorage` con su propia clave (`techdistribution.{console,inventory,purchases}.theme`),
+  así no hay destello al cargar y, antes de iniciar sesión, se usa ese valor o el
+  del sistema operativo.
 
 ## Fuera de esta propuesta
 
