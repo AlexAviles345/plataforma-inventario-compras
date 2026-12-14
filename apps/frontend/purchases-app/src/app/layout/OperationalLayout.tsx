@@ -13,6 +13,7 @@ import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { logoutSession } from '@/app/session/service';
 import { useSessionStore } from '@/app/session/store';
 import { AccessibleDialog } from '@/app/shared/AccessibleDialog';
+import { NotificationBell } from '@/app/notifications/NotificationBell';
 import { AccountMenu } from '@/app/shared/AccountMenu';
 
 const navigation = [
@@ -212,6 +213,7 @@ export function OperationalLayout() {
           </div>
 
           <div className="ml-auto flex items-center gap-2 sm:gap-3">
+            <NotificationBell />
             <AccountMenu />
             <button
               type="button"

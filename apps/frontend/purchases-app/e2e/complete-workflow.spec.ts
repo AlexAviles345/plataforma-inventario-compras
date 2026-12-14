@@ -223,6 +223,9 @@ test('recorrido integral del agente: crea, consulta, envía y cierra sesión', a
   });
 
   await login(page);
+  await page.getByRole('button', { name: 'Avisos, ninguno sin leer' }).click();
+  await expect(page.getByText('No tienes avisos.')).toBeVisible();
+  await page.keyboard.press('Escape');
   await page.getByRole('link', { name: 'Órdenes' }).click();
   await page.getByRole('link', { name: 'Nueva orden' }).click();
   await expect(
