@@ -149,7 +149,7 @@ function ProductForm({
                 valueAsNumber: field === 'stockOnHand',
               })}
             />
-            <span id={`${field}-error`} className="text-sm text-red-800">
+            <span id={`${field}-error`} className="text-sm text-danger">
               {form.formState.errors[field]?.message}
             </span>
           </div>
@@ -167,7 +167,7 @@ function ProductForm({
               aria-describedby="reason-error"
               {...form.register('reason')}
             />
-            <span id="reason-error" className="text-sm text-red-800">
+            <span id="reason-error" className="text-sm text-danger">
               {form.formState.errors.reason?.message}
             </span>
           </div>

@@ -53,6 +53,8 @@ async function mockApi(context: BrowserContext) {
       expect(request.postDataJSON().system).toBe('INVENTORY');
       data = { accessToken: token(), tokenType: 'Bearer', expiresIn: 900 };
     } else if (path === '/api/auth/logout') data = null;
+    else if (path === '/api/inventory/me/preferences')
+      data = { theme: 'system', updatedAt: null };
     else if (path.endsWith('/stats'))
       data = {
         totalProducts: 1,

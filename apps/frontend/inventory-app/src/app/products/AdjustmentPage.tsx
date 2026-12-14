@@ -128,7 +128,7 @@ function AdjustmentForm({
             aria-describedby="quantity-error"
             {...form.register('quantity', { valueAsNumber: true })}
           />
-          <span id="quantity-error" className="text-sm text-red-800">
+          <span id="quantity-error" className="text-sm text-danger">
             {form.formState.errors.quantity?.message}
           </span>
         </div>
@@ -150,7 +150,7 @@ function AdjustmentForm({
             <option value="Merma" />
             <option value="Recepción manual" />
           </datalist>
-          <span id="reason-error" className="text-sm text-red-800">
+          <span id="reason-error" className="text-sm text-danger">
             {form.formState.errors.reason?.message}
           </span>
         </div>

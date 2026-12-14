@@ -71,6 +71,14 @@ el catálogo. E2 permite mostrar el nombre y consultar las asignaciones actuales
 "Mi cuenta" también permite cambiar la contraseña central y cerrar las sesiones
 de las tres aplicaciones.
 
+En "Mi cuenta" también se elige el tema: Claro, Oscuro o Según el sistema. Se
+guarda en la cuenta con `GET`/`PUT /api/inventory/me/preferences`, así que se
+aplica al iniciar sesión en otro equipo y no cambia el tema de Compras ni de la
+consola. En el equipo se recuerda con la clave `techdistribution.inventory.theme`;
+`public/theme-init.js` lo aplica antes del primer pintado (la CSP no permite
+scripts en línea), y antes de iniciar sesión se usa el último tema del equipo o
+el del sistema operativo.
+
 ## Reglas de negocio que la app respeta
 
 - **Control optimista.** Toda edición y ajuste envía la `version` leída como

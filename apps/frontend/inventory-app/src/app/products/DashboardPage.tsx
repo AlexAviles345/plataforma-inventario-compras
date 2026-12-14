@@ -28,7 +28,7 @@ function StockList({ items }: { items: StockItem[] }) {
             <span className="block text-xs text-muted">{item.sku}</span>
           </Link>
           <span
-            className={`warehouse-stock ${item.stockOnHand === 0 ? 'border-amber-200 bg-amber-50 text-amber-800' : ''}`}
+            className={`warehouse-stock ${item.stockOnHand === 0 ? 'border-warning-line bg-warning-soft text-warning' : ''}`}
           >
             {item.stockOnHand} piezas
           </span>
@@ -101,7 +101,7 @@ export function DashboardPage() {
       <div className="grid gap-6 md:grid-cols-2">
         <section className="panel">
           <div className="flex items-center gap-3">
-            <span className="rounded-md bg-amber-50 p-2 text-amber-800">
+            <span className="rounded-md bg-warning-soft p-2 text-warning">
               <ArrowDownToLine aria-hidden="true" className="size-5" />
             </span>
             <h2>Menor existencia</h2>

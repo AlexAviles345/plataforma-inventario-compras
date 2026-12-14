@@ -15,6 +15,14 @@ export const mockApiServer = setupServer(
       },
     }),
   ),
+  http.get('/api/inventory/me/preferences', () =>
+    HttpResponse.json({
+      error: false,
+      statusCode: 200,
+      message: 'Preferencias',
+      data: { theme: 'system', updatedAt: null },
+    }),
+  ),
   http.get('/api/purchases/suppliers', () =>
     HttpResponse.json({
       error: false,

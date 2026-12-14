@@ -171,7 +171,7 @@ export function EditAccessDialog({
         {conflict ? (
           <p
             role="alert"
-            className="rounded-lg bg-amber-50 p-4 text-sm text-amber-900"
+            className="rounded-lg bg-warning-soft p-4 text-sm text-warning-strong"
           >
             La cuenta cambió en otra sesión. Cierra este cuadro y vuelve a
             abrirlo para ver sus datos actuales.
@@ -183,7 +183,7 @@ export function EditAccessDialog({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <button
             type="button"
-            className="secondary text-red-800"
+            className="secondary text-danger"
             disabled={pending}
             onClick={removeAccess}
           >

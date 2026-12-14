@@ -7,6 +7,7 @@ import '@/app/globals.css';
 import { queryClient } from '@/app/api/query-client';
 import { AppRouter } from '@/app/router/AppRouter';
 import { useSessionStore } from '@/app/session/store';
+import { startThemeSync } from '@/app/theme/theme-store';
 
 const root = document.getElementById('root');
 const routerBase = import.meta.env.BASE_URL.replace(/\/$/, '') || '/';
@@ -14,6 +15,8 @@ const routerBase = import.meta.env.BASE_URL.replace(/\/$/, '') || '/';
 if (!root) {
   throw new Error('No se encontró el elemento raíz de la aplicación');
 }
+
+startThemeSync();
 
 useSessionStore.subscribe((next, previous) => {
   const owner = (sessions: typeof next.sessions) =>

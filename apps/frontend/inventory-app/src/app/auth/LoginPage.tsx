@@ -135,7 +135,7 @@ export function LoginPage() {
           <BrandMark />
           <span>
             <span className="block text-lg leading-none font-bold tracking-tight">
-              Inventario<span className="text-amber-600">.</span>
+              Inventario<span className="text-accent">.</span>
             </span>
             <span className="mt-1 block text-[11px] font-medium tracking-wide text-muted">
               TechDistribution · Almacén
@@ -144,7 +144,7 @@ export function LoginPage() {
         </div>
 
         <div className="w-full max-w-sm">
-          <p className="inline-flex border-l-4 border-amber-500 bg-surface-muted py-1 pr-2.5 pl-2 font-mono text-[11px] font-semibold tracking-[0.14em] text-brand-strong uppercase">
+          <p className="inline-flex border-l-4 border-accent bg-surface-muted py-1 pr-2.5 pl-2 font-mono text-[11px] font-semibold tracking-[0.14em] text-brand-strong uppercase">
             Acceso · Almacén
           </p>
           <h2 className="mt-5 text-3xl font-bold tracking-tight">
@@ -177,7 +177,7 @@ export function LoginPage() {
                 />
               </div>
               {errors.email && (
-                <span id="email-error" className="text-xs text-red-800">
+                <span id="email-error" className="text-xs text-danger">
                   {errors.email.message}
                 </span>
               )}
@@ -219,14 +219,14 @@ export function LoginPage() {
                 </button>
               </div>
               {errors.password && (
-                <span id="password-error" className="text-xs text-red-800">
+                <span id="password-error" className="text-xs text-danger">
                   {errors.password.message}
                 </span>
               )}
               {capsLock && (
                 <span
                   id="password-caps"
-                  className="text-xs font-normal text-amber-800"
+                  className="text-xs font-normal text-warning"
                 >
                   Bloq Mayús está activado.
                 </span>
@@ -236,7 +236,7 @@ export function LoginPage() {
             {alert && (
               <div
                 role="alert"
-                className="flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-800"
+                className="flex items-start gap-2.5 rounded-lg border border-danger-line bg-danger-soft px-3 py-2.5 text-sm text-danger"
               >
                 <AlertCircle
                   aria-hidden="true"

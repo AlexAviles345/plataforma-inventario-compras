@@ -1,5 +1,8 @@
 @import 'tailwindcss';
 
+/* El tema oscuro se activa con la clase .dark en <html> (ver public/theme-init.js). */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --font-sans: 'Segoe UI', Arial, sans-serif;
   --color-canvas: #f4f3ed;
@@ -12,11 +15,56 @@
   --color-brand-strong: #173c2d;
   --color-brand-soft: #e4eee5;
   --color-on-brand: #ffffff;
+  --color-accent: #d97706;
+  --color-danger: #991b1b;
+  --color-danger-strong: #7f1d1d;
+  --color-danger-soft: #fef2f2;
+  --color-danger-muted: #fee2e2;
+  --color-danger-line: #fecaca;
+  --color-warning: #92400e;
+  --color-warning-strong: #78350f;
+  --color-warning-soft: #fffbeb;
+  --color-warning-line: #fde68a;
+  --color-success: #065f46;
+  --color-success-soft: #ecfdf5;
+  --color-success-line: #a7f3d0;
 }
 
 :root {
   color-scheme: light;
   background: var(--color-canvas);
+}
+
+/*
+ * Tema oscuro: se redefinen los mismos tokens, así las pantallas no necesitan
+ * variantes dark: salvo casos puntuales. El verde de marca se aclara y el texto
+ * sobre él pasa a ser oscuro para conservar el contraste.
+ */
+:root.dark {
+  color-scheme: dark;
+  --color-canvas: #0f1512;
+  --color-surface: #161e19;
+  --color-surface-muted: #1d2721;
+  --color-ink: #e4ebe5;
+  --color-muted: #9aa89d;
+  --color-line: #2c3a31;
+  --color-brand: #5fb48a;
+  --color-brand-strong: #9fd8b8;
+  --color-brand-soft: #1b3326;
+  --color-on-brand: #0b1a12;
+  --color-accent: #f59e0b;
+  --color-danger: #fca5a5;
+  --color-danger-strong: #fecaca;
+  --color-danger-soft: #2a1515;
+  --color-danger-muted: #451a1a;
+  --color-danger-line: #6b2626;
+  --color-warning: #fcd34d;
+  --color-warning-strong: #fde68a;
+  --color-warning-soft: #2b2310;
+  --color-warning-line: #5f4714;
+  --color-success: #6ee7b7;
+  --color-success-soft: #0f2a20;
+  --color-success-line: #1f5541;
 }
 
 * {
@@ -108,7 +156,7 @@ body {
     box-shadow: 0 10px 28px rgb(32 45 36 / 4%);
   }
   .warehouse-metric-warning {
-    @apply border-l-amber-600 bg-amber-50;
+    @apply border-l-accent bg-warning-soft;
   }
   .warehouse-metric-total {
     @apply border-brand bg-brand text-on-brand;
@@ -130,10 +178,10 @@ body {
     @apply inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-semibold whitespace-nowrap;
   }
   .warehouse-status-active {
-    @apply border-emerald-200 bg-emerald-50 text-emerald-800;
+    @apply border-success-line bg-success-soft text-success;
   }
   .warehouse-status-inactive {
-    @apply border-slate-200 bg-slate-100 text-slate-600;
+    @apply border-line bg-surface-muted text-muted;
   }
   .warehouse-mobile-card {
     @apply rounded-xl border border-line bg-surface p-4 shadow-sm;
@@ -158,6 +206,14 @@ body {
   .warehouse-login > * {
     position: relative;
     z-index: 1;
+  }
+  .dark .warehouse-header {
+    border-top-color: var(--color-brand);
+  }
+  /* El panel del login conserva el verde profundo y el texto claro en ambos temas. */
+  .dark .warehouse-login {
+    --color-brand-strong: #10271c;
+    --color-on-brand: #f1f7f3;
   }
 }
 

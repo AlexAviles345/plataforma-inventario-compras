@@ -72,7 +72,7 @@ export function OperationalLayout() {
             </span>
             <span className="min-w-0">
               <span className="block truncate text-lg font-bold tracking-tight">
-                Inventario<span className="text-amber-600">.</span>
+                Inventario<span className="text-accent">.</span>
               </span>
               <span className="block truncate text-[11px] font-medium tracking-wide text-muted">
                 TechDistribution · Almacén
@@ -181,7 +181,7 @@ export function OperationalLayout() {
         {error && (
           <p
             role="alert"
-            className="mt-3 rounded-lg bg-red-50 p-3 text-red-800"
+            className="mt-3 rounded-lg bg-danger-soft p-3 text-danger"
           >
             {error}
           </p>

@@ -33,7 +33,7 @@ export function MutationError({
 }) {
   if (error instanceof ApiError && error.code === 'VERSION_CONFLICT')
     return (
-      <section role="alert" className="panel border-amber-200 text-amber-800">
+      <section role="alert" className="panel border-warning-line text-warning">
         <h2>El producto cambió</h2>
         <p className="my-3">
           Otra operación modificó este producto. Revisa la existencia y los

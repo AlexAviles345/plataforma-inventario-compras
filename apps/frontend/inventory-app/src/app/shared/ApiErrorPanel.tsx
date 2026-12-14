@@ -17,19 +17,19 @@ export function ApiErrorPanel({
   return (
     <section
       role="alert"
-      className="rounded-2xl border border-red-200 bg-red-50 p-4 text-red-900 sm:p-5"
+      className="rounded-2xl border border-danger-line bg-danger-soft p-4 text-danger-strong sm:p-5"
     >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-red-100 text-red-800">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-danger-muted text-danger">
           <AlertTriangle aria-hidden="true" className="size-5" />
         </span>
         <div className="min-w-0 flex-1">
           <h2 className="font-semibold">
             No fue posible completar la operación
           </h2>
-          <p className="mt-1 text-sm text-red-800">{message}</p>
+          <p className="mt-1 text-sm text-danger">{message}</p>
           {requestId && (
-            <p className="mt-2 font-mono text-xs text-red-800">
+            <p className="mt-2 font-mono text-xs text-danger">
               Solicitud: {requestId}
             </p>
           )}
@@ -38,7 +38,7 @@ export function ApiErrorPanel({
           <button
             type="button"
             onClick={onRetry}
-            className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-white/60 px-3 text-xs font-semibold hover:bg-white [&_svg]:size-3.5"
+            className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-danger-line bg-surface/60 px-3 text-xs font-semibold hover:bg-surface [&_svg]:size-3.5"
           >
             <RefreshCw aria-hidden="true" className="size-4" /> Reintentar
           </button>

@@ -17,6 +17,8 @@ import { apiRequest } from '@/app/api/client';
 import { publishLogout } from '@/app/session/service';
 import { useSessionStore } from '@/app/session/store';
 import { AccessibleDialog } from '@/app/shared/AccessibleDialog';
+import { ThemePicker } from '@/app/theme/ThemePicker';
+import { useThemePreference } from '@/app/theme/useThemePreference';
 
 interface Profile {
   id: string;
@@ -45,6 +47,7 @@ export function AccountMenu() {
   const [confirmation, setConfirmation] = useState('');
   const navigate = useNavigate();
   const cache = useQueryClient();
+  const { theme, changeTheme, saveFailed } = useThemePreference();
   const profile = useQuery({
     queryKey: ['account', session?.claims.sub],
     queryFn: async () =>
@@ -187,7 +190,7 @@ export function AccountMenu() {
               {profile.error && (
                 <div
                   role="alert"
-                  className="rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-900"
+                  className="rounded-xl border border-danger-line bg-danger-soft p-4 text-sm text-danger-strong"
                 >
                   <p>No fue posible cargar el perfil.</p>
                   <button
@@ -217,6 +220,12 @@ export function AccountMenu() {
                   </div>
                 </section>
               )}
+
+              <ThemePicker
+                value={theme}
+                onChange={changeTheme}
+                saveFailed={saveFailed}
+              />
 
               <button
                 type="button"
@@ -328,7 +337,7 @@ export function AccountMenu() {
               {error && (
                 <p
                   role="alert"
-                  className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800"
+                  className="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger"
                 >
                   {error}
                 </p>
