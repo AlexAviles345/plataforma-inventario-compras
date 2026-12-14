@@ -134,10 +134,10 @@ export function LoginPage() {
         <div className="purchase-login-card w-full max-w-[26rem] rounded-2xl border border-line bg-surface p-6 sm:p-7">
           <h2 className="text-2xl">Inicia sesión</h2>
           <p className="mt-1.5 text-sm text-muted">
-            Usa la cuenta que te asignaron para Compras.
+            Ingresa tu correo y contraseña para continuar.
           </p>
 
-          <form className="mt-6 grid gap-4" onSubmit={submit} noValidate>
+          <form className="mt-5 grid gap-4" onSubmit={submit} noValidate>
             <div className="grid gap-2 text-sm font-medium">
               <label htmlFor="email">Correo electrónico</label>
               <div className="relative">
