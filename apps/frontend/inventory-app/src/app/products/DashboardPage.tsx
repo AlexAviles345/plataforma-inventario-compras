@@ -1,5 +1,13 @@
 import { Link } from 'react-router-dom';
-import { ArrowDownToLine, PackageCheck, Plus } from 'lucide-react';
+import {
+  ArrowDownToLine,
+  Boxes,
+  CircleOff,
+  PackageCheck,
+  PackageOpen,
+  Plus,
+  Warehouse,
+} from 'lucide-react';
 import { useStats } from './queries';
 import { PageState } from '@/app/shared/PageState';
 import type { StockItem } from './types';
@@ -10,9 +18,12 @@ function StockList({ items }: { items: StockItem[] }) {
       {items.map((item) => (
         <li
           key={item.id}
-          className="flex items-center justify-between gap-4 py-4"
+          className="group flex items-center justify-between gap-4 rounded-lg px-2 py-4 transition hover:bg-surface-muted/60"
         >
-          <Link className="text-brand underline" to={`/productos/${item.id}`}>
+          <Link
+            className="font-semibold text-brand group-hover:underline"
+            to={`/productos/${item.id}`}
+          >
             {item.name}
             <span className="block text-xs text-muted">{item.sku}</span>
           </Link>
@@ -39,9 +50,16 @@ export function DashboardPage() {
       />
     );
   const stats = query.data;
+  const metrics = [
+    { label: 'Productos', value: stats.totalProducts, icon: Boxes },
+    { label: 'Activos', value: stats.activeProducts, icon: PackageCheck },
+    { label: 'Inactivos', value: stats.inactiveProducts, icon: CircleOff },
+    { label: 'Agotados', value: stats.outOfStockProducts, icon: PackageOpen },
+    { label: 'Piezas', value: stats.totalUnitsOnHand, icon: Warehouse },
+  ];
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
+      <header className="warehouse-page-header">
         <div>
           <p className="warehouse-eyebrow">Control de almacén</p>
           <h1 className="mt-2">Resumen de Inventario</h1>
@@ -54,26 +72,29 @@ export function DashboardPage() {
           Registrar producto
         </Link>
       </header>
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
-        {[
-          ['Productos', stats.totalProducts],
-          ['Activos', stats.activeProducts],
-          ['Inactivos', stats.inactiveProducts],
-          ['Agotados', stats.outOfStockProducts],
-          ['Piezas', stats.totalUnitsOnHand],
-        ].map(([label, value]) => (
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-5">
+        {metrics.map(({ label, value, icon: Icon }) => (
           <div
             key={label}
-            className={`warehouse-metric ${label === 'Agotados' ? 'warehouse-metric-warning' : label === 'Piezas' ? 'warehouse-metric-total' : ''}`}
+            className={`warehouse-metric ${label === 'Agotados' ? 'warehouse-metric-warning' : label === 'Piezas' ? 'warehouse-metric-total col-span-2 sm:col-span-1' : ''}`}
           >
-            <p
-              className={`text-xs font-semibold tracking-wide uppercase ${label === 'Piezas' ? 'text-on-brand/80' : 'text-muted'}`}
-            >
-              {label}
-            </p>
-            <p className="mt-3 font-mono text-4xl font-semibold tabular-nums">
-              {value}
-            </p>
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p
+                  className={`text-xs font-semibold tracking-wide uppercase ${label === 'Piezas' ? 'text-on-brand/80' : 'text-muted'}`}
+                >
+                  {label}
+                </p>
+                <p className="mt-3 font-mono text-3xl font-semibold tabular-nums sm:text-4xl">
+                  {value}
+                </p>
+              </div>
+              <span
+                className={`grid size-9 place-items-center rounded-xl ${label === 'Piezas' ? 'bg-white/15' : 'bg-brand-soft text-brand'}`}
+              >
+                <Icon aria-hidden="true" className="size-4" />
+              </span>
+            </div>
           </div>
         ))}
       </div>

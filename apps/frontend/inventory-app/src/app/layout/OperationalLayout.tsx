@@ -61,7 +61,7 @@ export function OperationalLayout() {
       </a>
 
       <header className="warehouse-header sticky top-0 z-30">
-        <div className="mx-auto flex max-w-7xl items-center gap-4 px-4 py-4 sm:px-8">
+        <div className="mx-auto flex max-w-[90rem] items-center gap-3 px-4 py-3 sm:gap-4 sm:px-8 sm:py-4">
           <NavLink
             to="/"
             aria-label="TechDistribution Inventario"
@@ -94,10 +94,10 @@ export function OperationalLayout() {
         </div>
 
         <div className="border-t border-line bg-surface/80 px-4 sm:px-8">
-          <div className="mx-auto grid max-w-7xl items-center gap-3 py-3 lg:grid-cols-[minmax(0,1fr)_23rem]">
+          <div className="mx-auto grid max-w-[90rem] items-center gap-3 py-3 xl:grid-cols-[minmax(0,1fr)_24rem]">
             <nav
               aria-label="Navegación de Inventario"
-              className="flex min-w-0 gap-1 overflow-x-auto pb-1 lg:pb-0"
+              className="flex min-w-0 snap-x gap-1 overflow-x-auto pb-1 xl:pb-0"
             >
               {[...navigation, ...(isAdmin ? adminNavigation : [])].map(
                 ({ to, label, icon: Icon }) => (
@@ -106,7 +106,7 @@ export function OperationalLayout() {
                     to={to}
                     end
                     className={({ isActive }) =>
-                      `warehouse-tab ${isActive ? 'warehouse-tab-active' : ''}`
+                      `warehouse-tab snap-start ${isActive ? 'warehouse-tab-active' : ''}`
                     }
                   >
                     <Icon aria-hidden="true" className="size-4" />
@@ -160,7 +160,7 @@ export function OperationalLayout() {
       <main
         id="main-content"
         tabIndex={-1}
-        className="mx-auto max-w-7xl p-4 sm:p-8"
+        className="mx-auto max-w-[90rem] p-4 sm:p-6 lg:p-8"
       >
         <Outlet />
       </main>
@@ -180,7 +180,7 @@ export function OperationalLayout() {
           ¿Cerrar sesión?
         </h2>
         <p id="logout-description" className="mt-3 text-muted">
-          Se cerrará tu sesión en todas las aplicaciones de TechDistribution.
+          Se cerrará únicamente tu sesión de Inventario en este dispositivo.
         </p>
         {error && (
           <p

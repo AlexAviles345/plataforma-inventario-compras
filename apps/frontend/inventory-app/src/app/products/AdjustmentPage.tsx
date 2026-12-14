@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm, useWatch } from 'react-hook-form';
+import { ArrowLeft, ClipboardCheck, Save } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ApiError } from '@/app/api/error';
 import { MutationError, PageState } from '@/app/shared/PageState';
@@ -71,13 +72,25 @@ function AdjustmentForm({
       onSubmit={form.handleSubmit((values) => mutation.mutate(values))}
       className="mx-auto max-w-2xl space-y-6"
     >
-      <Link className="text-brand underline" to={`/productos/${product.id}`}>
+      <Link
+        className="inline-flex items-center gap-2 text-sm font-semibold text-brand hover:underline"
+        to={`/productos/${product.id}`}
+      >
+        <ArrowLeft aria-hidden="true" className="size-4" />
         Volver al producto
       </Link>
-      <h1>Ajustar existencias</h1>
-      <p className="text-muted">
-        {product.name} · {product.sku}
-      </p>
+      <header className="warehouse-page-header">
+        <div>
+          <p className="warehouse-eyebrow">Movimiento de almacén</p>
+          <h1 className="mt-2">Ajustar existencias</h1>
+          <p className="mt-2 text-muted">
+            {product.name} · <span className="font-mono">{product.sku}</span>
+          </p>
+        </div>
+        <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-brand-soft text-brand">
+          <ClipboardCheck aria-hidden="true" className="size-6" />
+        </span>
+      </header>
       <MutationError
         error={mutation.error}
         reload={() => {
@@ -87,9 +100,12 @@ function AdjustmentForm({
       />
       <fieldset disabled={mutation.isPending} className="panel grid gap-5">
         <legend className="sr-only">Datos del ajuste</legend>
-        <p>
-          Existencia actual: <strong>{product.stockOnHand} piezas</strong>
-        </p>
+        <div className="flex items-center justify-between gap-4 rounded-xl bg-surface-muted p-4">
+          <span className="text-sm text-muted">Existencia actual</span>
+          <strong className="font-mono text-xl tabular-nums">
+            {product.stockOnHand} piezas
+          </strong>
+        </div>
         <label className="grid gap-2">
           Tipo de ajuste
           <select className="field" {...form.register('mode')}>
@@ -136,18 +152,25 @@ function AdjustmentForm({
             {form.formState.errors.reason?.message}
           </span>
         </div>
-        <p role="status" className="rounded-md bg-brand/10 p-4">
-          Existencia final: <strong>{preview} piezas</strong>
+        <p
+          role="status"
+          className="flex items-center justify-between gap-4 rounded-xl border border-brand/20 bg-brand-soft p-4"
+        >
+          <span>Existencia final</span>
+          <strong className="font-mono text-xl text-brand tabular-nums">
+            {preview} piezas
+          </strong>
         </p>
       </fieldset>
       <button
-        className="primary w-full"
+        className="primary w-full sm:w-auto sm:float-right"
         disabled={
           mutation.isPending ||
           (mutation.error instanceof ApiError &&
             mutation.error.code === 'VERSION_CONFLICT')
         }
       >
+        <Save aria-hidden="true" className="size-5" />
         {mutation.isPending ? 'Guardando…' : 'Guardar ajuste'}
       </button>
       {mutation.isPending &&

@@ -4,6 +4,14 @@ import {
   getCoreRowModel,
   useReactTable,
 } from '@tanstack/react-table';
+import {
+  CircleCheck,
+  CircleOff,
+  PackagePlus,
+  PackageSearch,
+  RotateCcw,
+  SlidersHorizontal,
+} from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useProducts } from './queries';
 import type { Product } from './types';
@@ -16,7 +24,7 @@ const columns = [
     header: 'Producto',
     cell: ({ row }) => (
       <Link
-        className="text-brand underline"
+        className="font-semibold text-brand hover:underline"
         to={`/productos/${row.original.id}`}
       >
         {row.original.name}
@@ -26,10 +34,26 @@ const columns = [
       </Link>
     ),
   }),
-  helper.accessor('stockOnHand', { header: 'Existencias (piezas)' }),
+  helper.accessor('stockOnHand', {
+    header: 'Existencias',
+    cell: (info) => (
+      <span className="warehouse-stock">{info.getValue()} piezas</span>
+    ),
+  }),
   helper.accessor('active', {
     header: 'Estado',
-    cell: (info) => (info.getValue() ? 'Activo' : 'Inactivo'),
+    cell: (info) => (
+      <span
+        className={`warehouse-status ${info.getValue() ? 'warehouse-status-active' : 'warehouse-status-inactive'}`}
+      >
+        {info.getValue() ? (
+          <CircleCheck className="size-3.5" aria-hidden="true" />
+        ) : (
+          <CircleOff className="size-3.5" aria-hidden="true" />
+        )}
+        {info.getValue() ? 'Activo' : 'Inactivo'}
+      </span>
+    ),
   }),
   helper.accessor('updatedByName', {
     header: 'Última edición',
@@ -84,33 +108,73 @@ export function ProductsPage({
     if (key !== 'page') next.delete('page');
     setParams(next, { replace: true });
   }
+  const hasFilters = Boolean(search || stockAtMost || sku || active);
+  const clearFilters = () => {
+    const next = new URLSearchParams();
+    next.set('limit', String(limit));
+    next.set('sort', replenishment ? 'stockOnHand' : 'name');
+    if (replenishment) {
+      next.set('active', 'true');
+      next.set('stockAtMost', '10');
+    }
+    setParams(next, { replace: true });
+  };
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <header className="warehouse-page-header">
         <div>
-          <h1>{replenishment ? 'Por reabastecer' : 'Catálogo de productos'}</h1>
+          <p className="warehouse-eyebrow">
+            {replenishment ? 'Prioridad de almacén' : 'Operación de catálogo'}
+          </p>
+          <h1 className="mt-2">
+            {replenishment ? 'Por reabastecer' : 'Catálogo de productos'}
+          </h1>
           <p className="mt-2 text-muted">
             Consulta y corrige las existencias del almacén.
           </p>
         </div>
         <Link className="primary" to="/productos/nuevo">
+          <PackagePlus aria-hidden="true" className="size-5" />
           Registrar producto
         </Link>
-      </div>
+      </header>
       <section className="panel">
-        <div className="mb-6 grid gap-4 sm:grid-cols-[1fr_12rem_9rem]">
-          <label>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <span className="grid size-9 place-items-center rounded-xl bg-brand-soft text-brand">
+              <SlidersHorizontal aria-hidden="true" className="size-4" />
+            </span>
+            <div>
+              <h2 className="text-base">Filtros del catálogo</h2>
+              <p className="text-xs text-muted">
+                Los resultados se actualizan automáticamente.
+              </p>
+            </div>
+          </div>
+          {hasFilters && (
+            <button
+              type="button"
+              className="secondary min-h-10 px-3 py-2"
+              onClick={clearFilters}
+            >
+              <RotateCcw aria-hidden="true" className="size-4" />
+              Restablecer
+            </button>
+          )}
+        </div>
+        <div className="warehouse-filter-panel mb-6 grid gap-4 md:grid-cols-2 xl:grid-cols-[minmax(16rem,1.4fr)_repeat(5,minmax(8rem,0.7fr))]">
+          <label className="grid gap-2 text-sm font-semibold md:col-span-2 xl:col-span-1">
             Buscar por nombre o SKU
             <input
               autoFocus
-              className="field mt-2"
+              className="field font-normal"
               type="search"
               maxLength={200}
               value={search}
               onChange={(e) => change('search', e.target.value)}
             />
           </label>
-          <label className="grid gap-2 text-sm">
+          <label className="grid gap-2 text-sm font-semibold">
             Existencias máximas
             <input
               aria-label="Existencias máximas"
@@ -124,7 +188,7 @@ export function ProductsPage({
               placeholder="Sin límite"
             />
           </label>
-          <label className="grid gap-2 text-sm">
+          <label className="grid gap-2 text-sm font-semibold">
             SKU exacto
             <input
               type="search"
@@ -134,7 +198,7 @@ export function ProductsPage({
               onChange={(e) => change('sku', e.target.value)}
             />
           </label>
-          <label className="grid gap-2 text-sm">
+          <label className="grid gap-2 text-sm font-semibold">
             Ordenar por
             <select
               className="field"
@@ -148,11 +212,11 @@ export function ProductsPage({
               <option value="-updatedAt">Edición más reciente</option>
             </select>
           </label>
-          <div>
+          <div className="grid gap-2 text-sm font-semibold">
             <label htmlFor="active-filter">Estado</label>
             <select
               id="active-filter"
-              className="field mt-2"
+              className="field font-normal"
               value={active}
               onChange={(e) => change('active', e.target.value)}
             >
@@ -161,11 +225,11 @@ export function ProductsPage({
               <option value="false">Inactivos</option>
             </select>
           </div>
-          <div>
+          <div className="grid gap-2 text-sm font-semibold">
             <label htmlFor="page-size">Por página</label>
             <select
               id="page-size"
-              className="field mt-2"
+              className="field font-normal"
               value={limit}
               onChange={(e) => change('limit', e.target.value)}
             >
@@ -184,13 +248,17 @@ export function ProductsPage({
             retry={() => void query.refetch()}
           />
         ) : query.isPending ? (
-          <p role="status">Cargando catálogo…</p>
+          <div role="status" className="grid gap-3 py-4">
+            <div className="h-14 animate-pulse rounded-xl bg-surface-muted" />
+            <div className="h-14 animate-pulse rounded-xl bg-surface-muted" />
+            <span className="sr-only">Cargando catálogo…</span>
+          </div>
         ) : (
           <>
-            <div className="overflow-x-auto">
+            <div className="warehouse-table-shell warehouse-responsive-table overflow-x-auto">
               <table
                 aria-label="Catálogo de productos"
-                className="w-full text-left text-sm"
+                className="w-full min-w-[48rem] text-left text-sm"
               >
                 <thead>
                   {table.getHeaderGroups().map((group) => (
@@ -198,7 +266,7 @@ export function ProductsPage({
                       {group.headers.map((header) => (
                         <th
                           key={header.id}
-                          className="border-b border-line p-3"
+                          className="border-b border-line px-4 py-3"
                         >
                           {flexRender(
                             header.column.columnDef.header,
@@ -211,9 +279,21 @@ export function ProductsPage({
                 </thead>
                 <tbody>
                   {table.getRowModel().rows.map((row) => (
-                    <tr key={row.id}>
+                    <tr key={row.id} className="transition-colors">
                       {row.getVisibleCells().map((cell) => (
-                        <td key={cell.id} className="border-b border-line p-3">
+                        <td
+                          key={cell.id}
+                          data-label={
+                            {
+                              name: 'Producto',
+                              stockOnHand: 'Existencias',
+                              active: 'Estado',
+                              updatedByName: 'Última edición',
+                            }[cell.column.id]
+                          }
+                          data-primary={cell.column.id === 'name'}
+                          className="border-b border-line px-4 py-3.5"
+                        >
                           {flexRender(
                             cell.column.columnDef.cell,
                             cell.getContext(),
@@ -226,9 +306,13 @@ export function ProductsPage({
               </table>
             </div>
             {query.data?.items.length === 0 && (
-              <p className="py-8 text-muted">
-                No hay productos para estos filtros.
-              </p>
+              <div className="warehouse-empty">
+                <PackageSearch aria-hidden="true" className="mb-3 size-8" />
+                <p className="font-semibold text-ink">Sin coincidencias</p>
+                <p className="mt-1 text-sm">
+                  Prueba con otros filtros o restablece la búsqueda.
+                </p>
+              </div>
             )}
             {query.data && (
               <Pagination

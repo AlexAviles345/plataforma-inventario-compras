@@ -1,4 +1,10 @@
-import { UserPlus, Users } from 'lucide-react';
+import {
+  CircleCheck,
+  CircleOff,
+  ShieldCheck,
+  UserPlus,
+  Users,
+} from 'lucide-react';
 import { useState } from 'react';
 import { Navigate, useSearchParams } from 'react-router-dom';
 import { PageState } from '@/app/shared/PageState';
@@ -23,9 +29,10 @@ export function UsersPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <header className="warehouse-page-header">
         <div>
-          <h1>Usuarios de {SYSTEM_NAME}</h1>
+          <p className="warehouse-eyebrow">Administración de almacén</p>
+          <h1 className="mt-2">Usuarios de {SYSTEM_NAME}</h1>
           <p className="mt-2 text-muted">
             Da, cambia o retira el acceso a {SYSTEM_NAME}. Los demás sistemas
             los administra su propio administrador.
@@ -39,7 +46,7 @@ export function UsersPage() {
           <UserPlus aria-hidden="true" className="size-5" />
           Dar acceso
         </button>
-      </div>
+      </header>
 
       <section className="panel">
         {query.error || !query.data ? (
@@ -50,17 +57,30 @@ export function UsersPage() {
           />
         ) : (
           <>
-            <div className="overflow-x-auto">
+            <div className="mb-5 flex items-center justify-between gap-4 border-b border-line pb-4">
+              <div className="flex items-center gap-3">
+                <span className="grid size-10 place-items-center rounded-xl bg-brand-soft text-brand">
+                  <ShieldCheck aria-hidden="true" className="size-5" />
+                </span>
+                <div>
+                  <h2 className="text-base">Accesos vigentes</h2>
+                  <p className="text-xs text-muted">
+                    {query.data.meta.total} usuario(s) en Inventario
+                  </p>
+                </div>
+              </div>
+            </div>
+            <div className="warehouse-table-shell warehouse-responsive-table overflow-x-auto">
               <table
                 aria-label={`Usuarios de ${SYSTEM_NAME}`}
-                className="w-full text-left text-sm"
+                className="w-full min-w-[42rem] text-left text-sm"
               >
                 <thead>
                   <tr>
-                    <th className="border-b border-line p-3">Usuario</th>
-                    <th className="border-b border-line p-3">Rol</th>
-                    <th className="border-b border-line p-3">Estado</th>
-                    <th className="border-b border-line p-3">
+                    <th className="border-b border-line px-4 py-3">Usuario</th>
+                    <th className="border-b border-line px-4 py-3">Rol</th>
+                    <th className="border-b border-line px-4 py-3">Estado</th>
+                    <th className="border-b border-line px-4 py-3">
                       <span className="sr-only">Acciones</span>
                     </th>
                   </tr>
@@ -70,7 +90,11 @@ export function UsersPage() {
                     const role = roleInSystem(user);
                     return (
                       <tr key={user.id}>
-                        <td className="border-b border-line p-3">
+                        <td
+                          data-label="Usuario"
+                          data-primary="true"
+                          className="border-b border-line px-4 py-3.5"
+                        >
                           <span className="block font-medium">
                             {user.displayName}
                           </span>
@@ -78,13 +102,37 @@ export function UsersPage() {
                             {user.email}
                           </span>
                         </td>
-                        <td className="border-b border-line p-3">
+                        <td
+                          data-label="Rol"
+                          className="border-b border-line px-4 py-3.5"
+                        >
                           {role ? ROLE_LABELS[role] : 'Sin acceso'}
                         </td>
-                        <td className="border-b border-line p-3">
-                          {user.active ? 'Activo' : 'Inactivo'}
+                        <td
+                          data-label="Estado"
+                          className="border-b border-line px-4 py-3.5"
+                        >
+                          <span
+                            className={`warehouse-status ${user.active ? 'warehouse-status-active' : 'warehouse-status-inactive'}`}
+                          >
+                            {user.active ? (
+                              <CircleCheck
+                                className="size-3.5"
+                                aria-hidden="true"
+                              />
+                            ) : (
+                              <CircleOff
+                                className="size-3.5"
+                                aria-hidden="true"
+                              />
+                            )}
+                            {user.active ? 'Activo' : 'Inactivo'}
+                          </span>
                         </td>
-                        <td className="border-b border-line p-3 text-right">
+                        <td
+                          data-action="true"
+                          className="border-b border-line px-4 py-3.5 text-right"
+                        >
                           <button
                             type="button"
                             className="secondary min-h-10 px-3 py-2"
@@ -101,10 +149,15 @@ export function UsersPage() {
               </table>
             </div>
             {query.data.items.length === 0 && (
-              <p className="flex items-center gap-2 py-8 text-muted">
-                <Users aria-hidden="true" className="size-5" />
-                Aún no hay otras personas con acceso a {SYSTEM_NAME}.
-              </p>
+              <div className="warehouse-empty">
+                <Users aria-hidden="true" className="mb-3 size-8" />
+                <p className="font-semibold text-ink">
+                  Sin usuarios adicionales
+                </p>
+                <p className="mt-1 text-sm">
+                  Da acceso a la primera persona que operará {SYSTEM_NAME}.
+                </p>
+              </div>
             )}
             <Pagination
               meta={query.data.meta}
