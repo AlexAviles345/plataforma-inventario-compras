@@ -91,7 +91,9 @@ function bootstrap(environment, email, password) {
       "-e",
       `BOOTSTRAP_ADMIN_EMAIL=${email}`,
       "-e",
-      "BOOTSTRAP_ADMIN_DISPLAY_NAME=Administrador de demostración",
+      "BOOTSTRAP_ADMIN_GIVEN_NAMES=Administrador",
+      "-e",
+      "BOOTSTRAP_ADMIN_FIRST_SURNAME=de demostración",
       "-e",
       "OUTBOX_PUBLISHER_ENABLED=false",
       "auth",
@@ -128,7 +130,8 @@ function bootstrap(environment, email, password) {
     env = {
       ...env,
       BOOTSTRAP_ADMIN_EMAIL: email,
-      BOOTSTRAP_ADMIN_DISPLAY_NAME: "Administrador de demostración",
+      BOOTSTRAP_ADMIN_GIVEN_NAMES: "Administrador",
+      BOOTSTRAP_ADMIN_FIRST_SURNAME: "de demostración",
     };
   }
   const result = spawnSync(command, args, {

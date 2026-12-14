@@ -62,7 +62,7 @@ Este documento detalla el plan técnico secuencial para implementar el microserv
 
 **Objetivo:** Casos de uso de usuarios y asignaciones con evento y auditoría en la misma transacción.
 
-- `src/users/user-rules.ts`: email con trim + lowercase y el mismo formato `email` que valida `ajv`; `displayName` de 1 a 200 caracteres tras trim; contraseña de 8 a 128 caracteres Unicode, sin recortar, rechazando `src/users/common-passwords.ts` y un solo carácter repetido; matriz rol/sistema y una asignación por sistema. Los errores salen como `400 VALIDATION_ERROR` con `details[].field` (`assignments[1].role`) y nunca repiten la contraseña.
+- `src/users/user-rules.ts`: email con trim + lowercase y el mismo formato `email` que valida `ajv`; nombre(s), primer y segundo apellido de 1 a 100 caracteres con espacios recortados y colapsados (el segundo, opcional), teléfono de trabajo de 7 a 20 caracteres, puesto de hasta 100 y número de empleado de hasta 30 letras, dígitos o guiones en mayúsculas (único: `409 EMPLOYEE_NUMBER_ALREADY_EXISTS`); contraseña de 8 a 128 caracteres Unicode, sin recortar, rechazando `src/users/common-passwords.ts` y un solo carácter repetido; matriz rol/sistema y una asignación por sistema. Los errores salen como `400 VALIDATION_ERROR` con `details[].field` (`assignments[1].role`) y nunca repiten la contraseña.
 - `src/users/password-hasher.ts`: Argon2id (19 MiB, t=2, p=1), calculado antes de abrir la transacción.
 - `src/users/users.service.ts`:
   - `createUser`: inserta usuario (`version` 1), asignaciones, `USER_CREATED` en auditoría y `UserCreated` en outbox en una transacción. Un email duplicado tras normalizar devuelve `409 EMAIL_ALREADY_EXISTS`, detectado por la restricción `uq_users_email`, por lo que también cubre carreras.

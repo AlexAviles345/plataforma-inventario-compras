@@ -367,7 +367,7 @@ La captura manual por UUID fue sustituida en la Fase 4 por un selector buscable 
 
 - **Entregables:**
   1. **Gestión de Usuarios y Asignaciones (`users/page.tsx`, `users/new/page.tsx`, `users/edit/page.tsx`):**
-     - Creación de usuarios (`POST /api/auth/users`) con `email`, `displayName`, contraseña inicial y matriz de asignaciones `{ system, role }` (máximo una por sistema: `INVENTORY` con `ADMIN | INVENTORY_MANAGER` y `PURCHASES` con `ADMIN | PURCHASES_AGENT`).
+     - Creación de usuarios (`POST /api/auth/users`) con `email`, nombre(s) y apellidos, teléfono, puesto y número de empleado opcionales, contraseña inicial y matriz de asignaciones `{ system, role }` (máximo una por sistema: `INVENTORY` con `ADMIN | INVENTORY_MANAGER` y `PURCHASES` con `ADMIN | PURCHASES_AGENT`).
      - Actualización (`PUT /api/auth/users/{id}`) con `expectedVersion`, edición de asignaciones y desactivación (`active: false`), mostrando el error de protección si se intenta desactivar al último administrador activo.
      - Alta y edición en páginas completas (`/administration/users/new` y `/administration/users/:userId/edit`); la edición carga el usuario con `GET /api/auth/users/{id}` y pide confirmación con el resumen de cambios antes de guardar.
   2. **Configuración de Sistemas y Vigencia JWT — retirada:** la pantalla y los endpoints `/api/auth/systems` se eliminaron después de la fase. La vigencia de cada sistema queda en el valor sembrado por migración, acotado por `JWT_MAX_TTL_SECONDS`.

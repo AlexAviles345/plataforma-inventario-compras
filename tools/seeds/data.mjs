@@ -3,17 +3,28 @@ export const demoPassword = "Demo-Segura-2026";
 export const users = [
   {
     email: "inventario.demo@example.com",
-    displayName: "Laura · Inventario",
+    givenNames: "Laura",
+    firstSurname: "Méndez",
+    secondSurname: "Ruiz",
+    jobTitle: "Jefa de almacén",
+    employeeNumber: "DEMO-001",
     assignments: [{ system: "INVENTORY", role: "INVENTORY_MANAGER" }],
   },
   {
     email: "compras.demo@example.com",
-    displayName: "Carlos · Compras",
+    givenNames: "Carlos",
+    firstSurname: "Ortega",
+    phone: "777 100 2000",
+    jobTitle: "Agente de compras",
+    employeeNumber: "DEMO-002",
     assignments: [{ system: "PURCHASES", role: "PURCHASES_AGENT" }],
   },
   {
     email: "operaciones.demo@example.com",
-    displayName: "Ana · Operaciones",
+    givenNames: "Ana Sofía",
+    firstSurname: "Navarro",
+    secondSurname: "Gil",
+    jobTitle: "Coordinadora de operaciones",
     assignments: [
       { system: "INVENTORY", role: "INVENTORY_MANAGER" },
       { system: "PURCHASES", role: "PURCHASES_AGENT" },
@@ -21,7 +32,8 @@ export const users = [
   },
   {
     email: "inactivo.demo@example.com",
-    displayName: "Usuario de demostración inactivo",
+    givenNames: "Usuario",
+    firstSurname: "Inactivo",
     assignments: [{ system: "INVENTORY", role: "INVENTORY_MANAGER" }],
     inactive: true,
   },

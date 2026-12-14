@@ -98,7 +98,7 @@ apps/backend/purchases-service/
 
 ### 1.3 Tablas técnicas y proyecciones locales (`projections/models/`)
 5. **`user_projections` (`projections/models/user_projection.py`)**:
-   - `user_id` (UUID PK), `email` (indexado no único), `display_name`, `active`, `assignments` (`jsonb`), `entity_version` (>= 1), `source_event_id`, `source_event_at`, `projected_at`.
+   - `user_id` (UUID PK), `email` (indexado no único), `given_names`, `first_surname`, `second_surname`, `active`, `assignments` (`jsonb`), `entity_version` (>= 1), `source_event_id`, `source_event_at`, `projected_at`.
 6. **`product_projections` (`projections/models/product_projection.py`)**:
    - `product_id` (UUID PK), `sku` (indexado no único), `name`, `unit` (`UNIT`), `stock_on_hand` (>= 0), `active`, `created_by`, `updated_by`, `entity_version` (>= 1), `source_event_id`, `source_event_at`, `projected_at`.
 7. **`inbox_events` (`projections/models/inbox_event.py`)**:

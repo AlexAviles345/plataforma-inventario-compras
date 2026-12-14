@@ -15,7 +15,7 @@ en [Auth](../services/auth-service/auth-service.md),
 | Id | Prioridad | Servicio | Endpoint | Para qué | Cambios fuera del servicio |
 | --- | --- | --- | --- | --- | --- |
 | E1 — IMPLEMENTADO | P1 | Purchases | `GET /api/purchases/products` | Buscar productos al armar una orden sin token de Inventario | Ninguno |
-| E2 — IMPLEMENTADO | P2 | Auth | `GET /api/auth/me` | Nombre visible y asignaciones del usuario en sesión | Ninguno |
+| E2 — IMPLEMENTADO | P2 | Auth | `GET /api/auth/me` | Nombre completo y asignaciones del usuario en sesión | Ninguno |
 | E3 — IMPLEMENTADO | P1 | Inventory | `GET /api/inventory/products/{id}/stock-adjustments` | Historial paginado con motivo, actor y trazabilidad | Ninguno |
 | E4 — IMPLEMENTADO | P2 | Inventory | Filtros `stockAtMost`, `sku` y `sort` en `GET /api/inventory/products` | Lista completa por reabastecer y búsqueda exacta por SKU | Ninguno |
 | E5 — IMPLEMENTADO | P2 | Purchases | Filtros `search`, `createdFrom` y `createdTo` en `GET /api/purchases/orders` | Encontrar órdenes por proveedor y fecha | Ninguno |
@@ -242,7 +242,7 @@ reabastecer crece, conviene un índice `(active, stock_on_hand)`.
 ### E2. `GET /api/auth/me`
 
 **Para qué.** El JWT solo trae `sub`, `email`, `role` y `system`. Las apps
-necesitan el nombre visible para el encabezado y las asignaciones completas para
+necesitan el nombre completo para el encabezado y las asignaciones completas para
 el selector de apps, sin depender de un token `ADMIN`.
 
 **Acceso.** Cualquier access token válido, de cualquier sistema y rol. La ruta cae
@@ -258,7 +258,10 @@ en "`/api/auth/*` restante" del Gateway, que ya exige un JWT válido.
   "data": {
     "id": "767cc714-0614-4ab9-9510-c4772b403fed",
     "email": "ana.lopez@techdistribution.com",
-    "displayName": "Ana López",
+    "givenNames": "Ana",
+    "firstSurname": "López",
+    "secondSurname": null,
+    "fullName": "Ana López",
     "assignments": [
       { "system": "INVENTORY", "role": "INVENTORY_MANAGER" }
     ]

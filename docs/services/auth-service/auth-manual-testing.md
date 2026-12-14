@@ -139,13 +139,13 @@ Crea un gestor de inventario y un agente de compras:
 
 ```powershell
 $gestor = (Api POST '/users' @{
-  email = 'Gestor@TechDistribution.com '; displayName = 'Gestor'; password = 'Gestor-Seguro-2026'
+  email = 'Gestor@TechDistribution.com '; givenNames = 'Gestor'; firstSurname = 'Pérez'; password = 'Gestor-Seguro-2026'
   assignments = @(@{ system = 'INVENTORY'; role = 'INVENTORY_MANAGER' })
 } $admin).data
 $gestor
 
 $agente = (Api POST '/users' @{
-  email = 'agente@techdistribution.com'; displayName = 'Agente'; password = 'Agente-Seguro-2026'
+  email = 'agente@techdistribution.com'; givenNames = 'Agente'; firstSurname = 'Ruiz'; password = 'Agente-Seguro-2026'
   assignments = @(@{ system = 'PURCHASES'; role = 'PURCHASES_AGENT' })
 } $admin).data
 ```
@@ -168,8 +168,8 @@ Comprueba que:
 **Concurrencia optimista.** Envía dos veces la misma actualización con `expectedVersion = 1`. La primera sube la versión a 2 y la segunda pierde:
 
 ```powershell
-Api PUT "/users/$($gestor.id)" @{ expectedVersion = 1; displayName = 'Gestor principal' } $admin
-Api PUT "/users/$($gestor.id)" @{ expectedVersion = 1; displayName = 'Otro nombre' } $admin   # 409 VERSION_CONFLICT
+Api PUT "/users/$($gestor.id)" @{ expectedVersion = 1; givenNames = 'Gestor principal' } $admin
+Api PUT "/users/$($gestor.id)" @{ expectedVersion = 1; givenNames = 'Otro nombre' } $admin   # 409 VERSION_CONFLICT
 ```
 
 **Login por rol:**
@@ -206,7 +206,7 @@ Login 'agente@techdistribution.com' 'Agente-Seguro-2026' 'PURCHASES'   # 401 INV
 
 ```powershell
 $admin2 = (Api POST '/users' @{
-  email = 'admin2@techdistribution.com'; displayName = 'Admin 2'; password = 'Admin2-Seguro-2026'
+  email = 'admin2@techdistribution.com'; givenNames = 'Admin'; firstSurname = 'Dos'; password = 'Admin2-Seguro-2026'
   assignments = @(@{ system = 'INVENTORY'; role = 'ADMIN' })
 } $admin).data
 $tAdmin2 = Login 'admin2@techdistribution.com' 'Admin2-Seguro-2026' 'INVENTORY'

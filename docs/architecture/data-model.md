@@ -139,14 +139,19 @@ del MVP son `users`, `systems`, `user_systems`, `auth_audit_log`, `outbox_events
 | --- | --- | --- | --- |
 | `id` | UUID | No | PK |
 | `email` | varchar(254) | No | Normalizado con trim + lowercase; único |
-| `display_name` | varchar(200) | No | Entre 1 y 200 caracteres tras trim |
+| `given_names` | varchar(100) | No | Nombre(s); 1 a 100 caracteres, espacios recortados y colapsados |
+| `first_surname` | varchar(100) | No | Primer apellido; mismas reglas |
+| `second_surname` | varchar(100) | Sí | Segundo apellido; mismas reglas cuando existe |
+| `phone` | varchar(20) | Sí | Teléfono o extensión de trabajo: 7 a 20 dígitos, espacios, paréntesis, guiones y `+` inicial |
+| `job_title` | varchar(100) | Sí | Puesto o área |
+| `employee_number` | varchar(30) | Sí | Letras, dígitos y guiones en mayúsculas; único cuando existe |
 | `password_hash` | varchar(255) | No | Hash Argon2id; nunca sale de Auth |
 | `active` | boolean | No | Default `true`; desactivación lógica |
 | `version` | bigint | No | Default 1; control optimista |
 | `created_at` | timestamp UTC | No | Creación |
 | `updated_at` | timestamp UTC | No | Último cambio confirmado |
 
-`UNIQUE (email)` se aplica sobre el valor ya normalizado. No hay borrado físico de
+`UNIQUE (email)` se aplica sobre el valor ya normalizado; `UNIQUE (employee_number)` admite varios nulos. El nombre completo no se guarda: la API lo devuelve como `fullName` con nombre(s) y apellidos. No hay borrado físico de
 usuarios. Un cambio público incrementa `version` e inserta su outbox en la misma
 transacción.
 
@@ -310,7 +315,9 @@ administrativo puede escribirla.
 | --- | --- | --- | --- |
 | `user_id` | UUID | No | PK; `data.userId` |
 | `email` | varchar(254) | No | `data.email`; no contiene credenciales |
-| `display_name` | varchar(200) | No | `data.displayName` |
+| `given_names` | varchar(100) | No | `data.givenNames` |
+| `first_surname` | varchar(100) | No | `data.firstSurname` |
+| `second_surname` | varchar(100) | Sí | `data.secondSurname` |
 | `active` | boolean | No | `data.active` |
 | `assignments` | JSON | No | Array completo `{system, role}`, máximo 2 |
 | `entity_version` | bigint | No | `entityVersion`; solo aumenta |
@@ -456,7 +463,9 @@ de Purchases y la escribe el grupo `purchases.auth-users.v1`.
 | --- | --- | --- | --- |
 | `user_id` | UUID | No | PK; `data.userId` |
 | `email` | varchar(254) | No | `data.email` |
-| `display_name` | varchar(200) | No | `data.displayName` |
+| `given_names` | varchar(100) | No | `data.givenNames` |
+| `first_surname` | varchar(100) | No | `data.firstSurname` |
+| `second_surname` | varchar(100) | Sí | `data.secondSurname` |
 | `active` | boolean | No | `data.active` |
 | `assignments` | JSON | No | Snapshot completo de asignaciones |
 | `entity_version` | bigint | No | Última versión aplicada |

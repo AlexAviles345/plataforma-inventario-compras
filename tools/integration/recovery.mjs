@@ -236,7 +236,8 @@ print(len(a.describe_consumer_groups([g])[g].result(timeout=15).members))`).trim
       expected: 201,
       data: {
         email: `disabled-${suffix}@example.com`,
-        displayName: "Desactivar integración",
+        givenNames: "Desactivar",
+        firstSurname: "Integración",
         password: "Disabled-Segura-2026",
         assignments: [{ system: "PURCHASES", role: "PURCHASES_AGENT" }],
       },

@@ -246,7 +246,9 @@ try {
       "-e",
       "BOOTSTRAP_ADMIN_EMAIL=integration-admin@example.com",
       "-e",
-      "BOOTSTRAP_ADMIN_DISPLAY_NAME=Integration Admin",
+      "BOOTSTRAP_ADMIN_GIVEN_NAMES=Integration",
+      "-e",
+      "BOOTSTRAP_ADMIN_FIRST_SURNAME=Admin",
       "-e",
       "OUTBOX_PUBLISHER_ENABLED=false",
       "auth",
@@ -272,7 +274,8 @@ try {
       expected: 201,
       data: {
         email,
-        displayName: "Integration Operator",
+        givenNames: "Integration",
+        firstSurname: "Operator",
         password,
         assignments: [
           { system: "INVENTORY", role: "INVENTORY_MANAGER" },
@@ -299,7 +302,7 @@ try {
   });
   assert.equal(
     (await http("/api/auth/me", { token: operator.PURCHASES })).data
-      .displayName,
+      .fullName,
     "Integration Operator",
   );
   passed("Bootstrap, login, perfil operativo y aislamiento de tokens");
@@ -482,7 +485,7 @@ try {
       token: admin.INVENTORY,
       data: {
         expectedVersion: user.version,
-        displayName: "Usuario actualizado sin Kafka",
+        givenNames: "Usuario actualizado sin Kafka",
       },
     })
   ).data;
