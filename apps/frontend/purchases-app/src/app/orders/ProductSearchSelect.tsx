@@ -30,6 +30,7 @@ export function ProductSearchSelect({
 }) {
   const listboxId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
   const [selected, setSelected] = useState<SelectedProduct | undefined>(
     initialProduct,
   );
@@ -37,6 +38,16 @@ export function ProductSearchSelect({
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [open, setOpen] = useState(false);
   const productsQuery = useProducts(debouncedSearch, open && !disabled);
+
+  // Un clic o toque fuera del buscador cierra la lista de resultados.
+  useEffect(() => {
+    if (!open) return;
+    function onPointerDown(event: PointerEvent) {
+      if (!containerRef.current?.contains(event.target as Node)) setOpen(false);
+    }
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => document.removeEventListener('pointerdown', onPointerDown);
+  }, [open]);
 
   useEffect(() => {
     const timeout = window.setTimeout(
@@ -92,7 +103,16 @@ export function ProductSearchSelect({
   }
 
   return (
-    <div className="relative">
+    <div
+      ref={containerRef}
+      className="relative"
+      onBlur={(event) => {
+        // Salir con Tab a otro control también la cierra. Sin relatedTarget
+        // (clic en una zona sin foco) decide el listener de pointerdown.
+        const next = event.relatedTarget;
+        if (next && !event.currentTarget.contains(next)) setOpen(false);
+      }}
+    >
       <div className="relative">
         <PackageSearch className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
         <input

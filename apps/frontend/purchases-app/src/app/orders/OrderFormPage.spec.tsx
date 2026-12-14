@@ -252,6 +252,44 @@ describe('captura y edición de órdenes', () => {
     expect(keys[1]).toBe(keys[0]);
   });
 
+  it('cierra los resultados del producto al hacer clic fuera o salir con Tab', async () => {
+    mockApiServer.use(
+      http.get('/api/purchases/products', () =>
+        HttpResponse.json({
+          ...success([product]),
+          meta: { page: 1, limit: 10, total: 1, totalPages: 1 },
+        }),
+      ),
+    );
+    const user = userEvent.setup();
+    renderForm('/ordenes/nueva', '/ordenes/nueva');
+    const search = screen.getByLabelText('Buscar producto de la línea 1');
+
+    await user.click(search);
+    expect(await screen.findByRole('listbox')).toBeVisible();
+    await user.click(
+      screen.getByRole('heading', { name: 'Líneas de la orden' }),
+    );
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    expect(search).toHaveAttribute('aria-expanded', 'false');
+
+    await user.click(search);
+    expect(await screen.findByRole('listbox')).toBeVisible();
+    await user.click(screen.getByLabelText('Cantidad'));
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+
+    // Elegir un resultado sigue funcionando: el clic dentro no la cierra antes.
+    await user.click(search);
+    await user.click(
+      await screen.findByRole('option', { name: /Laptop profesional/ }),
+    );
+    expect(
+      screen.getByRole('group', {
+        name: 'Producto seleccionado de la línea 1',
+      }),
+    ).toBeVisible();
+  });
+
   it('marca la línea exacta cuando el producto quedó inactivo', async () => {
     let requests = 0;
     mockApiServer.use(
