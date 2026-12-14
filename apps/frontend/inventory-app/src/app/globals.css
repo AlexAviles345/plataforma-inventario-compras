@@ -1,0 +1,156 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Segoe UI', Arial, sans-serif;
+  --color-canvas: #f4f3ed;
+  --color-surface: #ffffff;
+  --color-surface-muted: #edf0e7;
+  --color-ink: #202d24;
+  --color-muted: #626c62;
+  --color-line: #d5dbcf;
+  --color-brand: #245b43;
+  --color-brand-strong: #173c2d;
+  --color-brand-soft: #e4eee5;
+  --color-on-brand: #ffffff;
+}
+
+:root {
+  color-scheme: light;
+  background: var(--color-canvas);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 100% 0%, rgb(36 91 67 / 8%), transparent 32rem),
+    var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  line-height: 1.5;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid #b47715;
+  outline-offset: 3px;
+}
+
+@layer components {
+  h1 {
+    @apply text-3xl font-semibold tracking-tight;
+  }
+  h2 {
+    @apply text-xl font-semibold;
+  }
+  .panel {
+    @apply rounded-lg border border-line bg-surface p-5 sm:p-6;
+    box-shadow: 0 2px 0 rgb(32 45 36 / 3%);
+  }
+  .primary {
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-md bg-brand px-5 py-3 font-semibold text-on-brand hover:bg-brand-strong disabled:opacity-50;
+  }
+  .secondary {
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-md border border-line bg-surface px-4 py-3 text-sm font-semibold hover:bg-surface-muted disabled:opacity-50;
+  }
+  .field {
+    @apply min-h-12 w-full rounded-md border border-line bg-surface px-4 py-3 text-ink placeholder:text-muted;
+  }
+  .skip-link {
+    @apply fixed top-2 left-2 z-60 -translate-y-20 rounded-md bg-brand p-3 text-on-brand focus:translate-y-0;
+  }
+  .warehouse-header {
+    @apply border-t-4 border-t-brand-strong border-b border-b-line bg-surface/95 backdrop-blur-xl;
+    box-shadow: 0 8px 28px rgb(23 60 45 / 5%);
+  }
+  .warehouse-icon-button {
+    @apply grid size-11 shrink-0 place-items-center rounded-xl border border-line bg-surface text-muted transition hover:border-brand/25 hover:bg-brand-soft hover:text-brand;
+  }
+  .account-trigger {
+    @apply flex min-h-11 max-w-56 items-center gap-2 rounded-xl border border-line bg-surface px-1.5 pr-2 transition hover:border-brand/25 hover:bg-brand-soft;
+  }
+  .warehouse-tab {
+    @apply inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg border border-transparent px-3 py-2.5 text-sm font-semibold text-muted transition hover:bg-surface-muted hover:text-brand-strong;
+  }
+  .warehouse-tab-active {
+    @apply border-brand/15 bg-brand-soft text-brand-strong shadow-sm;
+  }
+  .warehouse-eyebrow {
+    @apply text-xs font-bold tracking-[0.16em] text-brand uppercase;
+  }
+  .warehouse-metric {
+    @apply rounded-lg border border-line border-l-4 border-l-brand bg-surface p-5;
+  }
+  .warehouse-metric-warning {
+    @apply border-l-amber-600 bg-amber-50;
+  }
+  .warehouse-metric-total {
+    @apply border-brand bg-brand text-on-brand;
+  }
+  .warehouse-stock {
+    @apply shrink-0 rounded-md border border-line bg-surface-muted px-3 py-2 font-mono text-sm font-semibold tabular-nums;
+  }
+  .warehouse-login {
+    @apply relative overflow-hidden border-r border-brand-strong bg-brand-strong text-on-brand;
+  }
+  .warehouse-login::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: 0.1;
+    background-image:
+      linear-gradient(#fff 1px, transparent 1px),
+      linear-gradient(90deg, #fff 1px, transparent 1px);
+    background-size: 56px 56px;
+    pointer-events: none;
+  }
+}
+
+@layer base {
+  button:not(:disabled),
+  select {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  input,
+  select,
+  textarea {
+    accent-color: var(--color-brand);
+  }
+  th {
+    background: var(--color-surface-muted);
+    color: var(--color-muted);
+    font-size: 0.75rem;
+    letter-spacing: 0.025em;
+  }
+  td {
+    vertical-align: middle;
+  }
+  tbody tr:hover {
+    background: color-mix(in srgb, var(--color-brand-soft) 40%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

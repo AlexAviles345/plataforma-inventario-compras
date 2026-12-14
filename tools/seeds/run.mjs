@@ -1,0 +1,406 @@
+import { createHash } from "node:crypto";
+import { existsSync } from "node:fs";
+import path from "node:path";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import {
+  readEnvFile,
+  servicePaths,
+  repositoryRoot,
+  npmCommand,
+} from "../project.mjs";
+import { demoPassword, users, products, orders } from "./data.mjs";
+
+class ApiError extends Error {
+  constructor(method, route, response, body) {
+    super(
+      `${method} ${route}: HTTP ${response.status}, ${body.code ?? ""} ${body.message ?? ""}`,
+    );
+    this.status = response.status;
+    this.code = body.code;
+  }
+}
+
+export function seedOrigin(environment, configured) {
+  if (
+    !["development", "testing"].includes(environment) ||
+    process.env.NODE_ENV === "production"
+  )
+    throw new Error(
+      "Los seeds solo están permitidos en development o testing.",
+    );
+  const url = new URL(
+    configured ??
+      (environment === "testing"
+        ? "http://127.0.0.1:18088"
+        : "http://127.0.0.1:3000"),
+  );
+  if (
+    url.protocol !== "http:" ||
+    !["127.0.0.1", "localhost", "[::1]"].includes(url.hostname) ||
+    url.username ||
+    url.password ||
+    url.pathname !== "/" ||
+    url.search ||
+    url.hash
+  )
+    throw new Error(
+      "SEED_BASE_URL debe ser un origen HTTP de loopback sin credenciales ni rutas.",
+    );
+  return url.origin;
+}
+
+export async function requireDevelopmentAuth(origin) {
+  // Auth prohíbe DOCS_ENABLED=true en NODE_ENV=production. Comprobar antes de
+  // ejecutar el bootstrap o cualquier escritura; no seguir redirecciones HTTPS.
+  let schema;
+  try {
+    const response = await fetch(`${origin}/api/auth/openapi.json`, {
+      redirect: "error",
+      signal: AbortSignal.timeout(15000),
+      headers: { Connection: "close" },
+    });
+    if (!response.ok) throw new Error();
+    schema = await response.json();
+  } catch {
+    throw new Error(
+      "Se rechazó el seed: Auth debe estar activo en desarrollo con su OpenAPI habilitado.",
+    );
+  }
+  if (schema.info?.title !== "TechDistribution Auth Service")
+    throw new Error(
+      "Se rechazó el seed: no es el Auth de desarrollo esperado.",
+    );
+}
+
+function bootstrap(environment, email, password) {
+  let command,
+    args,
+    cwd,
+    env = { ...process.env, OUTBOX_PUBLISHER_ENABLED: "false" };
+  if (environment === "testing") {
+    command = "docker";
+    args = [
+      "compose",
+      "-p",
+      "inventory-integration",
+      "-f",
+      "environments/testing/compose.yml",
+      "exec",
+      "-T",
+      "-e",
+      `BOOTSTRAP_ADMIN_EMAIL=${email}`,
+      "-e",
+      "BOOTSTRAP_ADMIN_DISPLAY_NAME=Administrador de demostración",
+      "-e",
+      "OUTBOX_PUBLISHER_ENABLED=false",
+      "auth",
+      "node",
+      "dist/cli/bootstrap-admin.js",
+    ];
+    cwd = repositoryRoot;
+  } else {
+    cwd = servicePaths.auth;
+    const local = readEnvFile(path.join(cwd, ".env"));
+    const effective = { ...local, ...process.env };
+    if (
+      !local ||
+      effective.NODE_ENV === "production" ||
+      !["127.0.0.1", "localhost", "::1"].includes(
+        effective.DB_HOST ?? "127.0.0.1",
+      )
+    )
+      throw new Error(
+        "El bootstrap de seeds requiere el .env local de Auth y una base en loopback.",
+      );
+    if (!existsSync(path.join(cwd, "dist/cli/bootstrap-admin.js"))) {
+      const [build, buildArgs, options] = npmCommand(["run", "build"]);
+      const result = spawnSync(build, buildArgs, {
+        cwd,
+        stdio: "inherit",
+        ...options,
+      });
+      if (result.error || result.status !== 0)
+        throw new Error("No se pudo compilar el bootstrap de Auth.");
+    }
+    command = process.execPath;
+    args = ["dist/cli/bootstrap-admin.js"];
+    env = {
+      ...env,
+      BOOTSTRAP_ADMIN_EMAIL: email,
+      BOOTSTRAP_ADMIN_DISPLAY_NAME: "Administrador de demostración",
+    };
+  }
+  const result = spawnSync(command, args, {
+    cwd,
+    env,
+    input: `${password}\n`,
+    encoding: "utf8",
+    windowsHide: true,
+  });
+  if (result.error || result.status !== 0)
+    throw new Error(
+      `No se pudo ejecutar el bootstrap de desarrollo: ${result.error?.message ?? result.stderr}`,
+    );
+  console.log(result.stdout.trim());
+}
+
+const keyFor = (name) => {
+  const bytes = createHash("sha256")
+    .update(`techdistribution-demo:v1:${name}`)
+    .digest()
+    .subarray(0, 16);
+  bytes[6] = (bytes[6] & 0x0f) | 0x50;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = bytes.toString("hex");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+};
+
+export async function seedPlatform({
+  environment = "development",
+  baseUrl,
+  adminEmail,
+  adminPassword,
+} = {}) {
+  const origin = seedOrigin(environment, baseUrl ?? process.env.SEED_BASE_URL);
+  await requireDevelopmentAuth(origin);
+  adminEmail ??=
+    process.env.SEED_ADMIN_EMAIL ??
+    (environment === "testing"
+      ? "integration-admin@example.com"
+      : "admin.demo@example.com");
+  adminPassword ??=
+    process.env.SEED_ADMIN_PASSWORD ??
+    (environment === "testing"
+      ? "Integration-Segura-2026"
+      : "Desarrollo-Seguro-2026");
+  bootstrap(environment, adminEmail, adminPassword);
+
+  async function api(route, { method = "GET", token, data, key } = {}) {
+    const response = await fetch(origin + route, {
+      method,
+      redirect: "error",
+      signal: AbortSignal.timeout(20000),
+      headers: {
+        Accept: "application/json",
+        Connection: "close",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(data ? { "Content-Type": "application/json" } : {}),
+        ...(key ? { "Idempotency-Key": key } : {}),
+      },
+      ...(data ? { body: JSON.stringify(data) } : {}),
+    });
+    const body = await response.json();
+    if (!response.ok) throw new ApiError(method, route, response, body);
+    return body;
+  }
+  async function wait(label, task) {
+    const deadline = Date.now() + 180000;
+    while (Date.now() < deadline) {
+      try {
+        const value = await task();
+        if (value) return value;
+      } catch (error) {
+        if (
+          !(error instanceof ApiError) ||
+          (!["PROJECTION_NOT_READY"].includes(error.code) &&
+            ![502, 503, 504].includes(error.status))
+        )
+          throw error;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+    }
+    throw new Error(
+      `Tiempo agotado esperando ${label}; revisa Kafka, outboxes y consumidores.`,
+    );
+  }
+  async function list(route, token) {
+    const items = [];
+    for (let page = 1; ; page++) {
+      const response = await api(
+        `${route}${route.includes("?") ? "&" : "?"}limit=100&page=${page}`,
+        { token },
+      );
+      items.push(...response.data);
+      if (page >= response.meta.totalPages) return items;
+    }
+  }
+  async function login(email, password) {
+    const { data } = await api("/api/auth/login", {
+      method: "POST",
+      data: { email, password },
+    });
+    return Object.fromEntries(
+      [data, ...(data.tokens ?? [])].map((entry) => [
+        JSON.parse(Buffer.from(entry.accessToken.split(".")[1], "base64url"))
+          .system,
+        entry.accessToken,
+      ]),
+    );
+  }
+  let admin;
+  try {
+    admin = await login(adminEmail, adminPassword);
+  } catch {
+    throw new Error(
+      "No se pudo ingresar como administrador. Si ya existe uno, configura SEED_ADMIN_EMAIL y SEED_ADMIN_PASSWORD; el bootstrap no lo reemplaza.",
+    );
+  }
+  if (!admin.INVENTORY || !admin.PURCHASES)
+    throw new Error(
+      "El administrador del seed debe tener acceso ADMIN a ambos sistemas.",
+    );
+  const existingUsers = await list("/api/auth/users", admin.INVENTORY);
+  for (const sample of users) {
+    let user = existingUsers.find((item) => item.email === sample.email);
+    if (user) continue;
+    const { inactive, ...input } = sample;
+    try {
+      user = (
+        await api("/api/auth/users", {
+          method: "POST",
+          token: admin.INVENTORY,
+          data: { ...input, password: demoPassword },
+        })
+      ).data;
+    } catch (error) {
+      if (error.code !== "EMAIL_ALREADY_EXISTS") throw error;
+      continue;
+    }
+    if (inactive)
+      await api(`/api/auth/users/${user.id}`, {
+        method: "PUT",
+        token: admin.INVENTORY,
+        data: { expectedVersion: user.version, active: false },
+      });
+  }
+  console.log(
+    "Usuarios de demostración disponibles; esperando las proyecciones.",
+  );
+  const catalogue = [];
+  const newlyCreated = new Set();
+  for (const sample of products) {
+    const route = `/api/inventory/products?sku=${encodeURIComponent(sample.sku)}`;
+    let product = await wait(
+      "usuario de Auth en Inventario",
+      async () => (await api(route, { token: admin.INVENTORY })).data,
+    );
+    product = product[0];
+    if (!product) {
+      const { inactive: _inactive, ...input } = sample;
+      try {
+        product = (
+          await api("/api/inventory/products", {
+            method: "POST",
+            token: admin.INVENTORY,
+            data: input,
+          })
+        ).data;
+        newlyCreated.add(product.id);
+      } catch (error) {
+        if (error.code !== "SKU_ALREADY_EXISTS") throw error;
+        product = (await api(route, { token: admin.INVENTORY })).data[0];
+      }
+    }
+    catalogue.push(product);
+  }
+  await wait("catálogo en Compras", async () => {
+    const projected = await list(
+      "/api/purchases/products?search=DEMO-",
+      admin.PURCHASES,
+    );
+    return catalogue
+      .filter((_, index) => !products[index].inactive)
+      .every((product) =>
+        projected.some((item) => item.productId === product.id),
+      );
+  });
+  const tokens = new Map();
+  for (const owner of new Set(orders.map((order) => order.owner)))
+    tokens.set(
+      owner,
+      (await login(users[owner].email, demoPassword)).PURCHASES,
+    );
+  for (const sample of orders) {
+    const token = tokens.get(sample.owner);
+    const existing = await wait("usuario operativo en Compras", () =>
+      list(
+        `/api/purchases/orders?search=${encodeURIComponent(sample.supplierName)}`,
+        token,
+      ),
+    );
+    let order = existing.find(
+      (item) => item.supplierName === sample.supplierName,
+    );
+    if (!order)
+      order = (
+        await api("/api/purchases/orders", {
+          method: "POST",
+          token,
+          key: keyFor(`create:${sample.supplierName}`),
+          data: {
+            supplierName: sample.supplierName,
+            lines: sample.lines.map(([index, quantity, unitPrice]) => ({
+              productId: catalogue[index].id,
+              quantity,
+              unitPrice,
+            })),
+          },
+        })
+      ).data;
+    if (order.status === "DRAFT" && sample.status !== "DRAFT") {
+      const action = sample.status === "SUBMITTED" ? "submit" : "cancel";
+      await api(`/api/purchases/orders/${order.id}/${action}`, {
+        method: "POST",
+        token,
+        key: keyFor(`${action}:${sample.supplierName}`),
+        data: {
+          expectedVersion: order.version,
+          ...(action === "cancel"
+            ? { reason: "Cancelación de demostración" }
+            : {}),
+        },
+      });
+    }
+  }
+  for (const [index, sample] of products.entries()) {
+    const product = catalogue[index];
+    if (sample.inactive && newlyCreated.has(product.id))
+      await api(`/api/inventory/products/${product.id}`, {
+        method: "PUT",
+        token: admin.INVENTORY,
+        data: {
+          expectedVersion: product.version,
+          sku: product.sku,
+          name: product.name,
+          stockOnHand: product.stockOnHand,
+          active: false,
+        },
+      });
+  }
+  console.log(
+    `Seeds completados en ${origin}: ${users.length} usuarios operativos, ${products.length} productos y ${orders.length} órdenes de demostración.`,
+  );
+  console.log(
+    "Las credenciales de demostración y el alcance están en environments/development/README.md.",
+  );
+  return {
+    users: users.length,
+    products: products.length,
+    orders: orders.length,
+  };
+}
+
+if (
+  process.argv[1] &&
+  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+) {
+  const args = process.argv.slice(2);
+  const environment = args.includes("--environment")
+    ? args[args.indexOf("--environment") + 1]
+    : "development";
+  seedPlatform({ environment }).catch((error) => {
+    console.error(error.message);
+    process.exitCode = 1;
+  });
+}

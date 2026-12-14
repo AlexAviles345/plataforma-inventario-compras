@@ -1,0 +1,384 @@
+name: inventory-production
+
+x-auth-environment: &auth-environment
+  NODE_ENV: production
+  DOCS_ENABLED: "false"
+  REFRESH_COOKIE_SECURE: "true"
+  JWT_SECRET: ${JWT_SECRET:?Configura JWT_SECRET}
+  JWT_MAX_TTL_SECONDS: "900"
+  DB_HOST: postgres-auth
+  DB_PORT: "5432"
+  DB_NAME: auth_db
+  DB_USER: auth_user
+  DB_PASSWORD: ${AUTH_DB_PASSWORD:?Configura AUTH_DB_PASSWORD}
+  KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+  NODE_OPTIONS: --max-old-space-size=256
+
+x-purchases-environment: &purchases-environment
+  DJANGO_DEBUG: "false"
+  DOCS_ENABLED: "false"
+  DJANGO_ALLOWED_HOSTS: ${PUBLIC_HOST:?Configura PUBLIC_HOST},purchases,localhost,127.0.0.1
+  DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Configura DJANGO_SECRET_KEY}
+  JWT_SECRET: ${JWT_SECRET:?Configura JWT_SECRET}
+  JWT_MAX_TTL_SECONDS: "900"
+  DB_HOST: postgres-purchases
+  DB_PORT: "5432"
+  DB_NAME: purchases_db
+  DB_USER: purchases_user
+  DB_PASSWORD: ${PURCHASES_DB_PASSWORD:?Configura PURCHASES_DB_PASSWORD}
+  KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+  WEB_CONCURRENCY: "1"
+
+x-purchases-runtime: &purchases-runtime
+  image: ${IMAGE_PREFIX:-techdistribution}/purchases:${IMAGE_TAG:?Configura IMAGE_TAG}
+  pull_policy: never
+  environment: *purchases-environment
+  entrypoint: []
+  volumes: [./runtime:/runtime:ro]
+  init: true
+
+services:
+  postgres-auth:
+    image: postgres:15-alpine
+    stop_grace_period: 2m
+    environment:
+      POSTGRES_DB: auth_db
+      POSTGRES_USER: auth_user
+      POSTGRES_PASSWORD: ${AUTH_DB_PASSWORD:?Configura AUTH_DB_PASSWORD}
+    volumes: [auth_data:/var/lib/postgresql/data]
+    networks: [auth-data]
+    healthcheck:
+      test:
+        [
+          CMD-SHELL,
+          'PGPASSWORD="$$POSTGRES_PASSWORD" psql -h 127.0.0.1 -U auth_user -d auth_db -Atqc ''SELECT 1''',
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: ${DATABASE_HEALTH_RETRIES:-90}
+      start_period: ${DATABASE_START_PERIOD:-180s}
+    restart: unless-stopped
+    mem_limit: 256m
+
+  postgres-purchases:
+    image: postgres:15-alpine
+    stop_grace_period: 2m
+    environment:
+      POSTGRES_DB: purchases_db
+      POSTGRES_USER: purchases_user
+      POSTGRES_PASSWORD: ${PURCHASES_DB_PASSWORD:?Configura PURCHASES_DB_PASSWORD}
+    volumes: [purchases_data:/var/lib/postgresql/data]
+    networks: [purchases-data]
+    healthcheck:
+      test:
+        [
+          CMD-SHELL,
+          'PGPASSWORD="$$POSTGRES_PASSWORD" psql -h 127.0.0.1 -U purchases_user -d purchases_db -Atqc ''SELECT 1''',
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: ${DATABASE_HEALTH_RETRIES:-90}
+      start_period: ${DATABASE_START_PERIOD:-180s}
+    restart: unless-stopped
+    mem_limit: 256m
+
+  mysql-inventory:
+    image: mysql:8.0
+    stop_grace_period: 2m
+    environment:
+      MYSQL_DATABASE: inventory_db
+      MYSQL_USER: inventory_user
+      MYSQL_PASSWORD: ${INVENTORY_DB_PASSWORD:?Configura INVENTORY_DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Configura MYSQL_ROOT_PASSWORD}
+    volumes: [inventory_data:/var/lib/mysql]
+    networks: [inventory-data]
+    command: [--innodb-buffer-pool-size=128M, --performance-schema=OFF]
+    healthcheck:
+      test:
+        [
+          CMD-SHELL,
+          'MYSQL_PWD="$$MYSQL_PASSWORD" mysql -h 127.0.0.1 -uinventory_user -D inventory_db -e ''SELECT 1''',
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: ${DATABASE_HEALTH_RETRIES:-90}
+      start_period: ${DATABASE_START_PERIOD:-180s}
+    restart: unless-stopped
+    mem_limit: 512m
+
+  kafka:
+    image: confluentinc/cp-kafka:7.4.0
+    stop_grace_period: 1m
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:29092,CONTROLLER://0.0.0.0:29093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:29093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_HEAP_OPTS: -Xms128M -Xmx512M
+      CLUSTER_ID: ${KAFKA_CLUSTER_ID:-MkU3OEVBNTcwNTJENDM2Qk}
+    volumes: [kafka_data:/var/lib/kafka/data]
+    networks: [messaging]
+    healthcheck:
+      test:
+        [
+          CMD-SHELL,
+          "KAFKA_HEAP_OPTS='-Xms16M -Xmx64M' kafka-topics --bootstrap-server kafka:29092 --list",
+        ]
+      interval: 15s
+      timeout: 30s
+      retries: 40
+      start_period: 60s
+    restart: unless-stopped
+    mem_limit: 1g
+
+  kafka-init:
+    image: confluentinc/cp-kafka:7.4.0
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      KAFKA_HEAP_OPTS: -Xms16M -Xmx64M
+    volumes:
+      [../../infrastructure/kafka/init-topics.sh:/scripts/init-topics.sh:ro]
+    entrypoint: [bash, /scripts/init-topics.sh]
+    depends_on:
+      kafka: { condition: service_healthy }
+    networks: [messaging]
+    restart: "no"
+
+  auth-init:
+    image: ${IMAGE_PREFIX:-techdistribution}/auth:${IMAGE_TAG:?Configura IMAGE_TAG}
+    pull_policy: never
+    environment:
+      <<: *auth-environment
+      OUTBOX_PUBLISHER_ENABLED: "false"
+      BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:?Configura BOOTSTRAP_ADMIN_EMAIL}
+      BOOTSTRAP_ADMIN_DISPLAY_NAME: ${BOOTSTRAP_ADMIN_DISPLAY_NAME:-Administrador}
+      BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:?Configura BOOTSTRAP_ADMIN_PASSWORD}
+    entrypoint: []
+    command: [sh, /runtime/auth-init.sh]
+    volumes: [./runtime:/runtime:ro]
+    depends_on:
+      postgres-auth: { condition: service_healthy }
+    networks: [auth-data]
+    healthcheck: { disable: true }
+    init: true
+    restart: "no"
+    mem_limit: 384m
+
+  auth:
+    build: { context: ../../apps/backend/auth-service }
+    image: ${IMAGE_PREFIX:-techdistribution}/auth:${IMAGE_TAG:?Configura IMAGE_TAG}
+    environment: *auth-environment
+    entrypoint: []
+    command: [node, dist/main.js]
+    volumes: [./runtime:/runtime:ro]
+    depends_on:
+      auth-init: { condition: service_completed_successfully }
+      kafka-init: { condition: service_completed_successfully }
+    networks: [api, auth-data, messaging]
+    healthcheck:
+      interval: 30s
+      timeout: 15s
+      start_period: 60s
+      retries: 10
+    init: true
+    restart: unless-stopped
+    mem_limit: 768m
+
+  inventory:
+    build: { context: ../../apps/backend/inventory-service }
+    stop_grace_period: 30s
+    image: ${IMAGE_PREFIX:-techdistribution}/inventory:${IMAGE_TAG:?Configura IMAGE_TAG}
+    environment:
+      DOCS_ENABLED: "false"
+      JWT_SECRET: ${JWT_SECRET:?Configura JWT_SECRET}
+      JWT_MAX_TTL_SECONDS: "900"
+      DB_HOST: mysql-inventory
+      DB_PORT: "3306"
+      DB_NAME: inventory_db
+      DB_USER: inventory_user
+      DB_PASSWORD: ${INVENTORY_DB_PASSWORD:?Configura INVENTORY_DB_PASSWORD}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      JAVA_TOOL_OPTIONS: -Xms64m -Xmx256m -XX:MaxMetaspaceSize=192m -XX:ReservedCodeCacheSize=64m -XX:MaxDirectMemorySize=64m
+    entrypoint: []
+    command: [java, -jar, app.jar]
+    volumes: [./runtime:/runtime:ro]
+    depends_on:
+      mysql-inventory: { condition: service_healthy }
+      kafka-init: { condition: service_completed_successfully }
+    networks: [api, inventory-data, messaging]
+    healthcheck:
+      test:
+        [
+          CMD,
+          bash,
+          -c,
+          "exec 3<>/dev/tcp/127.0.0.1/8081; printf 'GET /health/live HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3; read -r status <&3; [[ \"$$status\" == *' 200 '* ]]",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 20
+      start_period: 90s
+    init: true
+    restart: unless-stopped
+    mem_limit: 640m
+
+  purchases-migrate:
+    <<: *purchases-runtime
+    command:
+      [sh, /runtime/retry-command.sh, python, manage.py, migrate, --noinput]
+    depends_on:
+      postgres-purchases: { condition: service_healthy }
+    networks: [purchases-data]
+    restart: "no"
+    mem_limit: 256m
+
+  purchases:
+    <<: *purchases-runtime
+    build: { context: ../../apps/backend/purchases-service }
+    command:
+      [gunicorn, purchases_service.wsgi:application, --config, gunicorn.conf.py]
+    depends_on:
+      purchases-migrate: { condition: service_completed_successfully }
+    networks: [api, purchases-data]
+    healthcheck:
+      test:
+        [
+          CMD,
+          python,
+          -c,
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/live', timeout=5)",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 60s
+    restart: unless-stopped
+    mem_limit: 256m
+
+  purchases-user:
+    <<: *purchases-runtime
+    command: [python, run_consumer.py, --domain, user]
+    depends_on:
+      purchases-migrate: { condition: service_completed_successfully }
+      kafka-init: { condition: service_completed_successfully }
+    networks: [purchases-data, messaging]
+    restart: unless-stopped
+    mem_limit: 256m
+
+  purchases-product:
+    <<: *purchases-runtime
+    command: [python, run_consumer.py, --domain, product]
+    depends_on:
+      purchases-migrate: { condition: service_completed_successfully }
+      kafka-init: { condition: service_completed_successfully }
+    networks: [purchases-data, messaging]
+    restart: unless-stopped
+    mem_limit: 256m
+
+  gateway:
+    build: { context: ../../apps/backend/api-gateway }
+    image: ${IMAGE_PREFIX:-techdistribution}/gateway:${IMAGE_TAG:?Configura IMAGE_TAG}
+    environment:
+      NODE_ENV: production
+      DOCS_ENABLED: "false"
+      JWT_SECRET: ${JWT_SECRET:?Configura JWT_SECRET}
+      AUTH_SERVICE_URL: http://auth:3001
+      INVENTORY_SERVICE_URL: http://inventory:8081
+      PURCHASES_SERVICE_URL: http://purchases:8000
+      CORS_ORIGINS: ${PUBLIC_ORIGIN:?Configura PUBLIC_ORIGIN con HTTPS}
+      TRUSTED_PROXY_IPS: ${EDGE_PROXY_IP:-172.30.80.10}
+      NODE_OPTIONS: --max-old-space-size=192
+    entrypoint: []
+    command: [node, dist/main.js]
+    volumes: [./runtime:/runtime:ro]
+    depends_on:
+      auth: { condition: service_healthy }
+      inventory: { condition: service_healthy }
+      purchases: { condition: service_healthy }
+    networks: [frontend-gateway, api]
+    healthcheck:
+      interval: 30s
+      timeout: 15s
+      retries: 10
+      start_period: 60s
+    init: true
+    restart: unless-stopped
+    mem_limit: 384m
+
+  frontend-admin:
+    build: { context: ../../apps/frontend/admin-console }
+    image: ${IMAGE_PREFIX:-techdistribution}/admin-console:${IMAGE_TAG:?Configura IMAGE_TAG}
+    networks: [frontend-gateway]
+    restart: unless-stopped
+
+  frontend-inventory:
+    build: { context: ../../apps/frontend/inventory-app }
+    image: ${IMAGE_PREFIX:-techdistribution}/inventory-app:${IMAGE_TAG:?Configura IMAGE_TAG}
+    networks: [frontend-gateway]
+    restart: unless-stopped
+
+  frontend-purchases:
+    build: { context: ../../apps/frontend/purchases-app }
+    image: ${IMAGE_PREFIX:-techdistribution}/purchases-app:${IMAGE_TAG:?Configura IMAGE_TAG}
+    networks: [frontend-gateway]
+    restart: unless-stopped
+
+  nginx-edge:
+    build: { context: ../../infrastructure/nginx }
+    image: ${IMAGE_PREFIX:-techdistribution}/edge:${IMAGE_TAG:?Configura IMAGE_TAG}
+    environment:
+      PUBLIC_HOST: ${PUBLIC_HOST:?Configura PUBLIC_HOST}
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:?Configura PUBLIC_ORIGIN}
+    volumes:
+      - ./nginx.conf.template:/etc/nginx/templates/default.conf.template:ro
+    secrets: [tls_certificate, tls_private_key]
+    ports:
+      - "${HTTP_BIND:-0.0.0.0}:${HTTP_PORT:-80}:8080"
+      - "${HTTP_BIND:-0.0.0.0}:${HTTPS_PORT:-443}:8443"
+    networks:
+      frontend-gateway:
+        ipv4_address: ${EDGE_PROXY_IP:-172.30.80.10}
+    depends_on:
+      gateway: { condition: service_healthy }
+      frontend-admin: { condition: service_healthy }
+      frontend-inventory: { condition: service_healthy }
+      frontend-purchases: { condition: service_healthy }
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, http://127.0.0.1:8080/health/live]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+    init: true
+    restart: unless-stopped
+
+networks:
+  frontend-gateway:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: ${EDGE_SUBNET:-172.30.80.0/24}
+  api: { internal: true }
+  auth-data: { internal: true }
+  inventory-data: { internal: true }
+  purchases-data: { internal: true }
+  messaging: { internal: true }
+
+volumes:
+  auth_data: {}
+  purchases_data: {}
+  inventory_data: {}
+  kafka_data: {}
+
+secrets:
+  tls_certificate: { file: "${TLS_CERT_FILE:-./tls/fullchain.pem}" }
+  tls_private_key: { file: "${TLS_KEY_FILE:-./tls/privkey.pem}" }

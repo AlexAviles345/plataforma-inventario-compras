@@ -1,0 +1,14 @@
+.env
+.env.*
+!.env.example
+coverage
+dist
+e2e
+e2e-shared
+node_modules
+npm-debug.log*
+playwright-report
+test-results
+test-results-shared
+src/**/*.spec.ts
+src/**/*.spec.tsx

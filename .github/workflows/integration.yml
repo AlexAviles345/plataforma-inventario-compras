@@ -1,0 +1,32 @@
+name: Real platform integration
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: integration-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  real-platform:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: apps/frontend/inventory-app/.nvmrc
+      - run: npm ci --ignore-scripts
+        working-directory: apps/frontend/inventory-app
+      - run: npx playwright install --with-deps chromium
+        working-directory: apps/frontend/inventory-app
+      - name: Verify real HTTP, browsers, databases, Kafka and recovery
+        run: node tools/integration/run.mjs
+      - name: Preserve integration evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: real-platform-integration
+          path: .integration-artifacts/
+          retention-days: 7

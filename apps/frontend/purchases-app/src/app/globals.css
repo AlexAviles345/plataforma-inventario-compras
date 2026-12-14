@@ -1,0 +1,170 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Segoe UI', Arial, sans-serif;
+  --font-display: Georgia, 'Times New Roman', serif;
+  --font-mono: Consolas, 'Courier New', monospace;
+  --color-canvas: #f3f3f9;
+  --color-surface: #ffffff;
+  --color-surface-muted: #eeeef6;
+  --color-ink: #242840;
+  --color-muted: #687087;
+  --color-line: #e1e3ee;
+  --color-brand: #6250a3;
+  --color-brand-strong: #493584;
+  --color-brand-soft: #eeebf8;
+  --color-on-brand: #ffffff;
+  --color-masthead: #202741;
+}
+
+:root {
+  color-scheme: light;
+  background: var(--color-canvas);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  font-family: var(--font-sans);
+  color: var(--color-ink);
+  background:
+    radial-gradient(circle at 90% 0%, rgb(98 80 163 / 7%), transparent 30rem),
+    var(--color-canvas);
+  line-height: 1.5;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid #6250a3;
+  outline-offset: 3px;
+}
+
+@layer base {
+  h1 {
+    font-family: var(--font-display);
+    font-weight: 500;
+    letter-spacing: -0.04em;
+  }
+  h2 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
+  button:not(:disabled),
+  select {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  input,
+  select,
+  textarea {
+    accent-color: var(--color-brand);
+  }
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--color-muted);
+  }
+  th {
+    background: var(--color-surface-muted);
+    font-size: 0.7rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  td {
+    vertical-align: middle;
+  }
+  tbody tr:hover {
+    background: color-mix(in srgb, var(--color-brand-soft) 35%, transparent);
+  }
+}
+
+@layer components {
+  .skip-link {
+    @apply fixed top-2 left-2 z-60 -translate-y-20 rounded-lg bg-brand px-4 py-2 font-semibold text-on-brand focus:translate-y-0;
+  }
+  .purchase-sidebar {
+    background:
+      radial-gradient(
+        circle at 15% 5%,
+        rgb(119 98 187 / 28%),
+        transparent 18rem
+      ),
+      linear-gradient(180deg, #202741 0%, #171d34 100%);
+  }
+  .purchase-topbar {
+    @apply sticky top-0 z-30 flex min-h-20 items-center justify-between gap-3 border-b border-line bg-surface/90 px-4 py-3 backdrop-blur-xl sm:px-6 lg:px-8;
+    box-shadow: 0 8px 28px rgb(32 39 65 / 4%);
+  }
+  .purchase-nav-link {
+    @apply relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-white/65 transition hover:bg-white/8 hover:text-white;
+  }
+  .purchase-nav-link::before {
+    content: '';
+    @apply absolute top-2 bottom-2 left-0 w-0.5 rounded-full bg-transparent;
+  }
+  .purchase-nav-link-active {
+    @apply bg-white/12 text-white shadow-sm ring-1 ring-white/8;
+  }
+  .purchase-nav-link-active::before {
+    @apply bg-violet-300;
+  }
+  .purchase-nav-icon {
+    @apply grid size-9 place-items-center rounded-lg bg-white/7 text-white/70;
+  }
+  .purchase-nav-link-active .purchase-nav-icon {
+    @apply bg-brand text-white shadow-sm;
+  }
+  .purchase-icon-button {
+    @apply grid size-11 shrink-0 place-items-center rounded-xl border border-line bg-surface text-muted transition hover:border-brand/25 hover:bg-brand-soft hover:text-brand;
+  }
+  .account-trigger {
+    @apply flex min-h-11 max-w-56 items-center gap-2 rounded-xl border border-line bg-surface px-1.5 pr-2 transition hover:border-brand/25 hover:bg-brand-soft;
+  }
+  .purchase-paper {
+    @apply rounded-xl border border-line bg-surface;
+    box-shadow: 0 3px 12px rgb(36 40 64 / 3%);
+  }
+  .purchase-eyebrow {
+    @apply text-xs font-semibold tracking-[0.18em] text-brand uppercase;
+  }
+  .purchase-metric {
+    @apply rounded-xl border border-line bg-surface p-5;
+  }
+  .purchase-metric-amount {
+    @apply border-t-3 border-t-brand bg-brand-soft;
+  }
+  .purchase-primary {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-on-brand shadow-sm transition hover:-translate-y-px hover:bg-brand-strong hover:shadow-md;
+  }
+  .purchase-login {
+    background:
+      radial-gradient(ellipse at 0% 0%, #e1dcf1 0, transparent 55%),
+      var(--color-canvas);
+  }
+  .purchase-login-card {
+    box-shadow: 0 24px 60px rgb(36 40 64 / 8%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
