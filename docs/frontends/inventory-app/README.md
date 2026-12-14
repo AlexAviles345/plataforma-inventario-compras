@@ -79,6 +79,12 @@ consola. Mientras dura la sesión se recuerda con la clave
 primer pintado (la CSP no permite scripts en línea). Al cerrar sesión se borra.
 El inicio de sesión y "sin acceso" siempre se ven en claro.
 
+La campana del encabezado muestra los avisos de Inventario ([E9](../new-endpoints.md#e9-avisos-apiauthinventorypurchasesmenotifications)):
+existencias bajas o agotadas de un producto que ajustó otra persona y cambios en
+el propio acceso. El panel carga 20 avisos y trae más al llegar al final; abrir
+un aviso lo marca como leído y lleva al producto. El conteo se actualiza en vivo
+por SSE y, si el flujo no está disponible, cada 30 s.
+
 ## Reglas de negocio que la app respeta
 
 - **Control optimista.** Toda edición y ajuste envía la `version` leída como

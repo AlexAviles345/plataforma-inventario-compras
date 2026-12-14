@@ -71,6 +71,7 @@ build publicado por Nginx.
 | Enviar y cancelar | Acciones del detalle | `POST .../submit`, `POST .../cancel` con `Idempotency-Key` y `expectedVersion` | Implementado |
 | Perfil y salida | Menú del encabezado | `GET /api/auth/me` (P2, [E2](../new-endpoints.md#e2-get-apiauthme)), `POST /api/auth/logout` | Implementado; incluye cambio de contraseña central (E7) |
 | Tema | "Mi cuenta" | `GET`/`PUT /api/purchases/me/preferences` | Implementado; Claro, Oscuro o Según el sistema, guardado en la cuenta y solo para Compras |
+| Avisos | Campana del encabezado | `/api/purchases/me/notifications` ([E9](../new-endpoints.md#e9-avisos-apiauthinventorypurchasesmenotifications)) | Implementado; producto desactivado en un borrador propio y cambios de acceso, con carga progresiva y conteo en vivo por SSE |
 
 ## Catálogo propio para el agente
 

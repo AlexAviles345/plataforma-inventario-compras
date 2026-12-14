@@ -1,6 +1,6 @@
 # Endpoints nuevos para las apps de Inventario y Compras
 
-Estado: **E1 a E8 implementados**. Las mejoras opcionales están conectadas a las
+Estado: **E1 a E9 implementados**. Las mejoras opcionales están conectadas a las
 aplicaciones operativas. Perfil y contraseña también están disponibles en la
 consola. La integración real se verifica con la [suite global](../integration/README.md).
 
@@ -22,13 +22,14 @@ en [Auth](../services/auth-service/auth-service.md),
 | E6 — IMPLEMENTADO | P3 | Purchases | `GET /api/purchases/suppliers` | Autocompletar el proveedor con nombres ya usados | Ninguno |
 | E7 — IMPLEMENTADO | P3 | Auth | `PUT /api/auth/me/password` | Que cada usuario cambie su contraseña | Límite de intentos en el Gateway |
 | E8 — IMPLEMENTADO | P3 | Auth, Inventory y Purchases | `GET`/`PUT /api/{auth,inventory,purchases}/me/preferences` | Tema por usuario y por sistema, guardado en la cuenta | Una tabla nueva por servicio |
+| E9 — IMPLEMENTADO | P3 | Auth, Inventory y Purchases | `/api/{auth,inventory,purchases}/me/notifications` (lista, leído, flujo SSE) | Avisos de cada app con carga progresiva y conteo en vivo | Una tabla nueva por servicio; el Gateway deja abiertos los flujos SSE |
 
 - **P1:** sin él la app no cumple su función principal.
 - **P2:** mejora clara de uso; la app puede salir sin él.
 - **P3:** opcional.
 
-Ninguno cambia eventos de Kafka ni esquemas de `contracts/events`. Solo E8 agrega
-tablas, una por servicio. E4 y E5 pueden pedir índices nuevos si los volúmenes crecen.
+Ninguno cambia eventos de Kafka ni esquemas de `contracts/events`. Solo E8 y E9
+agregan tablas, una por servicio. E4 y E5 pueden pedir índices nuevos si los volúmenes crecen.
 
 ## Reglas comunes
 
@@ -333,6 +334,67 @@ eventos entre servicios:
   clave y la interfaz vuelve al tema claro.
 - Las pantallas de acceso (inicio de sesión y, en las apps operativas, "sin
   acceso") siempre se ven en claro y sus colores no dependen del tema.
+
+### E9. Avisos: `/api/{auth,inventory,purchases}/me/notifications`
+
+**Para qué.** Una campana en el encabezado de cada aplicación con los avisos que
+le importan a quien la usa, el número de no leídos y carga progresiva al
+desplazarse por la lista.
+
+**Diseño.** Cada servicio guarda los avisos de su propia aplicación; no hay un
+servicio de avisos combinado ni eventos nuevos:
+
+| Aplicación | Base | Tabla | Avisos |
+| --- | --- | --- | --- |
+| Consola | `/api/auth/me/notifications` | `console_notifications` (Auth) | `ACCESS_CHANGED`: recibió acceso a la consola o cambiaron sus asignaciones |
+| Inventario | `/api/inventory/me/notifications` | `notifications` (Inventory) | `LOW_STOCK` y `OUT_OF_STOCK` para los demás usuarios de Inventario al cruzar 10 unidades o llegar a 0; `ACCESS_CHANGED` al recibir o cambiar su rol |
+| Compras | `/api/purchases/me/notifications` | `notifications` (Purchases) | `PRODUCT_DEACTIVATED` para quien tiene un borrador con el producto; `ACCESS_CHANGED` al recibir o cambiar su rol |
+
+Inventory y Purchases crean el aviso de acceso al aplicar el evento de usuario en
+su proyección, en la misma transacción. Los avisos se escriben en la transacción
+del cambio que los origina.
+
+| Método y ruta | Respuesta |
+| --- | --- |
+| `GET ?cursor=&limit=` | `{items, nextCursor, unreadCount}`, más recientes primero; `limit` 1–50 (20 por defecto); la página siguiente se pide con `cursor = nextCursor` hasta que sea `null`. Un cursor que no es un aviso propio responde 400 `INVALID_CURSOR` |
+| `POST /{id}/read` | `{unreadCount}`; repetirlo no falla; un aviso ajeno responde 404 |
+| `POST /read-all` | `{unreadCount: 0}` |
+| `GET /stream` | `text/event-stream`: `event: notifications` con `{unreadCount, latest}` al conectar y cada vez que cambian |
+
+Cada aviso tiene `id`, `type`, `title`, `body`, `link` (ruta de la app o
+`null`), `createdAt` y `readAt`.
+
+**Por qué cursor y no páginas.** Si llega un aviso mientras se desplaza la lista,
+`page=2` repetiría el último de la página anterior. El cursor es el id del último
+aviso recibido y el servidor compara contra su fecha guardada.
+
+**Flujo SSE.**
+
+- El servidor revisa la base cada 3 s y solo escribe cuando cambia el resumen.
+- Si pasan 9 s sin escribir manda un comentario de latido. nginx corta a los 15 s
+  sin datos y no almacena (`proxy_buffering off`). El Gateway quita su tiempo
+  máximo a las respuestas `text/event-stream`.
+- A los 5 minutos el servidor cierra el flujo y el cliente se reconecta con su
+  token vigente. Así un acceso revocado deja de recibir avisos en poco tiempo.
+- El cliente usa `fetch` con `Authorization` (`EventSource` no permite enviar
+  headers).
+- Si el flujo falla, el cliente reintenta con espera creciente (5 s a 60 s) y,
+  mientras tanto, consulta `GET ?limit=1` cada 30 s.
+- En Purchases cada flujo ocupa un hilo de Gunicorn. Hay un cupo por proceso
+  (`NOTIFICATION_STREAMS_PER_WORKER`, 4 por defecto con `GUNICORN_THREADS` en 8;
+  producción usa 8 y 16). Al llenarse responde 429 `RATE_LIMITED` con
+  `Retry-After: 30` y el cliente pasa a consultar la lista.
+
+**En las apps.**
+
+- La campana muestra el conteo (`99+` desde 100) y abre un panel.
+- El panel pide la primera página al abrirse y la siguiente cuando el final de la
+  lista entra a la vista (`IntersectionObserver`). También hay un botón "Cargar más
+  avisos" para teclado.
+- Abrir un aviso lo marca como leído y lleva a su enlace. "Marcar todo como leído"
+  vacía el conteo.
+- La consola muestra un toast cuando llega un aviso nuevo. Inventario y Compras lo
+  anuncian a lectores de pantalla.
 
 ## Fuera de esta propuesta
 

@@ -260,6 +260,7 @@ apps/frontend/admin-console/
   - Scaffold de React/Vite con puerto fijo `5173`, alias de TypeScript/Vite y proxy `/api` configurable mediante `API_PROXY_TARGET`.
   - Dieciséis primitivas `shadcn/ui`, tema claro/oscuro y tokens semánticos compartidos.
   - El tema de la consola (Claro, Oscuro o Según el sistema) se elige en "Mi cuenta", se guarda en la cuenta (`GET`/`PUT /api/auth/me/preferences`) y se aplica al iniciar sesión en cualquier equipo; durante la sesión se recuerda con la clave `techdistribution.console.theme`, distinta de las de Inventario y Compras, y se borra al cerrarla. El inicio de sesión siempre se ve en claro.
+  - La campana del encabezado muestra los avisos de la consola (`/api/auth/me/notifications`, E9) con carga progresiva, marcar como leído y conteo en vivo por SSE; un aviso nuevo aparece como toast.
   - Contratos de éxito/error/paginación y catálogo transversal de códigos de error.
   - Utilidades de dinero exacto con `decimal.js`, validación `numeric(18,2)` y fechas ISO 8601 UTC.
   - Scripts reproducibles `dev`, `build`, `typecheck`, `lint`, `format` y `format:check`.
