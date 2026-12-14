@@ -79,6 +79,10 @@ el proyectado sigue siendo válido hasta que venza.
 | PUT | `/api/inventory/products/{id}` | `{expectedVersion, sku, name, stockOnHand, active, reason?}`; 409 `VERSION_CONFLICT` |
 | GET | `/api/inventory/me/preferences` | Tema propio en Inventario (`light`, `dark` o `system`); `system` y `updatedAt: null` si no hay nada guardado |
 | PUT | `/api/inventory/me/preferences` | `{theme}`; crea o reemplaza la preferencia; 400 `VALIDATION_ERROR` (`INVALID_THEME`, `UNKNOWN_FIELD`) |
+| GET | `/api/inventory/me/notifications?cursor&limit` | Avisos propios, más recientes primero (`items`, `nextCursor`, `unreadCount`); `limit` 1–50 (20 por defecto); 400 `INVALID_CURSOR` si el cursor no es un aviso propio |
+| POST | `/api/inventory/me/notifications/{id}/read` | Marca un aviso propio como leído y devuelve `{unreadCount}`; 404 si no es propio |
+| POST | `/api/inventory/me/notifications/read-all` | Marca todos como leídos |
+| GET | `/api/inventory/me/notifications/stream` | Server-Sent Events con `{unreadCount, latest}`; revisión cada 3 s, latido cada 9 s y cierre a los 5 min |
 
 Reglas: el SKU se guarda en mayúsculas y es único; un cambio de `stockOnHand`
 exige `reason` (1–500 caracteres) y queda en `stock_adjustments`; `active:false`

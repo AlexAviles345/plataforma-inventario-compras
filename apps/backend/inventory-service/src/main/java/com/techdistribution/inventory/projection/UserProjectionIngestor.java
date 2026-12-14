@@ -1,6 +1,7 @@
 package com.techdistribution.inventory.projection;
 
 import com.techdistribution.inventory.common.api.UtcTimestamps;
+import com.techdistribution.inventory.notification.NotificationService;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -12,9 +13,11 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -31,14 +34,22 @@ public class UserProjectionIngestor {
     public record Position(String consumerGroup, String topic, int partition, long offset) {
     }
 
+    private static final Set<String> INVENTORY_ROLES = Set.of("ADMIN", "INVENTORY_MANAGER");
+
+    private record Current(long version, boolean active, String assignments) {
+    }
+
     private final JdbcClient jdbc;
     private final JsonMapper jsonMapper;
     private final Clock clock;
+    private final NotificationService notifications;
 
-    public UserProjectionIngestor(JdbcClient jdbc, JsonMapper jsonMapper, Clock clock) {
+    public UserProjectionIngestor(
+            JdbcClient jdbc, JsonMapper jsonMapper, Clock clock, NotificationService notifications) {
         this.jdbc = jdbc;
         this.jsonMapper = jsonMapper;
         this.clock = clock;
+        this.notifications = notifications;
     }
 
     @Transactional
@@ -63,20 +74,55 @@ public class UserProjectionIngestor {
      */
     @Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
     public Outcome applySnapshot(UserEvent event, LocalDateTime now) {
-        Optional<Long> current = jdbc.sql(
-                        "SELECT entity_version FROM user_projections WHERE user_id = UUID_TO_BIN(:id) FOR UPDATE")
+        Optional<Current> current = jdbc.sql("""
+                        SELECT entity_version, active, CAST(assignments AS CHAR) AS assignments
+                        FROM user_projections WHERE user_id = UUID_TO_BIN(:id) FOR UPDATE
+                        """)
                 .param("id", event.userId().toString())
-                .query(Long.class)
+                .query((rs, row) -> new Current(
+                        rs.getLong("entity_version"), rs.getBoolean("active"), rs.getString("assignments")))
                 .optional();
         if (current.isEmpty()) {
             insertProjection(event, now);
             return Outcome.APPLIED;
         }
-        if (event.entityVersion() > current.get()) {
+        if (event.entityVersion() > current.get().version()) {
             updateProjection(event, now);
+            notifyAccessChange(current.get(), event);
             return Outcome.APPLIED;
         }
         return Outcome.IGNORED_STALE;
+    }
+
+    /**
+     * Avisa en Inventario a quien recibió acceso o cambió de rol. Un usuario nuevo
+     * en la proyección no recibe aviso: todavía no ha entrado a la app.
+     */
+    private void notifyAccessChange(Current previous, UserEvent event) {
+        String role = event.active()
+                ? event.assignments().stream()
+                        .filter(assignment -> "INVENTORY".equals(assignment.system())
+                                && INVENTORY_ROLES.contains(assignment.role()))
+                        .map(UserEvent.Assignment::role)
+                        .findFirst()
+                        .orElse(null)
+                : null;
+        String previousRole = previous.active() ? inventoryRole(previous.assignments()) : null;
+        if (role != null && !role.equals(previousRole)) {
+            notifications.accessChanged(event.userId(), role);
+        }
+    }
+
+    private String inventoryRole(String assignments) {
+        for (JsonNode item : jsonMapper.readTree(assignments)) {
+            JsonNode system = item.get("system");
+            JsonNode role = item.get("role");
+            if (system != null && "INVENTORY".equals(system.stringValue())
+                    && role != null && INVENTORY_ROLES.contains(role.stringValue())) {
+                return role.stringValue();
+            }
+        }
+        return null;
     }
 
     public LocalDateTime now() {

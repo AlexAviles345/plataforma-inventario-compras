@@ -332,6 +332,32 @@ a la proyección: la escribe el propio usuario mediante `PUT /api/inventory/me/p
 | `theme` | varchar(16) | No | `light`, `dark` o `system`; default `system` |
 | `updated_at` | timestamp UTC | No | Último guardado |
 
+### `notifications`
+
+Avisos de la aplicación de Inventario. Se escriben en la misma transacción del
+cambio que los origina:
+
+- `LOW_STOCK`: un producto activo baja de más de 10 a entre 1 y 10 unidades.
+- `OUT_OF_STOCK`: un producto activo llega a 0.
+- `ACCESS_CHANGED`: la proyección de un usuario ya conocido recibe un rol de Inventario
+  distinto al anterior (o lo recupera).
+
+Los avisos de stock van a los usuarios activos con rol de Inventario, salvo quien hizo
+el ajuste.
+
+| Columna | Tipo lógico | Nulo | Regla o propósito |
+| --- | --- | --- | --- |
+| `id` | UUID | No | PK; también es el cursor de la carga progresiva |
+| `user_id` | UUID | No | Destinatario; sin FK a la proyección |
+| `type` | varchar(40) | No | `LOW_STOCK`, `OUT_OF_STOCK` o `ACCESS_CHANGED` |
+| `title` | varchar(200) | No | Título visible |
+| `body` | varchar(500) | No | Detalle visible |
+| `link` | varchar(300) | Sí | Ruta de la app, por ejemplo `/productos/{id}` |
+| `created_at` | timestamp UTC | No | Fecha de creación |
+| `read_at` | timestamp UTC | Sí | Null mientras no se lea |
+
+Índice: `(user_id, created_at, id)`.
+
 ## Purchases (PostgreSQL)
 
 Purchases es propietario de órdenes e idempotencia. Sus tablas del MVP son

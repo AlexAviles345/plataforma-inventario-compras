@@ -3,6 +3,7 @@ package com.techdistribution.inventory.product;
 import com.techdistribution.inventory.common.api.ApiException;
 import com.techdistribution.inventory.common.api.PaginationMeta;
 import com.techdistribution.inventory.common.api.UtcTimestamps;
+import com.techdistribution.inventory.notification.NotificationService;
 import com.techdistribution.inventory.outbox.ProductEventWriter;
 import com.techdistribution.inventory.product.ProductRequests.CreateProduct;
 import com.techdistribution.inventory.product.ProductRequests.ListQuery;
@@ -38,6 +39,7 @@ public class ProductService {
     private final UserDisplayNames displayNames;
     private final Clock clock;
     private final StockAdjustmentRepository adjustments;
+    private final NotificationService notifications;
 
     public ProductService(
             ProductRepository products,
@@ -45,13 +47,15 @@ public class ProductService {
             EntityManager entityManager,
             UserDisplayNames displayNames,
             Clock clock,
-            StockAdjustmentRepository adjustments) {
+            StockAdjustmentRepository adjustments,
+            NotificationService notifications) {
         this.products = products;
         this.events = events;
         this.entityManager = entityManager;
         this.displayNames = displayNames;
         this.clock = clock;
         this.adjustments = adjustments;
+        this.notifications = notifications;
     }
 
     public record ProductPage(List<ProductView> products, PaginationMeta meta) {
@@ -147,6 +151,8 @@ public class ProductService {
                 command.sku(), command.name(), command.stockOnHand(), command.active(), actor.userId(), now());
         if (stockChanged) {
             entityManager.persist(StockAdjustment.correction(product, previousStock, command.reason(), requestId));
+            notifications.stockChanged(product.getId(), product.getSku(), product.getName(), product.isActive(),
+                    previousStock, product.getStockOnHand(), actor.userId());
         }
         events.record(product, ProductEventWriter.PRODUCT_UPDATED, requestId);
         flush();

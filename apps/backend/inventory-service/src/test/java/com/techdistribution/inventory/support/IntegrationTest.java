@@ -45,6 +45,7 @@ public abstract class IntegrationTest {
         jdbc.sql("DELETE FROM user_projections").update();
         jdbc.sql("DELETE FROM dlq_incidents").update();
         jdbc.sql("DELETE FROM user_preferences").update();
+        jdbc.sql("DELETE FROM notifications").update();
         projectUser(Tokens.MANAGER_ID, true, "[{\"system\":\"INVENTORY\",\"role\":\"INVENTORY_MANAGER\"}]");
     }
 

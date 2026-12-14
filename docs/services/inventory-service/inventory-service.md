@@ -24,6 +24,10 @@ outbox y la copia local de usuarios están en el
 | `PUT /api/inventory/products/{id}` | Igual | expectedVersion obligatorio; 409 ante conflicto; desactivación lógica |
 | `GET /api/inventory/me/preferences` | Igual | Preferencias del usuario en Inventario (`theme`: `light`, `dark` o `system`; `updatedAt`); sin preferencias guardadas responde `system` y `null` |
 | `PUT /api/inventory/me/preferences` | Igual | `{theme}`; crea o reemplaza la preferencia (tabla `user_preferences`); tema desconocido: 400 |
+| `GET /api/inventory/me/notifications?cursor=&limit=` | Igual | Avisos propios de Inventario, más recientes primero (`items`, `nextCursor`, `unreadCount`); `limit` 1–50, 20 por defecto; cursor ajeno o inexistente: 400 `INVALID_CURSOR` |
+| `POST /api/inventory/me/notifications/{id}/read` | Igual | Marca un aviso propio como leído; `{unreadCount}`; aviso ajeno: 404 |
+| `POST /api/inventory/me/notifications/read-all` | Igual | Marca todos los avisos propios como leídos |
+| `GET /api/inventory/me/notifications/stream` | Igual | Server-Sent Events: `event: notifications` con `{unreadCount, latest}` al conectar y cuando cambian; latido cada 9 s; cierre a los 5 min para reconectar con el token vigente |
 | `GET /api/inventory/openapi.json` | Desarrollo | Springdoc en esta ruta (y `/swagger-config` debajo, también sin token); paths `/api/inventory/...`, server `/` |
 
 ### Contrato de respuesta para `GET /api/inventory/products/stats`
