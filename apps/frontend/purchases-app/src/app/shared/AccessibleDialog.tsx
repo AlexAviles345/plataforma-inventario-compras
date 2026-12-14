@@ -100,7 +100,7 @@ export function AccessibleDialog({
     <>
       <div
         aria-hidden="true"
-        className="fixed inset-0 z-[80] bg-ink/55 backdrop-blur-[2px]"
+        className="fixed inset-0 z-[80] bg-ink/55 backdrop-blur-[2px] dark:bg-black/65"
       />
       <div
         className="fixed inset-0 z-[90]"

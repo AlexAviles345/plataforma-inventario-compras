@@ -60,7 +60,7 @@ export function ProductSearchSelect({
         aria-label={`Producto seleccionado de la línea ${lineNumber}`}
         aria-invalid={invalid}
         aria-describedby={describedBy}
-        className={`flex min-h-10 items-center rounded-lg border bg-canvas px-3 py-1.5 ${invalid ? 'border-red-300' : 'border-line'}`}
+        className={`flex min-h-10 items-center rounded-lg border bg-canvas px-3 py-1.5 ${invalid ? 'border-danger-line' : 'border-line'}`}
       >
         <div className="flex w-full items-center justify-between gap-3">
           <div className="min-w-0">
@@ -141,7 +141,7 @@ export function ProductSearchSelect({
           className="absolute z-20 mt-2 max-h-72 w-full overflow-y-auto rounded-lg border border-line bg-canvas p-1 shadow-2xl"
         >
           {productsQuery.error && (
-            <p role="alert" className="p-3 text-sm text-red-800">
+            <p role="alert" className="p-3 text-sm text-danger">
               No fue posible consultar el catálogo.
             </p>
           )}

@@ -88,7 +88,7 @@ export function OrderSearchFilters() {
       {error && (
         <p
           role="alert"
-          className="rounded-lg bg-red-50 p-3 text-sm text-red-800 sm:col-span-2 lg:col-span-4"
+          className="rounded-lg bg-danger-soft p-3 text-sm text-danger sm:col-span-2 lg:col-span-4"
         >
           {error}
         </p>

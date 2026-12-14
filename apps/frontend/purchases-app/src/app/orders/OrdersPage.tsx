@@ -135,7 +135,7 @@ function OrdersFiltersPanel({
             className="purchase-field"
           />
           {requesterError && (
-            <span className="text-xs text-red-800">{requesterError}</span>
+            <span className="text-xs text-danger">{requesterError}</span>
           )}
         </label>
       ) : (
@@ -374,7 +374,7 @@ export function OrdersPage() {
         typeof location.state.notice === 'string' && (
           <p
             role="status"
-            className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800"
+            className="rounded-xl border border-success-line bg-success-soft p-4 text-sm text-success"
           >
             {location.state.notice}
           </p>

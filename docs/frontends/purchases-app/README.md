@@ -70,6 +70,7 @@ build publicado por Nginx.
 | Editar borrador | `ordenes/:id/editar` | `PUT /api/purchases/orders/{id}` con `expectedVersion` | Implementado |
 | Enviar y cancelar | Acciones del detalle | `POST .../submit`, `POST .../cancel` con `Idempotency-Key` y `expectedVersion` | Implementado |
 | Perfil y salida | Menú del encabezado | `GET /api/auth/me` (P2, [E2](../new-endpoints.md#e2-get-apiauthme)), `POST /api/auth/logout` | Implementado; incluye cambio de contraseña central (E7) |
+| Tema | "Mi cuenta" | `GET`/`PUT /api/purchases/me/preferences` | Implementado; Claro, Oscuro o Según el sistema, guardado en la cuenta y solo para Compras |
 
 ## Catálogo propio para el agente
 

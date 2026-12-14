@@ -104,7 +104,7 @@ export function OrderLinesEditor({
                   <p
                     id={`lines.${index}.productId-error`}
                     role="alert"
-                    className="text-xs text-red-800"
+                    className="text-xs text-danger"
                   >
                     {errors.productId.message}
                   </p>
@@ -134,7 +134,7 @@ export function OrderLinesEditor({
                   <span
                     id={`lines.${index}.quantity-error`}
                     role="alert"
-                    className="text-xs text-red-800"
+                    className="text-xs text-danger"
                   >
                     {errors.quantity.message}
                   </span>
@@ -161,7 +161,7 @@ export function OrderLinesEditor({
                   <span
                     id={`lines.${index}.unitPrice-error`}
                     role="alert"
-                    className="text-xs text-red-800"
+                    className="text-xs text-danger"
                   >
                     {errors.unitPrice.message}
                   </span>
@@ -180,7 +180,7 @@ export function OrderLinesEditor({
                 disabled={disabled || fields.length === 1}
                 onClick={() => remove(index)}
                 aria-label={`Eliminar línea ${index + 1}`}
-                className="grid size-10 place-items-center self-end rounded-lg border border-red-100 bg-surface text-red-800 hover:bg-red-50 disabled:opacity-30 xl:mt-7 xl:self-start"
+                className="grid size-10 place-items-center self-end rounded-lg border border-danger-line bg-surface text-danger hover:bg-danger-soft disabled:opacity-30 xl:mt-7 xl:self-start"
               >
                 <Trash2 className="size-4" aria-hidden="true" />
               </button>
@@ -190,7 +190,7 @@ export function OrderLinesEditor({
       </div>
 
       {form.formState.errors.lines?.root?.message && (
-        <p role="alert" className="mt-4 text-sm text-red-800">
+        <p role="alert" className="mt-4 text-sm text-danger">
           {form.formState.errors.lines.root.message}
         </p>
       )}

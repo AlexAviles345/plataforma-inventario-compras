@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { mockPreferences } from './support/preferences';
 
 function createAdminToken(): string {
   const now = Math.floor(Date.now() / 1_000);
@@ -35,6 +36,7 @@ const order = {
 test('muestra estadísticas y permite al ADMIN filtrar órdenes', async ({
   page,
 }) => {
+  await mockPreferences(page);
   const requestedOrderUrls: string[] = [];
   await page.route('**/api/auth/login', (route) =>
     route.fulfill({

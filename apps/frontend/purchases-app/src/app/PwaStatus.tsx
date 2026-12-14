@@ -48,8 +48,8 @@ export function PwaStatus() {
     <aside
       className={`fixed right-3 bottom-3 left-3 z-60 flex items-center gap-3 rounded-2xl border bg-surface px-4 py-3 text-sm shadow-xl sm:right-4 sm:bottom-4 sm:left-auto sm:max-w-md ${
         status === 'offline'
-          ? 'border-amber-200 text-amber-800'
-          : 'border-emerald-200 text-emerald-800'
+          ? 'border-warning-line text-warning'
+          : 'border-success-line text-success'
       }`}
       role="status"
       aria-live="polite"

@@ -60,15 +60,15 @@ function ConflictPanel({
     return error ? <ApiErrorPanel error={error} /> : null;
   }
   return (
-    <section role="alert" className="rounded-lg bg-amber-50 p-4">
-      <h3 className="font-semibold text-amber-800">La orden cambió</h3>
-      <p className="mt-1 text-sm text-amber-800">
+    <section role="alert" className="rounded-lg bg-warning-soft p-4">
+      <h3 className="font-semibold text-warning">La orden cambió</h3>
+      <p className="mt-1 text-sm text-warning">
         Recarga la versión actual antes de continuar.
       </p>
       <button
         type="button"
         onClick={onReload}
-        className="purchase-secondary purchase-button-sm mt-3 border-amber-200"
+        className="purchase-secondary purchase-button-sm mt-3 border-warning-line"
       >
         Recargar orden
       </button>

@@ -202,12 +202,12 @@ function OrderForm({
       {apiError?.code === 'VERSION_CONFLICT' ? (
         <section
           role="alert"
-          className="rounded-xl border border-amber-200 bg-amber-50 p-5"
+          className="rounded-xl border border-warning-line bg-warning-soft p-5"
         >
-          <h2 className="font-semibold text-amber-800">
+          <h2 className="font-semibold text-warning">
             La orden cambió mientras la editabas
           </h2>
-          <p className="mt-1 text-sm text-amber-800">
+          <p className="mt-1 text-sm text-warning">
             Recarga la versión actual antes de volver a guardar. No se
             sobrescribió ningún cambio del servidor.
           </p>
@@ -217,7 +217,7 @@ function OrderForm({
               mutation.reset();
               onReload();
             }}
-            className="purchase-secondary purchase-button-sm mt-4 border-amber-200"
+            className="purchase-secondary purchase-button-sm mt-4 border-warning-line"
           >
             Recargar orden
           </button>
@@ -266,7 +266,7 @@ function OrderForm({
             <span
               id="supplierName-error"
               role="alert"
-              className="text-xs text-red-800"
+              className="text-xs text-danger"
             >
               {form.formState.errors.supplierName.message}
             </span>

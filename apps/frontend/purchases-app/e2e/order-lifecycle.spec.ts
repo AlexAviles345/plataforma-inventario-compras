@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { mockPreferences } from './support/preferences';
 
 const ORDER_ID = '10000000-0000-4000-8000-000000000001';
 
@@ -63,6 +64,7 @@ function envelope(data: unknown, message = 'Operación exitosa') {
 test('consulta historial, envía y cancela una orden con control de versión', async ({
   page,
 }) => {
+  await mockPreferences(page);
   let currentOrder = draftOrder;
   let submitRequest: { body: unknown; key?: string } | undefined;
   let cancelRequest: { body: unknown; key?: string } | undefined;

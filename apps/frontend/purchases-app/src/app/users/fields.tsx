@@ -4,7 +4,7 @@ import { SYSTEM_ROLES, type SystemRole } from './config';
 
 export function FieldMessage({ message }: { message?: string }) {
   return message ? (
-    <span className="text-sm text-red-800">{message}</span>
+    <span className="text-sm text-danger">{message}</span>
   ) : null;
 }
 

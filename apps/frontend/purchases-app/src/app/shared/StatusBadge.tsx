@@ -8,8 +8,8 @@ const LABELS: Record<OrderStatus, string> = {
 };
 
 const STYLES: Record<OrderStatus, string> = {
-  DRAFT: 'border-amber-200 bg-amber-50 text-amber-800',
-  SUBMITTED: 'border-emerald-200 bg-emerald-50 text-emerald-800',
+  DRAFT: 'border-warning-line bg-warning-soft text-warning',
+  SUBMITTED: 'border-success-line bg-success-soft text-success',
   CANCELLED: 'border-line bg-surface-muted text-muted',
 };
 

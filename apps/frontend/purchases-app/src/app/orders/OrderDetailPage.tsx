@@ -94,7 +94,7 @@ function OrderLines({ order }: { order: PurchaseOrder }) {
                             {line.currentCatalog.name}
                           </span>
                           {changed && (
-                            <span className="rounded-full border border-amber-200 bg-amber-400/10 px-2 py-0.5 text-xs text-amber-800">
+                            <span className="rounded-full border border-warning-line bg-warning-soft px-2 py-0.5 text-xs text-warning">
                               Cambió
                             </span>
                           )}
@@ -104,7 +104,7 @@ function OrderLines({ order }: { order: PurchaseOrder }) {
                           {line.currentCatalog.stockOnHand}
                         </p>
                         {!line.currentCatalog.active && (
-                          <p className="mt-1 flex items-center gap-1 text-xs text-red-800">
+                          <p className="mt-1 flex items-center gap-1 text-xs text-danger">
                             <AlertTriangle className="size-3" /> Producto
                             inactivo
                           </p>
@@ -287,7 +287,7 @@ export function OrderDetailPage() {
       {notice && (
         <p
           role="status"
-          className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800"
+          className="rounded-xl border border-success-line bg-success-soft p-4 text-sm text-success"
         >
           {notice}
         </p>

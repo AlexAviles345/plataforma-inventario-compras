@@ -1,5 +1,8 @@
 @import 'tailwindcss';
 
+/* El tema oscuro se activa con la clase .dark en <html> (ver public/theme-init.js). */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --font-sans: 'Segoe UI', Arial, sans-serif;
   --font-display: Georgia, 'Times New Roman', serif;
@@ -15,11 +18,56 @@
   --color-brand-soft: #eeebf8;
   --color-on-brand: #ffffff;
   --color-masthead: #202741;
+  --color-focus: #6250a3;
+  --color-danger: #991b1b;
+  --color-danger-strong: #7f1d1d;
+  --color-danger-soft: #fef2f2;
+  --color-danger-muted: #fee2e2;
+  --color-danger-line: #fecaca;
+  --color-warning: #92400e;
+  --color-warning-strong: #78350f;
+  --color-warning-soft: #fffbeb;
+  --color-warning-line: #fde68a;
+  --color-success: #065f46;
+  --color-success-soft: #ecfdf5;
+  --color-success-line: #a7f3d0;
 }
 
 :root {
   color-scheme: light;
   background: var(--color-canvas);
+}
+
+/*
+ * Tema oscuro: se redefinen los mismos tokens, así las pantallas no necesitan
+ * variantes dark: salvo casos puntuales. El violeta de marca se aclara y el
+ * texto sobre él pasa a ser oscuro para conservar el contraste.
+ */
+:root.dark {
+  color-scheme: dark;
+  --color-canvas: #11131f;
+  --color-surface: #181b2b;
+  --color-surface-muted: #20243a;
+  --color-ink: #e6e7f2;
+  --color-muted: #9ea3bd;
+  --color-line: #2d3250;
+  --color-brand: #a594e8;
+  --color-brand-strong: #c7bcf5;
+  --color-brand-soft: #272543;
+  --color-on-brand: #15122b;
+  --color-focus: #b3a5f0;
+  --color-danger: #fca5a5;
+  --color-danger-strong: #fecaca;
+  --color-danger-soft: #2a1519;
+  --color-danger-muted: #451a20;
+  --color-danger-line: #6b2630;
+  --color-warning: #fcd34d;
+  --color-warning-strong: #fde68a;
+  --color-warning-soft: #2b2310;
+  --color-warning-line: #5f4714;
+  --color-success: #6ee7b7;
+  --color-success-soft: #0f2a20;
+  --color-success-line: #1f5541;
 }
 
 * {
@@ -46,7 +94,7 @@ body {
  */
 @layer base {
   :focus-visible {
-    outline: 3px solid #6250a3;
+    outline: 3px solid var(--color-focus);
     outline-offset: 3px;
   }
 }
@@ -125,7 +173,7 @@ body {
     @apply grid size-8 place-items-center rounded-md bg-white/7 text-white/70 [&_svg]:size-4.5;
   }
   .purchase-nav-link-active .purchase-nav-icon {
-    @apply bg-brand text-white shadow-sm;
+    @apply bg-brand text-on-brand shadow-sm;
   }
   .purchase-icon-button {
     @apply grid size-10 shrink-0 place-items-center rounded-lg border border-line bg-surface text-muted transition hover:border-brand/25 hover:bg-brand-soft hover:text-brand;
@@ -192,6 +240,21 @@ body {
     background:
       radial-gradient(ellipse at 0% 0%, #e1dcf1 0, transparent 55%),
       var(--color-canvas);
+  }
+  .dark .purchase-login {
+    background:
+      radial-gradient(
+        ellipse at 0% 0%,
+        rgb(98 80 163 / 22%) 0,
+        transparent 55%
+      ),
+      var(--color-canvas);
+  }
+  /* La barra lateral y el panel del login son azul marino en ambos temas. */
+  .dark .purchase-sidebar,
+  .dark .purchase-login-panel {
+    --color-brand: #6250a3;
+    --color-on-brand: #ffffff;
   }
   .purchase-login-card {
     box-shadow: 0 24px 60px rgb(36 40 64 / 8%);

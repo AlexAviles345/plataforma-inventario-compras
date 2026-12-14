@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { mockPreferences } from './support/preferences';
 
 const PRODUCT_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1';
 const ORDER_ID = '10000000-0000-4000-8000-000000000001';
@@ -40,6 +41,7 @@ test('recorrido integral del agente: crea, consulta, envía y cierra sesión', a
   context,
   page,
 }) => {
+  await mockPreferences(page);
   const product = {
     productId: PRODUCT_ID,
     sku: 'LAP-14-PRO',

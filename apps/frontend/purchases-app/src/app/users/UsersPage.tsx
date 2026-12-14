@@ -115,7 +115,7 @@ export function UsersPage() {
                           className="border-b border-line px-4 py-3.5"
                         >
                           <span
-                            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${user.active ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-line bg-surface-muted text-muted'}`}
+                            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${user.active ? 'border-success-line bg-success-soft text-success' : 'border-line bg-surface-muted text-muted'}`}
                           >
                             {user.active ? (
                               <CircleCheck

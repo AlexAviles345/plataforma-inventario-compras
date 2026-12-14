@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { mockPreferences } from './support/preferences';
 
 const PRODUCT_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1';
 const ORDER_ID = '10000000-0000-4000-8000-000000000001';
@@ -71,6 +72,7 @@ const order = {
 test('crea y edita un borrador con catálogo, idempotencia y versión', async ({
   page,
 }) => {
+  await mockPreferences(page);
   let listedOrder = order;
   let createRequest: { body: unknown; key: string | undefined } | undefined;
   let updateBody: unknown;

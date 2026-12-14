@@ -158,7 +158,7 @@ export function GrantAccessDialog({ onClose }: { onClose: () => void }) {
               <p className="font-semibold">{lookup.user.displayName}</p>
               <p className="text-muted">{lookup.user.email}</p>
               {!lookup.user.active && (
-                <p className="mt-2 text-amber-800">
+                <p className="mt-2 text-warning">
                   La cuenta está inactiva: no podrá iniciar sesión hasta que la
                   reactiven.
                 </p>

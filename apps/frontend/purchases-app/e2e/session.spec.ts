@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { mockPreferences } from './support/preferences';
 
 function createAccessToken(
   role: 'ADMIN' | 'PURCHASES_AGENT' = 'PURCHASES_AGENT',
@@ -78,6 +79,7 @@ async function mockPurchasesReads(page: Page) {
 test('inicia sesión solicitando explícitamente el sistema PURCHASES', async ({
   page,
 }) => {
+  await mockPreferences(page);
   await mockPurchasesReads(page);
   await page.route('**/api/auth/me', (route) =>
     route.fulfill({
@@ -153,6 +155,7 @@ test('inicia sesión solicitando explícitamente el sistema PURCHASES', async ({
 test('restaura la sesión y propaga logout a otra ventana', async ({
   context,
 }) => {
+  await mockPreferences(context);
   await context.addCookies([
     {
       name: 'td_csrf_purchases',

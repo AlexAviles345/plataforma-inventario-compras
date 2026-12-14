@@ -186,7 +186,7 @@ export function LoginPage() {
                 />
               </div>
               {errors.email && (
-                <span id="email-error" className="text-xs text-red-800">
+                <span id="email-error" className="text-xs text-danger">
                   {errors.email.message}
                 </span>
               )}
@@ -228,14 +228,14 @@ export function LoginPage() {
                 </button>
               </div>
               {errors.password && (
-                <span id="password-error" className="text-xs text-red-800">
+                <span id="password-error" className="text-xs text-danger">
                   {errors.password.message}
                 </span>
               )}
               {capsLock && (
                 <span
                   id="password-caps"
-                  className="text-xs font-normal text-amber-800"
+                  className="text-xs font-normal text-warning"
                 >
                   Bloq Mayús está activado.
                 </span>
@@ -245,7 +245,7 @@ export function LoginPage() {
             {error && (
               <div
                 role="alert"
-                className="flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-800"
+                className="flex items-start gap-2.5 rounded-lg border border-danger-line bg-danger-soft px-3 py-2.5 text-sm text-danger"
               >
                 <AlertCircle
                   aria-hidden="true"

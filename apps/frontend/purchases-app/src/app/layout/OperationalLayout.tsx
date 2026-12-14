@@ -94,7 +94,7 @@ function SignOutDialog({
       closeDisabled={pending}
       className="w-full max-w-md rounded-2xl border border-line bg-surface p-6 shadow-2xl"
     >
-      <div className="grid size-11 place-items-center rounded-xl bg-red-50 text-red-700">
+      <div className="grid size-11 place-items-center rounded-xl bg-danger-soft text-danger">
         <LogOut aria-hidden="true" className="size-4.5" />
       </div>
       <h2 id="signout-title" className="mt-4 text-xl font-semibold">
@@ -106,7 +106,7 @@ function SignOutDialog({
       {error && (
         <p
           role="alert"
-          className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-800"
+          className="mt-4 rounded-lg bg-danger-soft p-3 text-sm text-danger"
         >
           {error}
         </p>
