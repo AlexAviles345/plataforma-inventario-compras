@@ -38,6 +38,14 @@ describe('Gateway HTTP integration', () => {
   beforeAll(async () => {
     upstream = createServer((req, res) => {
       if (req.url?.endsWith('/slow')) return;
+      if (req.url?.endsWith('/stream')) {
+        res.writeHead(200, { 'content-type': 'text/event-stream' });
+        res.write('event: unread\ndata: {"unreadCount":1}\n\n');
+        setTimeout(() => {
+          res.end('event: unread\ndata: {"unreadCount":2}\n\n');
+        }, 400);
+        return;
+      }
       if (req.url?.endsWith('/reset')) {
         req.socket.destroy();
         return;
@@ -337,6 +345,23 @@ describe('Gateway HTTP integration', () => {
     expect(JSON.parse(timeout.text) as unknown).toMatchObject({
       code: 'UPSTREAM_TIMEOUT',
     });
+  });
+
+  it('keeps server-sent event streams open past the proxy timeout', async () => {
+    const response = await request(server)
+      .get('/api/inventory/me/notifications/stream')
+      .set('Authorization', bearer(token()))
+      .buffer(true)
+      .parse((res, done) => {
+        let text = '';
+        res.on('data', (chunk: Buffer) => (text += chunk.toString()));
+        res.on('end', () => done(null, text));
+      })
+      .expect(200);
+    expect(response.headers['content-type']).toBe('text/event-stream');
+    expect(response.headers['x-accel-buffering']).toBe('no');
+    expect(response.body).toContain('"unreadCount":1');
+    expect(response.body).toContain('"unreadCount":2');
   });
 
   it('preserves domain errors without relabeling their source', async () => {
