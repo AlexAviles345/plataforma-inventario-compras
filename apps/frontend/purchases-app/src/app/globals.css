@@ -196,6 +196,38 @@ body {
   .purchase-login-card {
     box-shadow: 0 24px 60px rgb(36 40 64 / 8%);
   }
+  .purchase-login-panel {
+    position: relative;
+    overflow: hidden;
+    background:
+      radial-gradient(
+        circle at 85% 12%,
+        rgb(119 98 187 / 38%),
+        transparent 26rem
+      ),
+      radial-gradient(
+        circle at 0% 100%,
+        rgb(98 80 163 / 30%),
+        transparent 22rem
+      ),
+      linear-gradient(160deg, #232a47 0%, #171d34 100%);
+  }
+  .purchase-login-panel::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(
+      rgb(255 255 255 / 9%) 1px,
+      transparent 1px
+    );
+    background-size: 22px 22px;
+    mask-image: linear-gradient(180deg, #000 0%, transparent 75%);
+    pointer-events: none;
+  }
+  .purchase-login-panel > * {
+    position: relative;
+    z-index: 1;
+  }
 }
 
 @media (max-width: 767px) {

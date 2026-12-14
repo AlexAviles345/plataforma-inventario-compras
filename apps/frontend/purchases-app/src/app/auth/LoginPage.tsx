@@ -1,13 +1,15 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
+  AlertCircle,
   ArrowRight,
   Eye,
   EyeOff,
   LoaderCircle,
   LockKeyhole,
-  ShoppingCart,
+  Mail,
+  ShoppingBag,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useState, type KeyboardEvent } from 'react';
 import { useForm } from 'react-hook-form';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { z } from 'zod';
@@ -25,16 +27,26 @@ function safeReturnPath(value: string | null): string {
   return value?.startsWith('/') && !value.startsWith('//') ? value : '/';
 }
 
+function BrandMark() {
+  return (
+    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand text-on-brand shadow-lg shadow-brand/25">
+      <ShoppingBag aria-hidden="true" className="size-5" />
+    </span>
+  );
+}
+
 export function LoginPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const installBundle = useSessionStore((state) => state.installBundle);
   const [error, setError] = useState<string>();
   const [showPassword, setShowPassword] = useState(false);
+  const [capsLock, setCapsLock] = useState(false);
   const form = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
     defaultValues: { email: '', password: '' },
   });
+  const { errors, isSubmitting } = form.formState;
 
   const submit = form.handleSubmit(async ({ email, password }) => {
     setError(undefined);
@@ -51,77 +63,128 @@ export function LoginPage() {
     }
   });
 
+  const trackCapsLock = (event: KeyboardEvent<HTMLInputElement>) =>
+    setCapsLock(event.getModifierState('CapsLock'));
+
+  const passwordHints = [
+    errors.password ? 'password-error' : undefined,
+    capsLock ? 'password-caps' : undefined,
+  ]
+    .filter(Boolean)
+    .join(' ');
+
   return (
-    <main className="purchase-login grid min-h-screen text-ink lg:grid-cols-[1fr_0.9fr] lg:gap-8 lg:px-12 xl:px-24">
-      <section className="hidden p-10 lg:flex lg:flex-col lg:justify-between xl:py-16">
-        <div className="flex items-center gap-3 font-semibold">
-          <span className="grid size-12 place-items-center rounded-lg bg-masthead font-display text-2xl text-on-brand">
-            td.
+    <main className="grid min-h-dvh text-ink lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)]">
+      <section className="purchase-login-panel hidden text-white lg:flex lg:flex-col lg:justify-between lg:p-10 xl:px-14">
+        <div className="flex items-center gap-3">
+          <BrandMark />
+          <span>
+            <span className="block font-display text-xl leading-none">
+              Compras
+            </span>
+            <span className="mt-1 block text-[10px] font-semibold tracking-[0.18em] text-white/55 uppercase">
+              TechDistribution
+            </span>
           </span>
-          TechDistribution
         </div>
-        <div>
-          <p className="purchase-eyebrow">Gestión de compras</p>
-          <h1 className="mt-5 max-w-xl text-5xl leading-tight tracking-tight xl:text-6xl">
+
+        <div className="py-8">
+          <p className="text-xs font-semibold tracking-[0.2em] text-violet-200 uppercase">
+            Gestión de compras
+          </p>
+          <h1 className="mt-4 max-w-md text-3xl leading-tight text-white xl:text-4xl">
             Órdenes y proveedores, en un solo lugar.
           </h1>
-          <p className="mt-5 max-w-xl text-lg leading-8 text-muted">
-            Accede con una cuenta asignada al sistema de Compras.
+          <p className="mt-4 max-w-md text-sm leading-6 text-white/65 xl:text-base xl:leading-7">
+            Prepara borradores, revisa importes y envía órdenes con el historial
+            de cada cambio.
           </p>
-          <div className="mt-10 grid max-w-xl grid-cols-3 gap-4 border-t border-line pt-6">
+          <ol className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm">
             {['Prepara', 'Revisa', 'Envía'].map((label, index) => (
-              <div key={label}>
-                <p className="text-xs font-medium text-brand">0{index + 1}</p>
-                <p className="mt-2 font-display text-xl">{label}</p>
-              </div>
+              <li key={label} className="flex items-baseline gap-2">
+                <span className="font-mono text-xs text-violet-200">
+                  0{index + 1}
+                </span>
+                <span className="font-display text-base text-white">
+                  {label}
+                </span>
+              </li>
             ))}
-          </div>
+          </ol>
         </div>
-        <p className="text-xs tracking-widest text-muted uppercase">
+
+        <p className="text-[11px] tracking-[0.16em] text-white/40 uppercase">
           TechDistribution / Compras
         </p>
       </section>
 
-      <section className="grid place-items-center p-6">
-        <div className="purchase-login-card w-full max-w-md rounded-2xl border border-line border-t-4 border-t-brand bg-surface p-7 sm:p-9">
-          <div className="mb-6 flex items-center gap-3">
-            <div className="grid size-12 place-items-center rounded-xl bg-brand-soft text-brand">
-              <ShoppingCart aria-hidden="true" />
-            </div>
-            <span className="purchase-eyebrow">Compras</span>
-          </div>
-          <h2 className="text-3xl">Inicia sesión</h2>
-          <p className="mt-2 text-sm text-muted">
-            Ingresa tus credenciales para acceder a Compras.
+      <section className="purchase-login flex flex-col items-center justify-center gap-6 px-5 py-8 sm:px-8">
+        <div className="flex items-center gap-3 lg:hidden">
+          <BrandMark />
+          <span>
+            <span className="block font-display text-xl leading-none">
+              Compras
+            </span>
+            <span className="mt-1 block text-[10px] font-semibold tracking-[0.18em] text-muted uppercase">
+              TechDistribution
+            </span>
+          </span>
+        </div>
+
+        <div className="purchase-login-card w-full max-w-[26rem] rounded-2xl border border-line bg-surface p-6 sm:p-7">
+          <h2 className="text-2xl">Inicia sesión</h2>
+          <p className="mt-1.5 text-sm text-muted">
+            Usa la cuenta que te asignaron para Compras.
           </p>
 
-          <form className="mt-8 space-y-5" onSubmit={submit} noValidate>
-            <label className="grid gap-2 text-sm font-medium" htmlFor="email">
-              Correo electrónico
-              <input
-                id="email"
-                type="email"
-                autoComplete="username"
-                className="purchase-field"
-                aria-invalid={Boolean(form.formState.errors.email)}
-                {...form.register('email')}
-              />
-              {form.formState.errors.email && (
-                <span className="text-red-800">
-                  {form.formState.errors.email.message}
+          <form className="mt-6 grid gap-4" onSubmit={submit} noValidate>
+            <div className="grid gap-2 text-sm font-medium">
+              <label htmlFor="email">Correo electrónico</label>
+              <div className="relative">
+                <Mail
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted"
+                />
+                <input
+                  id="email"
+                  type="email"
+                  inputMode="email"
+                  autoComplete="username"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  placeholder="nombre@empresa.com"
+                  className="purchase-field pl-9"
+                  aria-invalid={Boolean(errors.email)}
+                  aria-describedby={errors.email ? 'email-error' : undefined}
+                  {...form.register('email')}
+                />
+              </div>
+              {errors.email && (
+                <span id="email-error" className="text-xs text-red-800">
+                  {errors.email.message}
                 </span>
               )}
-            </label>
+            </div>
+
             <div className="grid gap-2 text-sm font-medium">
               <label htmlFor="password">Contraseña</label>
               <div className="relative">
+                <LockKeyhole
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted"
+                />
                 <input
                   id="password"
                   type={showPassword ? 'text' : 'password'}
                   autoComplete="current-password"
-                  className="purchase-field pr-11"
-                  aria-invalid={Boolean(form.formState.errors.password)}
-                  {...form.register('password')}
+                  className="purchase-field pr-11 pl-9"
+                  aria-invalid={Boolean(errors.password)}
+                  aria-describedby={passwordHints || undefined}
+                  onKeyDown={trackCapsLock}
+                  onKeyUp={trackCapsLock}
+                  {...form.register('password', {
+                    onBlur: () => setCapsLock(false),
+                  })}
                 />
                 <button
                   type="button"
@@ -138,9 +201,17 @@ export function LoginPage() {
                   )}
                 </button>
               </div>
-              {form.formState.errors.password && (
-                <span className="text-red-800">
-                  {form.formState.errors.password.message}
+              {errors.password && (
+                <span id="password-error" className="text-xs text-red-800">
+                  {errors.password.message}
+                </span>
+              )}
+              {capsLock && (
+                <span
+                  id="password-caps"
+                  className="text-xs font-normal text-amber-800"
+                >
+                  Bloq Mayús está activado.
                 </span>
               )}
             </div>
@@ -148,26 +219,26 @@ export function LoginPage() {
             {error && (
               <div
                 role="alert"
-                className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+                className="flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-800"
               >
-                {error}
+                <AlertCircle
+                  aria-hidden="true"
+                  className="mt-0.5 size-4 shrink-0"
+                />
+                <span>{error}</span>
               </div>
             )}
 
             <button
               type="submit"
-              disabled={form.formState.isSubmitting}
-              className="purchase-primary w-full"
+              disabled={isSubmitting}
+              className="purchase-primary mt-1 w-full"
             >
-              {form.formState.isSubmitting ? (
+              {isSubmitting && (
                 <LoaderCircle className="animate-spin" aria-hidden="true" />
-              ) : (
-                <LockKeyhole aria-hidden="true" />
               )}
-              {form.formState.isSubmitting ? 'Validando…' : 'Continuar'}
-              {!form.formState.isSubmitting && (
-                <ArrowRight className="size-4" aria-hidden="true" />
-              )}
+              {isSubmitting ? 'Validando…' : 'Continuar'}
+              {!isSubmitting && <ArrowRight aria-hidden="true" />}
             </button>
           </form>
         </div>
