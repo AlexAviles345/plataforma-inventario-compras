@@ -109,7 +109,7 @@ export function LoginPage() {
                 id="email"
                 type="email"
                 autoComplete="username"
-                className="rounded-md border border-line bg-canvas px-4 py-3 outline-none focus:border-brand"
+                className="field bg-canvas"
                 aria-invalid={Boolean(form.formState.errors.email)}
                 {...form.register('email')}
               />
@@ -126,14 +126,14 @@ export function LoginPage() {
                   id="password"
                   type={showPassword ? 'text' : 'password'}
                   autoComplete="current-password"
-                  className="w-full rounded-md border border-line bg-canvas py-3 pr-12 pl-4 outline-none focus:border-brand"
+                  className="field bg-canvas pr-11"
                   aria-invalid={Boolean(form.formState.errors.password)}
                   {...form.register('password')}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((visible) => !visible)}
-                  className="absolute inset-y-0 right-0 grid w-12 place-items-center rounded-r-md text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-brand"
+                  className="absolute inset-y-0 right-0 grid w-10 place-items-center rounded-r-lg text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-brand"
                   aria-label={
                     showPassword ? 'Ocultar contraseña' : 'Ver contraseña'
                   }
@@ -164,7 +164,7 @@ export function LoginPage() {
             <button
               type="submit"
               disabled={form.formState.isSubmitting}
-              className="flex w-full items-center justify-center gap-2 rounded-md bg-brand px-4 py-3 font-semibold text-on-brand disabled:opacity-60"
+              className="primary w-full"
             >
               {form.formState.isSubmitting ? (
                 <LoaderCircle className="animate-spin" aria-hidden="true" />

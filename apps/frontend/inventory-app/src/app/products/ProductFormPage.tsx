@@ -128,7 +128,7 @@ function ProductForm({
             key={field}
             className={`grid gap-2 ${field === 'name' ? 'sm:col-span-2' : ''}`}
           >
-            <label htmlFor={field}>
+            <label htmlFor={field} className="text-sm font-medium">
               {
                 {
                   sku: 'SKU',
@@ -156,7 +156,9 @@ function ProductForm({
         ))}
         {product && (
           <div className="grid gap-2 sm:col-span-2">
-            <label htmlFor="reason">Motivo del cambio de existencias</label>
+            <label htmlFor="reason" className="text-sm font-medium">
+              Motivo del cambio de existencias
+            </label>
             <textarea
               id="reason"
               className="field"

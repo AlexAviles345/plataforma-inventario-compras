@@ -154,7 +154,7 @@ export function ProductsPage({
           {hasFilters && (
             <button
               type="button"
-              className="secondary min-h-10 px-3 py-2"
+              className="secondary button-sm"
               onClick={clearFilters}
             >
               <RotateCcw aria-hidden="true" className="size-4" />
@@ -163,18 +163,18 @@ export function ProductsPage({
           )}
         </div>
         <div className="warehouse-filter-panel mb-6 grid gap-4 md:grid-cols-2 xl:grid-cols-[minmax(16rem,1.4fr)_repeat(5,minmax(8rem,0.7fr))]">
-          <label className="grid gap-2 text-sm font-semibold md:col-span-2 xl:col-span-1">
+          <label className="grid gap-2 text-sm font-medium md:col-span-2 xl:col-span-1">
             Buscar por nombre o SKU
             <input
               autoFocus
-              className="field font-normal"
+              className="field"
               type="search"
               maxLength={200}
               value={search}
               onChange={(e) => change('search', e.target.value)}
             />
           </label>
-          <label className="grid gap-2 text-sm font-semibold">
+          <label className="grid gap-2 text-sm font-medium">
             Existencias máximas
             <input
               aria-label="Existencias máximas"
@@ -188,7 +188,7 @@ export function ProductsPage({
               placeholder="Sin límite"
             />
           </label>
-          <label className="grid gap-2 text-sm font-semibold">
+          <label className="grid gap-2 text-sm font-medium">
             SKU exacto
             <input
               type="search"
@@ -198,7 +198,7 @@ export function ProductsPage({
               onChange={(e) => change('sku', e.target.value)}
             />
           </label>
-          <label className="grid gap-2 text-sm font-semibold">
+          <label className="grid gap-2 text-sm font-medium">
             Ordenar por
             <select
               className="field"
@@ -212,11 +212,11 @@ export function ProductsPage({
               <option value="-updatedAt">Edición más reciente</option>
             </select>
           </label>
-          <div className="grid gap-2 text-sm font-semibold">
+          <div className="grid gap-2 text-sm font-medium">
             <label htmlFor="active-filter">Estado</label>
             <select
               id="active-filter"
-              className="field font-normal"
+              className="field"
               value={active}
               onChange={(e) => change('active', e.target.value)}
             >
@@ -225,11 +225,11 @@ export function ProductsPage({
               <option value="false">Inactivos</option>
             </select>
           </div>
-          <div className="grid gap-2 text-sm font-semibold">
+          <div className="grid gap-2 text-sm font-medium">
             <label htmlFor="page-size">Por página</label>
             <select
               id="page-size"
-              className="field font-normal"
+              className="field"
               value={limit}
               onChange={(e) => change('limit', e.target.value)}
             >

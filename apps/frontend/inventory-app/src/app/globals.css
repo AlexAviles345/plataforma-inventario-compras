@@ -35,16 +35,17 @@ body {
   line-height: 1.5;
 }
 
-button,
-input,
-select,
-textarea {
-  font: inherit;
-}
-
-:focus-visible {
-  outline: 3px solid #b47715;
-  outline-offset: 3px;
+/*
+ * Las reglas globales viven en @layer base: fuera de capa pisarían las
+ * utilidades de Tailwind (text-sm, font-semibold, outline-none, …) y los
+ * controles terminaban con tamaños de letra y bordes de foco inconsistentes.
+ * Preflight ya hereda la fuente en botones y campos.
+ */
+@layer base {
+  :focus-visible {
+    outline: 3px solid #b47715;
+    outline-offset: 3px;
+  }
 }
 
 @layer components {
@@ -58,14 +59,27 @@ textarea {
     @apply rounded-2xl border border-line bg-surface p-4 sm:p-5;
     box-shadow: 0 12px 35px rgb(32 45 36 / 4%);
   }
+  /*
+   * Escala de controles alineada con la consola de administración: 40 px
+   * para botones y campos, 32 px para acciones compactas de tablas y listas.
+   */
   .primary {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-brand px-4 py-2.5 text-sm font-semibold text-on-brand hover:bg-brand-strong disabled:opacity-50;
+    @apply inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-brand px-4 text-sm font-semibold whitespace-nowrap text-on-brand shadow-sm transition hover:bg-brand-strong disabled:opacity-50 [&_svg]:size-4;
   }
   .secondary {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-line bg-surface px-4 py-2.5 text-sm font-semibold hover:bg-surface-muted disabled:opacity-50;
+    @apply inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-line bg-surface px-4 text-sm font-semibold whitespace-nowrap text-ink transition hover:bg-surface-muted disabled:opacity-50 [&_svg]:size-4;
+  }
+  .danger {
+    @apply inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-red-700 px-4 text-sm font-semibold whitespace-nowrap text-white transition hover:bg-red-800 disabled:opacity-50 [&_svg]:size-4;
+  }
+  .button-sm {
+    @apply h-8 gap-1.5 px-3 text-xs;
   }
   .field {
-    @apply min-h-11 w-full rounded-md border border-line bg-surface px-3 py-2.5 text-sm text-ink placeholder:text-muted;
+    @apply h-10 w-full min-w-0 rounded-lg border border-line bg-surface px-3 text-base font-normal text-ink transition outline-none placeholder:text-muted focus:border-brand focus:ring-2 focus:ring-brand/20 disabled:opacity-60 aria-invalid:border-red-300 sm:text-sm;
+  }
+  textarea.field {
+    @apply h-auto min-h-24 py-2;
   }
   .skip-link {
     @apply fixed top-2 left-2 z-60 -translate-y-20 rounded-md bg-brand p-3 text-on-brand focus:translate-y-0;
@@ -75,13 +89,13 @@ textarea {
     box-shadow: 0 8px 28px rgb(23 60 45 / 5%);
   }
   .warehouse-icon-button {
-    @apply grid size-11 shrink-0 place-items-center rounded-xl border border-line bg-surface text-muted transition hover:border-brand/25 hover:bg-brand-soft hover:text-brand;
+    @apply grid size-10 shrink-0 place-items-center rounded-lg border border-line bg-surface text-muted transition hover:border-brand/25 hover:bg-brand-soft hover:text-brand;
   }
   .account-trigger {
-    @apply flex min-h-11 max-w-56 items-center gap-2 rounded-xl border border-line bg-surface px-1.5 pr-2 transition hover:border-brand/25 hover:bg-brand-soft;
+    @apply flex h-10 max-w-56 items-center gap-2 rounded-lg border border-line bg-surface px-1.5 pr-2 transition hover:border-brand/25 hover:bg-brand-soft;
   }
   .warehouse-tab {
-    @apply inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border border-transparent px-3 py-2.5 text-sm font-semibold text-muted transition hover:bg-surface-muted hover:text-brand-strong;
+    @apply inline-flex min-h-10 shrink-0 items-center gap-2 rounded-lg border border-transparent px-3 py-2 text-sm font-semibold text-muted transition hover:bg-surface-muted hover:text-brand-strong;
   }
   .warehouse-tab-active {
     @apply border-brand/15 bg-brand-soft text-brand-strong shadow-sm;
@@ -113,7 +127,7 @@ textarea {
     @apply overflow-hidden rounded-xl border border-line;
   }
   .warehouse-status {
-    @apply inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold;
+    @apply inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-semibold whitespace-nowrap;
   }
   .warehouse-status-active {
     @apply border-emerald-200 bg-emerald-50 text-emerald-800;

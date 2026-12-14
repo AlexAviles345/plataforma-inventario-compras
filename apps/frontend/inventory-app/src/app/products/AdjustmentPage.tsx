@@ -106,7 +106,7 @@ function AdjustmentForm({
             {product.stockOnHand} piezas
           </strong>
         </div>
-        <label className="grid gap-2">
+        <label className="grid gap-2 text-sm font-medium">
           Tipo de ajuste
           <select className="field" {...form.register('mode')}>
             <option value="count">Conteo físico</option>
@@ -115,7 +115,7 @@ function AdjustmentForm({
           </select>
         </label>
         <div className="grid gap-2">
-          <label htmlFor="quantity">
+          <label htmlFor="quantity" className="text-sm font-medium">
             {mode === 'count' ? 'Existencia contada' : 'Cantidad de piezas'}
           </label>
           <input
@@ -133,7 +133,9 @@ function AdjustmentForm({
           </span>
         </div>
         <div className="grid gap-2">
-          <label htmlFor="reason">Motivo</label>
+          <label htmlFor="reason" className="text-sm font-medium">
+            Motivo
+          </label>
           <input
             id="reason"
             list="common-reasons"

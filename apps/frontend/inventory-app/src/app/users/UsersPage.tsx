@@ -135,7 +135,7 @@ export function UsersPage() {
                         >
                           <button
                             type="button"
-                            className="secondary min-h-10 px-3 py-2"
+                            className="secondary button-sm"
                             aria-label={`Editar acceso de ${user.displayName}`}
                             onClick={() => setEditing(user)}
                           >

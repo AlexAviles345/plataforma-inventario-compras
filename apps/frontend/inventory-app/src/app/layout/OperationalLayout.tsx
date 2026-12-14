@@ -88,7 +88,7 @@ export function OperationalLayout() {
               title="Cerrar sesión"
               onClick={() => setOpen(true)}
             >
-              <LogOut className="size-5" aria-hidden="true" />
+              <LogOut className="size-4.5" aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -132,24 +132,20 @@ export function OperationalLayout() {
               <div className="relative min-w-0 flex-1">
                 <ScanLine
                   aria-hidden="true"
-                  className="pointer-events-none absolute top-3 left-3 size-5 text-muted"
+                  className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted"
                 />
                 <input
                   id="global-search"
                   type="search"
-                  className="field min-w-0 bg-canvas/70 pl-11"
+                  className="field bg-canvas/70 pl-9"
                   placeholder="SKU o nombre"
                   maxLength={200}
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
                 />
               </div>
-              <button
-                type="submit"
-                className="primary px-4"
-                aria-label="Buscar"
-              >
-                <Search aria-hidden="true" className="size-5" />
+              <button type="submit" className="primary" aria-label="Buscar">
+                <Search aria-hidden="true" />
                 <span className="hidden sm:inline">Buscar</span>
               </button>
             </form>
@@ -174,7 +170,7 @@ export function OperationalLayout() {
         className="panel w-full max-w-md shadow-2xl"
       >
         <div className="grid size-11 place-items-center rounded-xl bg-brand-soft text-brand">
-          <LogOut aria-hidden="true" className="size-5" />
+          <LogOut aria-hidden="true" className="size-4.5" />
         </div>
         <h2 id="logout-title" className="mt-4">
           ¿Cerrar sesión?
