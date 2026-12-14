@@ -38,16 +38,17 @@ body {
   line-height: 1.5;
 }
 
-button,
-input,
-select,
-textarea {
-  font: inherit;
-}
-
-:focus-visible {
-  outline: 3px solid #6250a3;
-  outline-offset: 3px;
+/*
+ * Las reglas globales viven en @layer base: fuera de capa pisarían las
+ * utilidades de Tailwind (text-sm, font-semibold, outline-none, …) y los
+ * controles terminaban con tamaños de letra y bordes de foco inconsistentes.
+ * Preflight ya hereda la fuente en botones y campos.
+ */
+@layer base {
+  :focus-visible {
+    outline: 3px solid #6250a3;
+    outline-offset: 3px;
+  }
 }
 
 @layer base {
@@ -108,7 +109,7 @@ textarea {
     box-shadow: 0 8px 28px rgb(32 39 65 / 4%);
   }
   .purchase-nav-link {
-    @apply relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-white/65 transition hover:bg-white/8 hover:text-white;
+    @apply relative flex min-h-10 items-center gap-3 rounded-lg px-3 py-1.5 text-sm font-medium text-white/65 transition hover:bg-white/8 hover:text-white;
   }
   .purchase-nav-link::before {
     content: '';
@@ -121,16 +122,16 @@ textarea {
     @apply bg-violet-300;
   }
   .purchase-nav-icon {
-    @apply grid size-9 place-items-center rounded-lg bg-white/7 text-white/70;
+    @apply grid size-8 place-items-center rounded-md bg-white/7 text-white/70 [&_svg]:size-4.5;
   }
   .purchase-nav-link-active .purchase-nav-icon {
     @apply bg-brand text-white shadow-sm;
   }
   .purchase-icon-button {
-    @apply grid size-11 shrink-0 place-items-center rounded-xl border border-line bg-surface text-muted transition hover:border-brand/25 hover:bg-brand-soft hover:text-brand;
+    @apply grid size-10 shrink-0 place-items-center rounded-lg border border-line bg-surface text-muted transition hover:border-brand/25 hover:bg-brand-soft hover:text-brand;
   }
   .account-trigger {
-    @apply flex min-h-11 max-w-56 items-center gap-2 rounded-xl border border-line bg-surface px-1.5 pr-2 transition hover:border-brand/25 hover:bg-brand-soft;
+    @apply flex h-10 max-w-56 items-center gap-2 rounded-lg border border-line bg-surface px-1.5 pr-2 transition hover:border-brand/25 hover:bg-brand-soft;
   }
   .purchase-paper {
     @apply rounded-2xl border border-line bg-surface;
@@ -146,18 +147,31 @@ textarea {
   .purchase-metric-amount {
     @apply border-t-3 border-t-brand bg-brand-soft;
   }
+  /*
+   * Escala de controles alineada con la consola (tamaño lg de shadcn): 40 px
+   * para botones y campos, 32 px para acciones compactas de tablas y listas.
+   */
   .purchase-primary {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-on-brand shadow-sm transition hover:-translate-y-px hover:bg-brand-strong hover:shadow-md disabled:translate-y-0 disabled:opacity-50;
+    @apply inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-brand px-4 text-sm font-semibold whitespace-nowrap text-on-brand shadow-sm transition hover:bg-brand-strong disabled:opacity-50 [&_svg]:size-4;
   }
   .purchase-panel {
     @apply rounded-2xl border border-line bg-surface p-4 sm:p-5;
     box-shadow: 0 14px 40px rgb(36 40 64 / 4%);
   }
   .purchase-secondary {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line bg-surface px-4 py-2.5 text-sm font-semibold hover:bg-surface-muted disabled:opacity-50;
+    @apply inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-line bg-surface px-4 text-sm font-semibold whitespace-nowrap text-ink transition hover:bg-surface-muted disabled:opacity-50 [&_svg]:size-4;
+  }
+  .purchase-danger {
+    @apply inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-red-700 px-4 text-sm font-semibold whitespace-nowrap text-white transition hover:bg-red-800 disabled:opacity-50 [&_svg]:size-4;
+  }
+  .purchase-button-sm {
+    @apply h-8 gap-1.5 px-3 text-xs;
   }
   .purchase-field {
-    @apply min-h-11 w-full rounded-lg border border-line bg-canvas px-3 py-2.5 text-ink;
+    @apply h-10 w-full min-w-0 rounded-lg border border-line bg-canvas px-3 text-base font-normal text-ink transition outline-none placeholder:text-muted focus:border-brand focus:ring-2 focus:ring-brand/20 disabled:opacity-60 aria-invalid:border-red-300 sm:text-sm;
+  }
+  textarea.purchase-field {
+    @apply h-auto min-h-24 py-2;
   }
   .purchase-page-header {
     @apply flex flex-col gap-4 rounded-2xl border border-line bg-surface p-4 sm:flex-row sm:items-end sm:justify-between sm:p-5;

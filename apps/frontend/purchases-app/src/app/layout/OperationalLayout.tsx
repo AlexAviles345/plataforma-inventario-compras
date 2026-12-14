@@ -41,7 +41,7 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
           }
         >
           <span className="purchase-nav-icon">
-            <Icon className="size-5" aria-hidden="true" />
+            <Icon aria-hidden="true" />
           </span>
           <span>{label}</span>
         </NavLink>
@@ -95,7 +95,7 @@ function SignOutDialog({
       className="w-full max-w-md rounded-2xl border border-line bg-surface p-6 shadow-2xl"
     >
       <div className="grid size-11 place-items-center rounded-xl bg-red-50 text-red-700">
-        <LogOut aria-hidden="true" className="size-5" />
+        <LogOut aria-hidden="true" className="size-4.5" />
       </div>
       <h2 id="signout-title" className="mt-4 text-xl font-semibold">
         ¿Cerrar sesión?
@@ -117,7 +117,7 @@ function SignOutDialog({
           data-autofocus
           disabled={pending}
           onClick={onCancel}
-          className="rounded-lg border border-line px-4 py-2.5 text-sm font-semibold hover:bg-surface-muted"
+          className="purchase-secondary"
         >
           Cancelar
         </button>
@@ -125,7 +125,7 @@ function SignOutDialog({
           type="button"
           disabled={pending}
           onClick={onConfirm}
-          className="rounded-lg bg-red-700 px-4 py-2.5 text-sm font-semibold text-on-brand hover:bg-red-800 disabled:opacity-60"
+          className="purchase-danger"
         >
           {pending ? 'Cerrando…' : 'Cerrar sesión'}
         </button>
@@ -198,7 +198,7 @@ export function OperationalLayout() {
               aria-label="Abrir navegación"
               onClick={() => setMobileOpen(true)}
             >
-              <Menu aria-hidden="true" className="size-5" />
+              <Menu aria-hidden="true" className="size-4.5" />
             </button>
             <span className="font-display text-xl lg:hidden">Compras</span>
             <div className="hidden min-w-0 lg:block">
@@ -222,7 +222,7 @@ export function OperationalLayout() {
               aria-label="Cerrar sesión"
               title="Cerrar sesión"
             >
-              <LogOut aria-hidden="true" className="size-5" />
+              <LogOut aria-hidden="true" className="size-4.5" />
             </button>
           </div>
         </header>
@@ -254,7 +254,7 @@ export function OperationalLayout() {
             data-autofocus
             aria-label="Cerrar navegación"
             onClick={() => setMobileOpen(false)}
-            className="rounded-lg p-2 text-white/70 hover:bg-white/10 hover:text-white"
+            className="grid size-10 place-items-center rounded-lg text-white/70 hover:bg-white/10 hover:text-white"
           >
             <X aria-hidden="true" className="size-5" />
           </button>

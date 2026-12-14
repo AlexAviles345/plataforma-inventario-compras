@@ -158,7 +158,7 @@ function OrdersFiltersPanel({
             setRequesterError(undefined);
             onApply({ limit: filters.limit });
           }}
-          className="purchase-secondary px-3"
+          className="purchase-secondary size-10 px-0"
         >
           <RotateCcw className="size-4" />
         </button>
@@ -229,17 +229,17 @@ function OrdersTable({
         id: 'actions',
         header: 'Acciones',
         cell: ({ row }) => (
-          <div className="flex flex-wrap gap-2">
+          <div className="flex gap-2">
             <Link
               to={`/ordenes/${row.original.id}`}
-              className="inline-flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-sm"
+              className="purchase-secondary purchase-button-sm"
             >
               <Eye className="size-4" /> Ver
             </Link>
             {row.original.status === 'DRAFT' && (
               <Link
                 to={`/ordenes/${row.original.id}/editar`}
-                className="inline-flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-sm"
+                className="purchase-secondary purchase-button-sm"
               >
                 <Pencil className="size-4" /> Editar
               </Link>
@@ -270,7 +270,7 @@ function OrdersTable({
                   <th
                     key={header.id}
                     scope="col"
-                    className="px-4 py-3 font-medium"
+                    className="h-10 px-4 font-medium"
                   >
                     {header.isPlaceholder
                       ? null
@@ -302,7 +302,7 @@ function OrdersTable({
                     }
                     data-primary={cell.column.id === 'supplierName'}
                     data-action={cell.column.id === 'actions'}
-                    className="px-4 py-4"
+                    className="px-4 py-3"
                   >
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
                   </td>
@@ -406,7 +406,7 @@ export function OrdersPage() {
                 limit: Number(event.target.value),
               })
             }
-            className="rounded-lg border border-line bg-surface px-2 py-1.5"
+            className="purchase-field h-8 w-auto px-2"
           >
             {PAGE_SIZES.map((size) => (
               <option key={size} value={size}>
@@ -458,7 +458,7 @@ export function OrdersPage() {
               type="button"
               disabled={filters.page <= 1}
               onClick={() => setPage(filters.page - 1)}
-              className="purchase-secondary"
+              className="purchase-secondary purchase-button-sm"
             >
               Anterior
             </button>
@@ -469,7 +469,7 @@ export function OrdersPage() {
                 filters.page >= ordersQuery.data.meta.totalPages
               }
               onClick={() => setPage(filters.page + 1)}
-              className="purchase-secondary"
+              className="purchase-secondary purchase-button-sm"
             >
               Siguiente
             </button>

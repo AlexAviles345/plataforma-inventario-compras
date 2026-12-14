@@ -68,7 +68,7 @@ function ConflictPanel({
       <button
         type="button"
         onClick={onReload}
-        className="mt-3 rounded-lg border border-amber-200 px-3 py-2 text-sm"
+        className="purchase-secondary purchase-button-sm mt-3 border-amber-200"
       >
         Recargar orden
       </button>
@@ -145,7 +145,7 @@ export function SubmitOrderDialog({
           data-autofocus
           disabled={mutation.isPending}
           onClick={onClose}
-          className="rounded-lg border border-line px-4 py-2"
+          className="purchase-secondary"
         >
           Volver
         </button>
@@ -153,7 +153,7 @@ export function SubmitOrderDialog({
           type="button"
           disabled={mutation.isPending}
           onClick={submit}
-          className="flex items-center gap-2 rounded-lg bg-brand px-4 py-2 font-semibold text-on-brand disabled:opacity-60"
+          className="purchase-primary"
         >
           {mutation.isPending ? (
             <LoaderCircle className="size-4 animate-spin" />
@@ -234,7 +234,7 @@ export function CancelOrderDialog({
           value={reason}
           disabled={mutation.isPending}
           onChange={(event) => setReason(event.target.value)}
-          className="resize-none rounded-lg border border-line bg-canvas px-3 py-2.5"
+          className="purchase-field resize-none"
         />
         <span id="cancelReasonCount" className="text-right text-xs text-muted">
           {reason.length}/500
@@ -257,7 +257,7 @@ export function CancelOrderDialog({
           data-autofocus
           disabled={mutation.isPending}
           onClick={onClose}
-          className="rounded-lg border border-line px-4 py-2"
+          className="purchase-secondary"
         >
           Volver
         </button>
@@ -265,7 +265,7 @@ export function CancelOrderDialog({
           type="button"
           disabled={mutation.isPending}
           onClick={cancel}
-          className="flex items-center gap-2 rounded-lg bg-red-700 px-4 py-2 font-semibold text-on-brand disabled:opacity-60"
+          className="purchase-danger"
         >
           {mutation.isPending ? (
             <LoaderCircle className="size-4 animate-spin" />

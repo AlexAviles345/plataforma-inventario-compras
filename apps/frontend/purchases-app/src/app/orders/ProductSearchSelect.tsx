@@ -60,12 +60,14 @@ export function ProductSearchSelect({
         aria-label={`Producto seleccionado de la línea ${lineNumber}`}
         aria-invalid={invalid}
         aria-describedby={describedBy}
-        className={`rounded-lg border bg-canvas p-3 ${invalid ? 'border-red-200' : 'border-line'}`}
+        className={`flex min-h-10 items-center rounded-lg border bg-canvas px-3 py-1.5 ${invalid ? 'border-red-300' : 'border-line'}`}
       >
-        <div className="flex items-start justify-between gap-3">
+        <div className="flex w-full items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="truncate font-medium">{displayedProduct.name}</p>
-            <p className="mt-1 text-xs text-muted">
+            <p className="truncate text-sm font-medium">
+              {displayedProduct.name}
+            </p>
+            <p className="truncate text-xs text-muted">
               {displayedProduct.sku} · {displayedProduct.unit} · Existencia
               reportada: {displayedProduct.stockOnHand}
             </p>
@@ -80,9 +82,9 @@ export function ProductSearchSelect({
               setSearch('');
               setOpen(true);
             }}
-            className="rounded-lg border border-line p-1.5 text-muted disabled:opacity-50"
+            className="grid size-8 shrink-0 place-items-center rounded-md border border-line text-muted hover:bg-surface-muted hover:text-ink disabled:opacity-50"
           >
-            <X className="size-4" />
+            <X className="size-4" aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -92,7 +94,7 @@ export function ProductSearchSelect({
   return (
     <div className="relative">
       <div className="relative">
-        <PackageSearch className="pointer-events-none absolute top-3 left-3 size-4 text-muted" />
+        <PackageSearch className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
         <input
           ref={inputRef}
           type="search"
@@ -125,10 +127,10 @@ export function ProductSearchSelect({
               }
             }
           }}
-          className={`w-full rounded-lg border bg-canvas py-2.5 pr-3 pl-9 text-sm ${invalid ? 'border-red-200' : 'border-line'}`}
+          className="purchase-field pr-9 pl-9"
         />
         {productsQuery.isFetching && (
-          <LoaderCircle className="absolute top-3 right-3 size-4 animate-spin text-muted" />
+          <LoaderCircle className="absolute top-1/2 right-3 size-4 -translate-y-1/2 animate-spin text-muted" />
         )}
       </div>
 

@@ -35,7 +35,7 @@ export function PasswordInput({
           type={visible ? 'text' : 'password'}
           autoComplete={autoComplete}
           maxLength={128}
-          className="purchase-field pr-12"
+          className="purchase-field pr-11"
           aria-invalid={Boolean(error)}
           value={value}
           onChange={(event) => onChange(event.target.value)}
@@ -43,7 +43,7 @@ export function PasswordInput({
         <button
           type="button"
           onClick={() => setVisible((current) => !current)}
-          className="absolute inset-y-0 right-0 grid w-12 place-items-center rounded-r-md text-muted hover:text-ink"
+          className="absolute inset-y-0 right-0 grid w-10 place-items-center rounded-r-lg text-muted hover:text-ink"
           aria-label={visible ? 'Ocultar contraseña' : 'Ver contraseña'}
         >
           {visible ? (

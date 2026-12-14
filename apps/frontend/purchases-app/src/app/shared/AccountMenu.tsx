@@ -147,7 +147,7 @@ export function AccountMenu() {
             <div className="relative border-b border-line bg-brand-soft p-6 pr-14">
               <button
                 type="button"
-                className="absolute top-4 right-4 grid size-9 place-items-center rounded-lg text-muted hover:bg-surface hover:text-ink"
+                className="absolute top-4 right-4 grid size-10 place-items-center rounded-lg text-muted hover:bg-surface hover:text-ink"
                 onClick={close}
                 aria-label="Cerrar mi cuenta"
               >
@@ -211,7 +211,7 @@ export function AccountMenu() {
                     </h3>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <span className="rounded-full border border-line bg-canvas px-3 py-1.5 text-xs font-semibold">
+                    <span className="rounded-full border border-line bg-canvas px-2 py-0.5 text-xs font-semibold">
                       {accountRole}
                     </span>
                   </div>
@@ -244,7 +244,7 @@ export function AccountMenu() {
             <div className="relative border-b border-line bg-brand-soft p-6 pr-14">
               <button
                 type="button"
-                className="absolute top-4 right-4 grid size-9 place-items-center rounded-lg text-muted hover:bg-surface hover:text-ink"
+                className="absolute top-4 right-4 grid size-10 place-items-center rounded-lg text-muted hover:bg-surface hover:text-ink"
                 onClick={close}
                 disabled={pending}
                 aria-label="Cerrar cambio de contraseña"
@@ -290,7 +290,7 @@ export function AccountMenu() {
                 Contraseña actual
                 <input
                   data-autofocus
-                  className="rounded-xl border border-line bg-canvas px-3 py-2.5 font-normal outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
+                  className="purchase-field"
                   type="password"
                   autoComplete="current-password"
                   required
@@ -303,7 +303,7 @@ export function AccountMenu() {
               <label className="grid gap-2 text-sm font-semibold">
                 Nueva contraseña
                 <input
-                  className="rounded-xl border border-line bg-canvas px-3 py-2.5 font-normal outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
+                  className="purchase-field"
                   type="password"
                   autoComplete="new-password"
                   required
@@ -317,7 +317,7 @@ export function AccountMenu() {
               <label className="grid gap-2 text-sm font-semibold">
                 Confirmar nueva contraseña
                 <input
-                  className="rounded-xl border border-line bg-canvas px-3 py-2.5 font-normal outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
+                  className="purchase-field"
                   type="password"
                   autoComplete="new-password"
                   required
@@ -344,14 +344,14 @@ export function AccountMenu() {
                     resetForm();
                     setView('profile');
                   }}
-                  className="rounded-xl border border-line px-4 py-2.5 font-semibold hover:bg-canvas"
+                  className="purchase-secondary"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={pending}
-                  className="rounded-xl bg-brand px-4 py-2.5 font-semibold text-on-brand hover:brightness-95 disabled:opacity-60"
+                  className="purchase-primary"
                 >
                   {pending ? 'Guardando…' : 'Guardar contraseña'}
                 </button>

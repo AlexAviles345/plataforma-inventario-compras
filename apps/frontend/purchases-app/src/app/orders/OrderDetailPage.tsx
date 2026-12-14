@@ -51,19 +51,19 @@ function OrderLines({ order }: { order: PurchaseOrder }) {
           </caption>
           <thead className="bg-canvas/60 text-xs text-muted uppercase">
             <tr>
-              <th scope="col" className="px-4 py-3 font-medium">
+              <th scope="col" className="h-10 px-4 font-medium">
                 Producto registrado
               </th>
-              <th scope="col" className="px-4 py-3 text-right font-medium">
+              <th scope="col" className="h-10 px-4 text-right font-medium">
                 Cantidad
               </th>
-              <th scope="col" className="px-4 py-3 text-right font-medium">
+              <th scope="col" className="h-10 px-4 text-right font-medium">
                 Precio
               </th>
-              <th scope="col" className="px-4 py-3 text-right font-medium">
+              <th scope="col" className="h-10 px-4 text-right font-medium">
                 Importe
               </th>
-              <th scope="col" className="px-4 py-3 font-medium">
+              <th scope="col" className="h-10 px-4 font-medium">
                 Catálogo actual
               </th>
             </tr>
@@ -73,20 +73,20 @@ function OrderLines({ order }: { order: PurchaseOrder }) {
               const changed = catalogChanged(line);
               return (
                 <tr key={line.id}>
-                  <td className="px-4 py-4">
+                  <td className="px-4 py-3">
                     <p className="font-medium">{line.nameSnapshot}</p>
                     <p className="mt-1 text-xs text-muted">
                       {line.skuSnapshot} · {line.unit}
                     </p>
                   </td>
-                  <td className="px-4 py-4 text-right">{line.quantity}</td>
-                  <td className="px-4 py-4 text-right font-mono text-sm">
+                  <td className="px-4 py-3 text-right">{line.quantity}</td>
+                  <td className="px-4 py-3 text-right font-mono text-sm">
                     {formatMxn(line.unitPrice)}
                   </td>
-                  <td className="px-4 py-4 text-right font-mono text-sm font-semibold">
+                  <td className="px-4 py-3 text-right font-mono text-sm font-semibold">
                     {formatMxn(line.lineTotal)}
                   </td>
-                  <td className="px-4 py-4">
+                  <td className="px-4 py-3">
                     {line.currentCatalog ? (
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
@@ -249,7 +249,7 @@ export function OrderDetailPage() {
           <button
             type="button"
             onClick={() => setHistoryOpen(true)}
-            className="flex items-center gap-2 rounded-lg border border-line px-4 py-2.5 text-sm font-medium"
+            className="purchase-secondary"
           >
             <History className="size-4" /> Historial
           </button>
@@ -257,7 +257,7 @@ export function OrderDetailPage() {
             <>
               <Link
                 to={`/ordenes/${order.id}/editar`}
-                className="flex items-center gap-2 rounded-lg border border-line px-4 py-2.5 text-sm font-medium"
+                className="purchase-secondary"
               >
                 <Pencil className="size-4" /> Editar
               </Link>
@@ -265,7 +265,7 @@ export function OrderDetailPage() {
                 type="button"
                 aria-expanded={submitOpen}
                 onClick={() => setSubmitOpen(true)}
-                className="flex items-center gap-2 rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-on-brand"
+                className="purchase-primary"
               >
                 <Send className="size-4" /> Enviar orden
               </button>
@@ -276,7 +276,7 @@ export function OrderDetailPage() {
               type="button"
               aria-expanded={cancelOpen}
               onClick={() => setCancelOpen(true)}
-              className="flex items-center gap-2 rounded-lg bg-red-700 px-4 py-2.5 text-sm font-semibold text-on-brand"
+              className="purchase-danger"
             >
               <Ban className="size-4" /> Cancelar orden
             </button>

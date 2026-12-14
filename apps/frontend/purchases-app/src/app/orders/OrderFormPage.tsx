@@ -217,7 +217,7 @@ function OrderForm({
               mutation.reset();
               onReload();
             }}
-            className="mt-4 rounded-lg border border-amber-200 px-4 py-2 text-sm font-medium"
+            className="purchase-secondary purchase-button-sm mt-4 border-amber-200"
           >
             Recargar orden
           </button>

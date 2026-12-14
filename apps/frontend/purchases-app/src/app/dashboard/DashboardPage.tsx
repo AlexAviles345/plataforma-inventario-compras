@@ -131,7 +131,7 @@ export function DashboardPage() {
             </div>
             <Link
               to="/ordenes"
-              className="rounded-lg border border-line px-3 py-2 text-sm font-medium"
+              className="purchase-secondary purchase-button-sm"
             >
               Ver todas
             </Link>

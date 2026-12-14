@@ -100,9 +100,9 @@ export function OrderHistoryPanel({
           data-autofocus
           onClick={onClose}
           aria-label="Cerrar historial"
-          className="rounded-lg border border-line p-2"
+          className="purchase-icon-button"
         >
-          <X className="size-5" />
+          <X className="size-4" aria-hidden="true" />
         </button>
       </header>
 

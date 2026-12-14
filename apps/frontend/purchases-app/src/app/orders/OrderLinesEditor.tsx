@@ -68,13 +68,13 @@ export function OrderLinesEditor({
             <fieldset
               key={field.id}
               disabled={disabled}
-              className="relative grid gap-4 rounded-2xl border border-line bg-canvas/50 p-4 pt-12 sm:p-5 sm:pt-12 xl:grid-cols-[minmax(18rem,1.6fr)_8rem_11rem_11rem_auto] xl:items-start"
+              className="relative grid gap-4 rounded-2xl border border-line bg-canvas/50 p-4 pt-12 sm:p-5 sm:pt-12 sm:grid-cols-2 xl:grid-cols-[minmax(16rem,1fr)_7rem_9rem_10rem_auto] xl:items-start"
             >
               <legend className="sr-only">Línea {index + 1}</legend>
-              <span className="absolute top-4 left-4 rounded-full bg-brand-soft px-3 py-1 text-xs font-semibold text-brand">
+              <span className="absolute top-4 left-4 rounded-full bg-brand-soft px-2 py-0.5 text-xs font-semibold text-brand">
                 Línea {index + 1}
               </span>
-              <div className="grid gap-2">
+              <div className="grid min-w-0 gap-2 sm:col-span-2 xl:col-span-1">
                 <span className="text-sm font-medium">Producto</span>
                 <Controller
                   control={form.control}
@@ -111,20 +111,21 @@ export function OrderLinesEditor({
                 )}
               </div>
 
-              <label className="grid gap-2 text-sm font-medium">
+              <label className="grid min-w-0 gap-2 text-sm font-medium">
                 Cantidad
                 <input
                   id={`lines.${index}.quantity`}
                   type="number"
                   min={1}
                   step={1}
+                  autoComplete="off"
                   aria-invalid={Boolean(errors?.quantity)}
                   aria-describedby={
                     errors?.quantity
                       ? `lines.${index}.quantity-error`
                       : undefined
                   }
-                  className="rounded-lg border border-line bg-canvas px-3 py-2.5"
+                  className="purchase-field tabular-nums"
                   {...form.register(`lines.${index}.quantity`, {
                     valueAsNumber: true,
                   })}
@@ -140,11 +141,12 @@ export function OrderLinesEditor({
                 )}
               </label>
 
-              <label className="grid gap-2 text-sm font-medium">
+              <label className="grid min-w-0 gap-2 text-sm font-medium">
                 Precio unitario
                 <input
                   id={`lines.${index}.unitPrice`}
                   inputMode="decimal"
+                  autoComplete="off"
                   placeholder="0.00"
                   aria-invalid={Boolean(errors?.unitPrice)}
                   aria-describedby={
@@ -152,7 +154,7 @@ export function OrderLinesEditor({
                       ? `lines.${index}.unitPrice-error`
                       : undefined
                   }
-                  className="rounded-lg border border-line bg-canvas px-3 py-2.5 font-mono"
+                  className="purchase-field font-mono tabular-nums"
                   {...form.register(`lines.${index}.unitPrice`)}
                 />
                 {errors?.unitPrice?.message && (
@@ -166,9 +168,9 @@ export function OrderLinesEditor({
                 )}
               </label>
 
-              <div className="grid gap-2 text-sm font-medium">
+              <div className="grid min-w-0 gap-2 text-sm font-medium">
                 <span>Importe</span>
-                <output className="rounded-lg bg-surface px-3 py-2.5 font-mono">
+                <output className="flex h-10 items-center justify-end rounded-lg border border-line bg-surface px-3 font-mono tabular-nums">
                   {calculated ? formatMxn(calculated.toFixed(2)) : '—'}
                 </output>
               </div>
@@ -178,9 +180,9 @@ export function OrderLinesEditor({
                 disabled={disabled || fields.length === 1}
                 onClick={() => remove(index)}
                 aria-label={`Eliminar línea ${index + 1}`}
-                className="mt-7 grid size-11 place-items-center rounded-xl border border-red-100 text-red-800 hover:bg-red-50 disabled:opacity-30"
+                className="grid size-10 place-items-center self-end rounded-lg border border-red-100 bg-surface text-red-800 hover:bg-red-50 disabled:opacity-30 xl:mt-7 xl:self-start"
               >
-                <Trash2 className="size-5" />
+                <Trash2 className="size-4" aria-hidden="true" />
               </button>
             </fieldset>
           );
