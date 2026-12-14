@@ -31,7 +31,7 @@ export function UsersPage() {
       <header className="purchase-page-header">
         <div>
           <p className="purchase-eyebrow">Administración de compras</p>
-          <h1 className="mt-2 text-4xl">Usuarios de {SYSTEM_NAME}</h1>
+          <h1 className="mt-2 text-3xl">Usuarios de {SYSTEM_NAME}</h1>
           <p className="mt-2 text-muted">
             Da, cambia o retira el acceso a {SYSTEM_NAME}. Los demás sistemas
             los administra su propio administrador.

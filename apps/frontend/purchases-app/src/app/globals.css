@@ -104,7 +104,7 @@ textarea {
       linear-gradient(180deg, #202741 0%, #171d34 100%);
   }
   .purchase-topbar {
-    @apply sticky top-0 z-50 flex min-h-20 items-center justify-between gap-3 border-b border-line bg-surface/90 px-4 py-3 backdrop-blur-xl sm:px-6 lg:px-8;
+    @apply sticky top-0 z-50 flex min-h-18 items-center justify-between gap-3 border-b border-line bg-surface/90 px-4 py-2.5 backdrop-blur-xl sm:px-6 lg:px-8;
     box-shadow: 0 8px 28px rgb(32 39 65 / 4%);
   }
   .purchase-nav-link {
@@ -140,7 +140,7 @@ textarea {
     @apply text-xs font-semibold tracking-[0.18em] text-brand uppercase;
   }
   .purchase-metric {
-    @apply rounded-2xl border border-line bg-surface p-5;
+    @apply rounded-2xl border border-line bg-surface p-4;
     box-shadow: 0 10px 28px rgb(36 40 64 / 4%);
   }
   .purchase-metric-amount {
@@ -150,7 +150,7 @@ textarea {
     @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-on-brand shadow-sm transition hover:-translate-y-px hover:bg-brand-strong hover:shadow-md disabled:translate-y-0 disabled:opacity-50;
   }
   .purchase-panel {
-    @apply rounded-2xl border border-line bg-surface p-5 sm:p-6;
+    @apply rounded-2xl border border-line bg-surface p-4 sm:p-5;
     box-shadow: 0 14px 40px rgb(36 40 64 / 4%);
   }
   .purchase-secondary {
@@ -160,11 +160,11 @@ textarea {
     @apply min-h-11 w-full rounded-lg border border-line bg-canvas px-3 py-2.5 text-ink;
   }
   .purchase-page-header {
-    @apply flex flex-col gap-5 rounded-2xl border border-line bg-surface p-5 sm:flex-row sm:items-end sm:justify-between sm:p-7;
+    @apply flex flex-col gap-4 rounded-2xl border border-line bg-surface p-4 sm:flex-row sm:items-end sm:justify-between sm:p-5;
     box-shadow: 0 14px 40px rgb(36 40 64 / 5%);
   }
   .purchase-filter-panel {
-    @apply rounded-2xl border border-line bg-surface p-5;
+    @apply rounded-2xl border border-line bg-surface p-4;
     box-shadow: 0 8px 24px rgb(36 40 64 / 3%);
   }
   .purchase-table-shell {

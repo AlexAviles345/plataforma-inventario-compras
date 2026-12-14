@@ -76,7 +76,7 @@ export function DashboardPage() {
       <header className="purchase-page-header">
         <div>
           <p className="purchase-eyebrow">Centro de compras</p>
-          <h1 className="mt-3 text-4xl tracking-tight sm:text-5xl">Resumen</h1>
+          <h1 className="mt-2 text-3xl tracking-tight">Resumen</h1>
           <p className="mt-2 max-w-2xl text-muted">
             Indicadores de las órdenes que puedes consultar según tu rol.
           </p>

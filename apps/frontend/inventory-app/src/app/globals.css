@@ -55,17 +55,17 @@ textarea {
     @apply text-xl font-semibold;
   }
   .panel {
-    @apply rounded-2xl border border-line bg-surface p-5 sm:p-6;
+    @apply rounded-2xl border border-line bg-surface p-4 sm:p-5;
     box-shadow: 0 12px 35px rgb(32 45 36 / 4%);
   }
   .primary {
-    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-md bg-brand px-5 py-3 font-semibold text-on-brand hover:bg-brand-strong disabled:opacity-50;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-brand px-4 py-2.5 text-sm font-semibold text-on-brand hover:bg-brand-strong disabled:opacity-50;
   }
   .secondary {
-    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-md border border-line bg-surface px-4 py-3 text-sm font-semibold hover:bg-surface-muted disabled:opacity-50;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-line bg-surface px-4 py-2.5 text-sm font-semibold hover:bg-surface-muted disabled:opacity-50;
   }
   .field {
-    @apply min-h-12 w-full rounded-md border border-line bg-surface px-4 py-3 text-ink placeholder:text-muted;
+    @apply min-h-11 w-full rounded-md border border-line bg-surface px-3 py-2.5 text-sm text-ink placeholder:text-muted;
   }
   .skip-link {
     @apply fixed top-2 left-2 z-60 -translate-y-20 rounded-md bg-brand p-3 text-on-brand focus:translate-y-0;
@@ -103,7 +103,7 @@ textarea {
     @apply shrink-0 rounded-md border border-line bg-surface-muted px-3 py-2 font-mono text-sm font-semibold tabular-nums;
   }
   .warehouse-page-header {
-    @apply flex flex-col gap-4 rounded-2xl border border-line bg-surface/75 p-5 sm:flex-row sm:items-end sm:justify-between sm:p-6;
+    @apply flex flex-col gap-4 rounded-2xl border border-line bg-surface/75 p-4 sm:flex-row sm:items-end sm:justify-between sm:p-5;
     box-shadow: 0 12px 35px rgb(32 45 36 / 4%);
   }
   .warehouse-filter-panel {

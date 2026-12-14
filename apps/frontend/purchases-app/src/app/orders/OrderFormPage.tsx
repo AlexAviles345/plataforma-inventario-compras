@@ -169,7 +169,7 @@ function OrderForm({
             <ArrowLeft className="size-4" /> Volver a órdenes
           </Link>
           <p className="purchase-eyebrow">Documento de compra</p>
-          <h1 className="mt-2 text-4xl tracking-tight">
+          <h1 className="mt-2 text-3xl tracking-tight">
             {order ? 'Editar orden' : 'Nueva orden de compra'}
           </h1>
           <p className="mt-2 max-w-2xl text-muted">

@@ -165,7 +165,7 @@ export function OperationalLayout() {
       </a>
 
       <aside className="purchase-sidebar hidden text-on-brand lg:fixed lg:inset-y-0 lg:z-50 lg:flex lg:w-68 lg:flex-col">
-        <div className="border-b border-white/10 px-6 py-7">
+        <div className="border-b border-white/10 px-6 py-5">
           <Brand />
         </div>
         <p className="px-6 pt-7 text-[10px] font-semibold tracking-[0.2em] text-white/50 uppercase">
@@ -230,7 +230,7 @@ export function OperationalLayout() {
         <main
           id="main-content"
           tabIndex={-1}
-          className="mx-auto w-full max-w-[92rem] p-4 sm:p-6 lg:px-10 lg:py-9"
+          className="mx-auto w-full max-w-6xl p-4 sm:p-6 lg:px-8 lg:py-8"
         >
           <Outlet />
         </main>

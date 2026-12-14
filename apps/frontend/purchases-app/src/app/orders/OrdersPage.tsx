@@ -357,7 +357,7 @@ export function OrdersPage() {
       <header className="purchase-page-header">
         <div>
           <p className="purchase-eyebrow">Gestión documental</p>
-          <h1 className="mt-2 text-4xl tracking-tight">Órdenes de compra</h1>
+          <h1 className="mt-2 text-3xl tracking-tight">Órdenes de compra</h1>
           <p className="mt-2 text-muted">
             Consulta y filtra las órdenes disponibles para tu rol.
           </p>
