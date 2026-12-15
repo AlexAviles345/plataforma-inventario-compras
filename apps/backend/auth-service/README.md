@@ -100,7 +100,7 @@ Las contraseñas se guardan con Argon2id y nunca aparecen en respuestas, eventos
 
 ### Bitácora (`logbook`)
 
-Cada alta, cambio o baja en `users`, `user_systems` y `systems` la registra un trigger de PostgreSQL, venga de la aplicación o de un cliente SQL. Al iniciar cada transacción, `LogbookSubscriber` (`src/logbook`) pasa a la base el contexto de la petición con `set_config('logbook.*', ..., true)`: persona, rol (`SISTEMA:ROL`), IP (que el Gateway reenvía en `X-Forwarded-For`), user agent y `request_id`. `describeTransaction` nombra la operación de negocio (`USER_CREATED`, `USER_UPDATED`, `PASSWORD_CHANGED`, `BOOTSTRAP_ADMIN`) y su descripción.
+Cada alta, cambio o baja en `users`, `user_systems` y `systems` la registra un trigger de PostgreSQL, venga de la aplicación o de un cliente SQL. Al iniciar cada transacción, `LogbookSubscriber` (`src/logbook`) pasa a la base el contexto de la petición con `set_config('logbook.*', ..., true)`: persona, rol (`SISTEMA:ROL`), IP (que el Gateway reenvía en `X-Client-Ip`), user agent y `request_id`. `describeTransaction` nombra la operación de negocio (`USER_CREATED`, `USER_UPDATED`, `PASSWORD_CHANGED`, `BOOTSTRAP_ADMIN`) y su descripción.
 
 El trigger decide el origen (`source`):
 

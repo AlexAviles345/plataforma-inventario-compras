@@ -127,10 +127,64 @@ del acknowledgement; mientras alguno siga sin resolver, la readiness informa
 `UNIQUE (consumer_group, original_topic, partition_number, offset_value)`: si la
 misma posición vuelve a la DLQ, el incidente se reabre en lugar de duplicarse.
 
+### `logbook`
+
+Bitácora propia de cada servicio de dominio, con la misma forma en los tres: quién
+hizo qué, desde dónde y con qué resultado. No sustituye al outbox ni a los
+historiales que ve el usuario (`stock_adjustments`, `purchase_order_history`). Solo
+admite inserciones: un trigger rechaza `UPDATE` y `DELETE` y fuerza `db_user`.
+
+| Columna | Tipo lógico | Nulo | Regla o propósito |
+| --- | --- | --- | --- |
+| `id` | bigint identidad | No | PK; orden de inserción |
+| `source` | varchar(20) | No | `SYSTEM` (petición HTTP), `JOB` (proceso sin persona) o `DATABASE` (cambio fuera de la aplicación) |
+| `affected_table` | varchar(100) | Sí | Tabla del cambio; nulo en eventos de la aplicación |
+| `operation` | varchar(10) | Sí | `INSERT`, `UPDATE` o `DELETE`; nulo en eventos de la aplicación |
+| `record_id` | varchar(100) | Sí | Clave del registro; las filas hijas usan `padre:hijo` |
+| `module` | varchar(100) | No | Área funcional, por ejemplo `Órdenes de compra` |
+| `entity` | varchar(100) | Sí | Entidad legible, por ejemplo `Producto` |
+| `action` | varchar(255) | No | Acción de negocio (`ORDER_SUBMITTED`) o la operación si no hay contexto |
+| `description` | text | Sí | Resumen legible de la operación |
+| `transaction_id` | varchar(36) | Sí | Id que asigna la base; agrupa las filas de una transacción |
+| `request_id` | UUID | Sí | Correlación con la petición (`X-Request-Id`) |
+| `previous_data` | JSON | Sí | Fila anterior; en `UPDATE`, solo las columnas que cambiaron |
+| `new_data` | JSON | Sí | Fila nueva, o datos del evento (código de error en un rechazo) |
+| `user_application` | varchar(100) | Sí | UUID del usuario de la aplicación |
+| `user_role` | varchar(100) | Sí | `SISTEMA:ROL` del token |
+| `db_user` | varchar | No | Usuario de base que hizo el cambio; lo fija la base |
+| `ip` | varchar | Sí | IP del cliente (`X-Client-Ip` del Gateway) o de la conexión en `DATABASE` |
+| `user_agent` | text | Sí | User agent del cliente o `application_name` de la conexión |
+| `is_successful` | boolean | No | `false` en intentos rechazados |
+| `error_message` | text | Sí | Obligatorio si `is_successful` es `false` |
+| `created_at` | timestamp UTC | No | Momento del registro |
+
+Índices: `(created_at, id)`, `(user_application, created_at)`,
+`(affected_table, record_id, created_at)`, `(action, created_at)` y `(request_id)`.
+
+Los cambios de las tablas de negocio los escriben triggers, vengan de donde vengan.
+La aplicación declara su contexto al inicio de cada transacción (`set_config` local
+en PostgreSQL, variables de sesión `@logbook_*` en MySQL). El trigger solo lo acepta
+si el cambio llega con el usuario de base de la aplicación; si no, el origen es
+`DATABASE` y se guardan los datos de la conexión. Los eventos que no cambian filas
+(inicios de sesión, intentos rechazados) los inserta la aplicación, fuera de la
+transacción que se deshace. Los valores protegidos, como `password_hash`, se guardan
+como `[protegido]`.
+
+| Servicio | Tablas con trigger | Eventos de la aplicación | Consulta |
+| --- | --- | --- | --- |
+| Auth | `users`, `user_systems`, `systems` | Inicio y cierre de sesión, intentos fallidos, reutilización de refresh token | `GET /api/auth/logbook` (ADMIN con consola) |
+| Inventory | `products`, `stock_adjustments` | Conflictos 409 al crear o editar | `GET /api/inventory/logbook` (ADMIN) |
+| Purchases | `purchase_orders`, `purchase_order_lines` | Rechazos 403/409 de crear, editar, enviar y cancelar | `GET /api/purchases/logbook` (ADMIN) |
+
+En MySQL el id de transacción no es visible sin el privilegio `PROCESS`: la base
+genera un UUID en la primera fila de cada transacción. El servidor arranca con
+`--log-bin-trust-function-creators=1` para que el usuario de la aplicación pueda
+crear los triggers.
+
 ## Auth (PostgreSQL)
 
 Auth es propietario de usuarios, sistemas, asignaciones y credenciales. Sus tablas
-del MVP son `users`, `systems`, `user_systems`, `auth_audit_log`, `outbox_events` y
+del MVP son `users`, `systems`, `user_systems`, `logbook`, `outbox_events` y
 `refresh_sessions`.
 
 ### `users`
@@ -183,25 +237,6 @@ Lleva `UNIQUE (user_id, system_code)`. Los checks permiten `ADMIN` o
 `INVENTORY_MANAGER` para INVENTORY, y `ADMIN` o `PURCHASES_AGENT` para PURCHASES.
 Crear, cambiar o retirar una asignación incrementa la versión del usuario y publica
 un snapshot completo.
-
-### `auth_audit_log`
-
-Registro append-only para bootstrap y operaciones administrativas; no sustituye al
-outbox.
-
-| Columna | Tipo lógico | Nulo | Regla o propósito |
-| --- | --- | --- | --- |
-| `id` | UUID | No | PK |
-| `actor_user_id` | UUID | Sí | Usuario actor; nulo para bootstrap inicial |
-| `action` | varchar(64) | No | Acción estable, por ejemplo `BOOTSTRAP_ADMIN` |
-| `target_type` | varchar(64) | No | `USER`, `SYSTEM` o `ASSIGNMENT` |
-| `target_key` | varchar(128) | Sí | UUID canónico o código del recurso afectado |
-| `target_version` | bigint | Sí | Versión resultante del agregado |
-| `request_id` | UUID | Sí | Correlación HTTP/CLI |
-| `details` | JSON | No | Metadatos saneados; jamás hashes o credenciales |
-| `created_at` | timestamp UTC | No | Momento del cambio |
-
-Índices: `(target_type, target_key, created_at)` y `(actor_user_id, created_at)`.
 
 ### `refresh_sessions`
 
@@ -264,7 +299,7 @@ cambio de usuario que lo origina.
 ## Inventory (MySQL)
 
 Inventory es propietario del catálogo y stock. Sus tablas del MVP son `products`,
-`stock_adjustments`, `user_projections`, `inbox_events` y `outbox_events`.
+`stock_adjustments`, `logbook`, `user_projections`, `inbox_events` y `outbox_events`.
 
 ### `products`
 
@@ -369,7 +404,7 @@ el ajuste.
 
 Purchases es propietario de órdenes e idempotencia. Sus tablas del MVP son
 `purchase_orders`, `purchase_order_lines`, `idempotency_keys`,
-`purchase_order_history`, `user_projections`, `product_projections` e
+`purchase_order_history`, `logbook`, `user_projections`, `product_projections` e
 `inbox_events`. No tiene outbox en el MVP.
 
 ### `purchase_orders`
@@ -536,8 +571,9 @@ transacción que aplica la proyección:
 
 ## Transacciones y orden de migraciones
 
-- Auth confirma `users`/`user_systems` + `auth_audit_log` + `outbox_events` en una
-  sola transacción cuando corresponda.
+- Auth confirma `users`/`user_systems` + `outbox_events` en una sola transacción
+  cuando corresponda; los triggers añaden sus filas de `logbook` en esa misma
+  transacción, igual que en Inventory y Purchases.
 - Inventory confirma `products` + `stock_adjustments` + `outbox_events` juntos; su
   consumidor confirma `inbox_events` + `user_projections` juntos.
 - Purchases confirma orden + líneas + idempotencia + historial juntos; cada

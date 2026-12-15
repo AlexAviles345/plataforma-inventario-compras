@@ -21,9 +21,9 @@ Aunque cada dominio funcionará como un sistema autónomo con su propia base de 
 
 | Microservicio | Tecnología | Base de datos | Tablas propias del MVP | Proyecciones locales | Entrega de eventos |
 | --- | --- | --- | --- | --- | --- |
-| **Auth** | NestJS | PostgreSQL | `users`, `systems`, `user_systems`, `auth_audit_log`, `refresh_sessions` | Ninguna | `outbox_events` |
-| **Inventory** | Spring Boot | MySQL | `products`, `stock_adjustments` | `user_projections` | `inbox_events`, `outbox_events` |
-| **Purchases** | Django REST | PostgreSQL | `purchase_orders`, `purchase_order_lines`, `idempotency_keys`, `purchase_order_history` | `user_projections`, `product_projections` | `inbox_events` |
+| **Auth** | NestJS | PostgreSQL | `users`, `systems`, `user_systems`, `logbook`, `refresh_sessions` | Ninguna | `outbox_events` |
+| **Inventory** | Spring Boot | MySQL | `products`, `stock_adjustments`, `logbook` | `user_projections` | `inbox_events`, `outbox_events` |
+| **Purchases** | Django REST | PostgreSQL | `purchase_orders`, `purchase_order_lines`, `idempotency_keys`, `purchase_order_history`, `logbook` | `user_projections`, `product_projections` | `inbox_events` |
 
 Los atributos, claves, índices, tablas inbox/outbox y la procedencia exacta de cada
 proyección están definidos en el [modelo de datos](architecture/data-model.md).
