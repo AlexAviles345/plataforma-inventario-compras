@@ -9,6 +9,7 @@ import { isAccessTokenExpired } from '@shared/utils/access-token.util';
 
 import { listLogbook, listRecordHistory } from '../services/logbook.service';
 import type { LogbookQuery, LogbookSystem } from '../types/logbook.types';
+import { groupByTransaction } from '../utils/logbook-entries';
 
 export const logbookQueryKeys = {
   all: ['logbook'] as const,
@@ -16,6 +17,8 @@ export const logbookQueryKeys = {
     [...logbookQueryKeys.all, system, query] as const,
   history: (system: LogbookSystem, recordId: string) =>
     [...logbookQueryKeys.all, system, 'history', recordId] as const,
+  operation: (system: LogbookSystem, entryId: string) =>
+    [...logbookQueryKeys.all, system, 'operation', entryId] as const,
 };
 
 export function useLogbook(
@@ -62,5 +65,28 @@ export function useRecordHistory(
     queryKey: logbookQueryKeys.history(system, recordId),
     queryFn: () => listRecordHistory(system, recordId),
     enabled,
+  });
+}
+
+/** Operación a la que pertenece una entrada: ella y las filas de su transacción. */
+export function useLogbookOperation(
+  system: LogbookSystem | null,
+  entryId: string | undefined,
+) {
+  return useQuery({
+    queryKey: logbookQueryKeys.operation(system ?? 'AUTH', entryId ?? ''),
+    queryFn: async () => {
+      const page = await listLogbook(system!, {
+        page: 1,
+        limit: 100,
+        operationOf: entryId,
+      });
+      return (
+        groupByTransaction(page.entries).find((group) =>
+          group.entries.some((entry) => entry.id === entryId),
+        ) ?? null
+      );
+    },
+    enabled: Boolean(system && entryId),
   });
 }

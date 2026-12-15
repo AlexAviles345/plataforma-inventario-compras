@@ -103,10 +103,7 @@ export function LogbookPage() {
           </div>
           <h1 className="text-3xl font-semibold tracking-tight">Bitácora</h1>
           <p className="mt-2 max-w-3xl text-muted-foreground">
-            Registro de las operaciones realizadas en cada sistema, con el
-            usuario responsable, la fecha y el origen de la conexión. Incluye
-            las operaciones rechazadas y las modificaciones efectuadas
-            directamente en la base de datos.
+            Registro de las operaciones realizadas en cada sistema.
           </p>
         </div>
         <Button

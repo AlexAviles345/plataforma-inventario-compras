@@ -8,7 +8,7 @@ import { cn } from '@shared/utils/cn';
 import { useRecordHistory } from '../hooks/useLogbook';
 import type { LogbookEntry, LogbookSystem } from '../types/logbook.types';
 import { reconstructRecord } from '../utils/logbook-entries';
-import { fieldLabel } from '../utils/logbook-labels';
+import { fieldLabel, sortFields } from '../utils/logbook-labels';
 import { LogbookValue } from './LogbookValue';
 
 /**
@@ -97,7 +97,8 @@ export function LogbookRecordSnapshot({
                   </tr>
                 </thead>
                 <tbody className="divide-y">
-                  {Object.entries(snapshot.state).map(([field, value]) => {
+                  {sortFields(Object.keys(snapshot.state)).map((field) => {
+                    const value = snapshot.state[field];
                     const changed = snapshot.changed.has(field);
                     return (
                       <tr

@@ -11,6 +11,14 @@ const segmentLabels: Record<string, string> = {
   edit: 'Editar',
   administration: 'Administración',
   users: 'Usuarios',
+  logbook: 'Bitácora',
+};
+
+/** Sistemas de la pantalla de una operación: `/administration/logbook/compras/42`. */
+const logbookSystemLabels: Record<string, string> = {
+  usuarios: 'Usuarios y accesos',
+  inventario: 'Inventario',
+  compras: 'Compras',
 };
 
 const newLabels: Record<string, string> = {
@@ -18,12 +26,21 @@ const newLabels: Record<string, string> = {
   users: 'Nuevo usuario',
 };
 
-/** Etiqueta según el segmento anterior; el id de un usuario no tiene página. */
-function describeSegment(segment: string, parent?: string) {
+/** Etiqueta según los segmentos anteriores: los ids se nombran por lo que son. */
+function describeSegment(
+  segment: string,
+  parent?: string,
+  grandparent?: string,
+) {
   if (segment === 'new') {
     return { label: newLabels[parent ?? ''] ?? 'Nuevo', linkable: true };
   }
-  if (parent === 'users') return { label: 'Usuario', linkable: false };
+  if (parent === 'users') return { label: 'Usuario', linkable: true };
+  // El sistema de una operación de la bitácora no tiene página propia.
+  if (parent === 'logbook') {
+    return { label: logbookSystemLabels[segment] ?? segment, linkable: false };
+  }
+  if (grandparent === 'logbook') return { label: 'Operación', linkable: false };
   return { label: segmentLabels[segment] ?? segment, linkable: true };
 }
 
@@ -40,6 +57,7 @@ export function BreadcrumbNav() {
           const { label, linkable } = describeSegment(
             segment,
             segments[index - 1],
+            segments[index - 2],
           );
 
           return (

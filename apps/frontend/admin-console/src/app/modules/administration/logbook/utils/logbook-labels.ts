@@ -118,7 +118,7 @@ const FIELD_LABELS: Record<string, string> = {
   sku: 'SKU',
   unit: 'Unidad',
   stock_on_hand: 'Existencias',
-  product_id: 'Producto',
+  product_id: 'Identificador del producto',
   product_version: 'Versión del producto',
   adjustment_type: 'Tipo de ajuste',
   previous_stock: 'Existencias anteriores',
@@ -205,3 +205,85 @@ export function roleLabel(role: string | null): string | null {
   const roleName = VALUE_LABELS.role[name] ?? name;
   return system ? `${valueLabel('system', system)} · ${roleName}` : roleName;
 }
+
+/**
+ * Orden en que se presentan las columnas: identificador, datos del negocio,
+ * relaciones y al final los datos de control (fechas, autores y versión). Las
+ * columnas que no aparecen aquí van después de las conocidas del negocio.
+ */
+const FIELD_ORDER = [
+  'id',
+  'order_id',
+  'user_id',
+  'system_code',
+  'code',
+  'position',
+  'sku',
+  'sku_snapshot',
+  'name',
+  'name_snapshot',
+  'product_id',
+  'email',
+  'given_names',
+  'first_surname',
+  'second_surname',
+  'job_title',
+  'phone',
+  'employee_number',
+  'role',
+  'supplier_name',
+  'status',
+  'currency',
+  'quantity',
+  'unit',
+  'unit_price',
+  'line_total',
+  'total_amount',
+  'stock_on_hand',
+  'adjustment_type',
+  'previous_stock',
+  'new_stock',
+  'delta',
+  'reason',
+  'active',
+  'console_access',
+  'password_hash',
+  'requester_id',
+  'actor_user_id',
+  'submitted_at',
+  'cancelled_at',
+  'created_by',
+  'created_at',
+  'updated_by',
+  'last_modified_by',
+  'updated_at',
+  'version',
+];
+/** Desde aquí, `FIELD_ORDER` son datos de control: van después de los desconocidos. */
+const CONTROL_FIELDS_FROM = FIELD_ORDER.indexOf('requester_id');
+
+function fieldRank(field: string): number {
+  const index = FIELD_ORDER.indexOf(field);
+  if (index < 0) return CONTROL_FIELDS_FROM - 0.5;
+  return index;
+}
+
+/** Columnas en orden de lectura; el orden de origen desempata. */
+export function sortFields(fields: readonly string[]): string[] {
+  return fields
+    .map((field, index) => ({ field, index }))
+    .sort(
+      (a, b) => fieldRank(a.field) - fieldRank(b.field) || a.index - b.index,
+    )
+    .map(({ field }) => field);
+}
+
+/** Columnas que guardan el id de un usuario: se muestra su nombre. */
+export const USER_REFERENCE_FIELDS = new Set([
+  'user_id',
+  'requester_id',
+  'actor_user_id',
+  'created_by',
+  'updated_by',
+  'last_modified_by',
+]);

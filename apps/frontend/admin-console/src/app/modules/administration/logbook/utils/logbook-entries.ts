@@ -3,7 +3,12 @@ import type {
   LogbookEntry,
   LogbookGroup,
 } from '../types/logbook.types';
-import { fieldLabel, MONEY_FIELDS, valueLabel } from './logbook-labels';
+import {
+  fieldLabel,
+  MONEY_FIELDS,
+  sortFields,
+  valueLabel,
+} from './logbook-labels';
 
 export const PROTECTED_VALUE = '[protegido]';
 
@@ -47,7 +52,9 @@ export interface FieldChange {
 export function fieldChanges(entry: LogbookEntry): FieldChange[] {
   const before: LogbookData = entry.previousData ?? {};
   const after: LogbookData = entry.newData ?? {};
-  const fields = [...new Set([...Object.keys(after), ...Object.keys(before)])];
+  const fields = sortFields([
+    ...new Set([...Object.keys(after), ...Object.keys(before)]),
+  ]);
   return fields.map((field) => ({
     field,
     label: fieldLabel(field),

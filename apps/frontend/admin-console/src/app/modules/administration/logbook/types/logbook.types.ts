@@ -53,6 +53,8 @@ export interface LogbookQuery {
   userId?: string;
   recordId?: string;
   requestId?: string;
+  /** Id de una entrada: la trae con las demás filas de su transacción. */
+  operationOf?: string;
   search?: string;
 }
 
