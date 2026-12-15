@@ -532,6 +532,15 @@ describe('Admin endpoints (HTTP)', () => {
         isSuccessful: true,
       });
       expect(entry.newData).toMatchObject({ password_hash: '[protegido]' });
+
+      // El id del usuario trae también sus asignaciones («usuario:SISTEMA»).
+      const history = body<LogbookPage>(
+        await as(adminToken).get(`/api/auth/logbook?recordId=${id}`),
+      ).data;
+      expect(history.map((item) => item.affectedTable).sort()).toEqual([
+        'user_systems',
+        'users',
+      ]);
     });
 
     it('validates filters', async () => {

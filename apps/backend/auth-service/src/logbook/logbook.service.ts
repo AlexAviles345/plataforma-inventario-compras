@@ -50,13 +50,19 @@ export class LogbookService {
     if (query.module) add('l.module = ?', query.module);
     if (query.userId) add('l.user_application = ?', query.userId);
     if (query.table) add('l.affected_table = ?', query.table);
-    if (query.recordId) add('l.record_id = ?', query.recordId);
+    if (query.recordId) {
+      // Las asignaciones usan «usuario:SISTEMA»: el id de un usuario trae también sus accesos.
+      params.push(query.recordId, `${escapeLike(query.recordId)}:%`);
+      where.push(
+        `(l.record_id = $${params.length - 1} OR l.record_id LIKE $${params.length})`,
+      );
+    }
     if (query.requestId) add('l.request_id = ?', query.requestId);
     if (query.success !== undefined) add('l.is_successful = ?', query.success);
     if (query.search)
       add(
         `(l.description ILIKE ? OR u.email ILIKE ?)`,
-        `%${query.search.replace(/[\\%_]/g, '\\$&')}%`,
+        `%${escapeLike(query.search)}%`,
       );
 
     params.push(query.limit, (query.page - 1) * query.limit);
@@ -82,6 +88,10 @@ export class LogbookService {
       total: rows.length ? Number(rows[0].total) : 0,
     };
   }
+}
+
+function escapeLike(value: string): string {
+  return value.replace(/[\\%_]/g, '\\$&');
 }
 
 function toEntry(row: LogbookRow): LogbookEntryDto {
