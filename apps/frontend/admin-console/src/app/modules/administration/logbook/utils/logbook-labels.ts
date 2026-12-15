@@ -142,6 +142,8 @@ const FIELD_LABELS: Record<string, string> = {
   quantity: 'Cantidad',
   unit_price: 'Precio unitario',
   line_total: 'Importe',
+  // Datos de los eventos de sesión de Auth.
+  familyId: 'Identificador de la sesión',
 };
 
 const VALUE_LABELS: Record<string, Record<string, string>> = {
@@ -164,7 +166,10 @@ export const MONEY_FIELDS = new Set([
 ]);
 
 function humanize(value: string): string {
-  const text = value.toLowerCase().replaceAll('_', ' ');
+  const text = value
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .toLowerCase()
+    .replaceAll('_', ' ');
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 

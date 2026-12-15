@@ -15,7 +15,7 @@ import {
   serializeLogbookFilters,
   switchSystem,
 } from './logbook-filters';
-import { actionLabel, roleLabel } from './logbook-labels';
+import { actionLabel, fieldLabel, roleLabel } from './logbook-labels';
 
 function logbookEntry(overrides: Partial<LogbookEntry> = {}): LogbookEntry {
   return {
@@ -125,6 +125,8 @@ describe('labels', () => {
     expect(actionLabel('ORDER_SUBMITTED')).toBe('Envío de orden de compra');
     expect(actionLabel('UPDATE')).toBe('Modificación directa');
     expect(actionLabel('SOMETHING_NEW')).toBe('Something new');
+    expect(fieldLabel('familyId')).toBe('Identificador de la sesión');
+    expect(fieldLabel('attemptCount')).toBe('Attempt count');
     expect(roleLabel('PURCHASES:PURCHASES_AGENT')).toBe(
       'Compras · Agente de compras',
     );
