@@ -28,7 +28,13 @@ function entry(overrides: Partial<LogbookEntry>): LogbookEntry {
     transactionId: 'tx-1',
     requestId: '11111111-1111-4111-8111-111111111111',
     previousData: null,
-    newData: { sku: 'LAP-001', stock_on_hand: 10, active: true },
+    newData: {
+      id: PRODUCT_ID,
+      sku: 'LAP-001',
+      name: 'Laptop',
+      stock_on_hand: 10,
+      version: 1,
+    },
     user: {
       id: '00000000-0000-4000-8000-000000000002',
       fullName: 'Gestor Pérez',
@@ -47,6 +53,16 @@ function entry(overrides: Partial<LogbookEntry>): LogbookEntry {
 }
 
 const ENTRIES: LogbookEntry[] = [
+  entry({
+    id: '4',
+    operation: 'UPDATE',
+    action: 'PRODUCT_UPDATED',
+    description: 'Edición del producto LAP-001',
+    transactionId: 'tx-2',
+    previousData: { name: 'Laptop', version: 1 },
+    newData: { name: 'Laptop Pro', version: 2 },
+    createdAt: '2026-12-15T11:00:00.000Z',
+  }),
   entry({
     id: '3',
     action: 'PRODUCT_UPDATE_FAILED',
@@ -166,5 +182,35 @@ describe('LogbookPage', () => {
     expect(
       screen.getByRole('tab', { name: 'Usuarios y accesos' }),
     ).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('rebuilds the full record as it was after a change', async () => {
+    const user = userEvent.setup();
+    const { requests } = renderPage('/administration/logbook?system=INVENTORY');
+
+    await user.click(
+      await screen.findByRole('row', {
+        name: 'Modificación de producto: consultar detalle',
+      }),
+    );
+    const sheet = await screen.findByRole('dialog');
+    await user.click(
+      within(sheet).getByRole('button', {
+        name: /Estado completo del registro en esta fecha/,
+      }),
+    );
+
+    const snapshot = await within(sheet).findByRole('table', {
+      name: 'Estado completo del registro',
+    });
+    expect(
+      within(snapshot).getAllByText('Modificado en esta operación'),
+    ).toHaveLength(2);
+    expect(within(snapshot).getByText('LAP-001')).toBeInTheDocument();
+    expect(within(snapshot).getByText('Laptop Pro')).toBeInTheDocument();
+    expect(within(snapshot).getByText('10')).toBeInTheDocument();
+    const history = requests.at(-1);
+    expect(history?.searchParams.get('recordId')).toBe(PRODUCT_ID);
+    expect(history?.searchParams.get('limit')).toBe('100');
   });
 });

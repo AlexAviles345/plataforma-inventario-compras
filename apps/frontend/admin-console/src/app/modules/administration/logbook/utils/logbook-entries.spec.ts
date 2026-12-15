@@ -10,6 +10,7 @@ import {
   parentRecordId,
   periodRange,
   personLabel,
+  reconstructRecord,
 } from './logbook-entries';
 import {
   parseLogbookFilters,
@@ -284,5 +285,59 @@ describe('legacy audit rows', () => {
       ['Acceso a la consola', 'Sí'],
     ]);
     expect(formatValue('assignments', [])).toBe('Sin accesos');
+  });
+});
+
+describe('reconstructRecord', () => {
+  const created = logbookEntry({
+    id: '1',
+    newData: { id: 'order-1', status: 'DRAFT', supplier_name: 'Mayorista' },
+  });
+  const renamed = logbookEntry({
+    id: '2',
+    operation: 'UPDATE',
+    previousData: { supplier_name: 'Mayorista' },
+    newData: { supplier_name: 'Distribuidora' },
+  });
+  const line = logbookEntry({
+    id: '3',
+    affectedTable: 'purchase_order_lines',
+    recordId: 'order-1:line-1',
+    newData: { id: 'line-1', quantity: 2 },
+  });
+  const submitted = logbookEntry({
+    id: '4',
+    operation: 'UPDATE',
+    previousData: { status: 'DRAFT' },
+    newData: { status: 'SUBMITTED' },
+  });
+  // Como las devuelve el servicio: de la más reciente a la más antigua.
+  const history = [submitted, line, renamed, created];
+
+  it('applies the changes up to the requested operation', () => {
+    const snapshot = reconstructRecord(history, renamed);
+    expect(snapshot?.state).toEqual({
+      id: 'order-1',
+      status: 'DRAFT',
+      supplier_name: 'Distribuidora',
+    });
+    expect(snapshot?.complete).toBe(true);
+    expect([...(snapshot?.changed ?? [])]).toEqual(['supplier_name']);
+
+    expect(reconstructRecord(history, submitted)?.state).toEqual({
+      id: 'order-1',
+      status: 'SUBMITTED',
+      supplier_name: 'Distribuidora',
+    });
+  });
+
+  it('reports partial state when the record predates the logbook', () => {
+    const snapshot = reconstructRecord([submitted, renamed], submitted);
+    expect(snapshot?.complete).toBe(false);
+    expect(snapshot?.state).toEqual({
+      supplier_name: 'Distribuidora',
+      status: 'SUBMITTED',
+    });
+    expect(reconstructRecord([created], submitted)).toBeNull();
   });
 });

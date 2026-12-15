@@ -3,7 +3,6 @@ import {
   ArrowUpRight,
   ChevronRight,
   History,
-  Lock,
   type LucideIcon,
   OctagonAlert,
   Route,
@@ -32,9 +31,7 @@ import {
   describeUserAgent,
   errorCode,
   fieldChanges,
-  formatValue,
   isLegacyEntry,
-  isProtected,
   parentRecordId,
   personLabel,
 } from '../utils/logbook-entries';
@@ -45,6 +42,8 @@ import {
   SOURCE_HINTS,
 } from '../utils/logbook-labels';
 import { ResultBadge, SourceBadge } from './LogbookBadges';
+import { LogbookRecordSnapshot } from './LogbookRecordSnapshot';
+import { LogbookValue } from './LogbookValue';
 
 export interface LogbookDrillDown {
   recordId?: string;
@@ -127,7 +126,7 @@ export function LogbookDetailSheet({
                     entry,
                     ...group.entries.filter((item) => item !== entry),
                   ].map((item) => (
-                    <EntryChanges key={item.id} entry={item} />
+                    <EntryChanges key={item.id} system={system} entry={item} />
                   ))}
                 </div>
               </Section>
@@ -297,18 +296,13 @@ function WhoAndWhere({ entry }: { entry: LogbookEntry }) {
   );
 }
 
-function Value({ field, value }: { field: string; value: unknown }) {
-  if (isProtected(value)) {
-    return (
-      <span className="inline-flex items-center gap-1 text-muted-foreground">
-        <Lock className="size-3.5" /> Protegido
-      </span>
-    );
-  }
-  return <span className="break-words">{formatValue(field, value)}</span>;
-}
-
-function EntryChanges({ entry }: { entry: LogbookEntry }) {
+function EntryChanges({
+  system,
+  entry,
+}: {
+  system: LogbookSystem;
+  entry: LogbookEntry;
+}) {
   const changes = fieldChanges(entry).filter(
     (change) => entry.operation || change.field !== 'code',
   );
@@ -362,15 +356,18 @@ function EntryChanges({ entry }: { entry: LogbookEntry }) {
                 {compare ? (
                   <>
                     <td className="px-4 py-2 text-red-700 line-through decoration-red-300 dark:text-red-300">
-                      <Value field={change.field} value={change.before} />
+                      <LogbookValue
+                        field={change.field}
+                        value={change.before}
+                      />
                     </td>
                     <td className="px-4 py-2 font-medium text-emerald-700 dark:text-emerald-300">
-                      <Value field={change.field} value={change.after} />
+                      <LogbookValue field={change.field} value={change.after} />
                     </td>
                   </>
                 ) : (
                   <td className="px-4 py-2">
-                    <Value
+                    <LogbookValue
                       field={change.field}
                       value={
                         entry.operation === 'DELETE'
@@ -384,6 +381,9 @@ function EntryChanges({ entry }: { entry: LogbookEntry }) {
             ))}
           </tbody>
         </table>
+      )}
+      {compare && entry.recordId && (
+        <LogbookRecordSnapshot system={system} entry={entry} />
       )}
     </article>
   );

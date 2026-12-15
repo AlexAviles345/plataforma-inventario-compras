@@ -7,13 +7,15 @@ import {
 } from '@shared/stores/auth-session.store';
 import { isAccessTokenExpired } from '@shared/utils/access-token.util';
 
-import { listLogbook } from '../services/logbook.service';
+import { listLogbook, listRecordHistory } from '../services/logbook.service';
 import type { LogbookQuery, LogbookSystem } from '../types/logbook.types';
 
 export const logbookQueryKeys = {
   all: ['logbook'] as const,
   list: (system: LogbookSystem, query: LogbookQuery) =>
     [...logbookQueryKeys.all, system, query] as const,
+  history: (system: LogbookSystem, recordId: string) =>
+    [...logbookQueryKeys.all, system, 'history', recordId] as const,
 };
 
 export function useLogbook(
@@ -48,4 +50,17 @@ export function useLogbookSystems(): LogbookSystem[] {
     }
     return systems;
   }, [sessions, isAdmin]);
+}
+
+/** Historial completo de un registro; se pide solo cuando se va a mostrar. */
+export function useRecordHistory(
+  system: LogbookSystem,
+  recordId: string,
+  enabled: boolean,
+) {
+  return useQuery({
+    queryKey: logbookQueryKeys.history(system, recordId),
+    queryFn: () => listRecordHistory(system, recordId),
+    enabled,
+  });
 }

@@ -228,3 +228,55 @@ export function periodRange(
 export function parentRecordId(recordId: string): string {
   return recordId.split(':')[0];
 }
+
+export interface RecordSnapshot {
+  /** Columnas del registro tal como quedaron después de la operación. */
+  state: LogbookData;
+  /** Se partió del alta (o de la baja): el estado incluye todas las columnas. */
+  complete: boolean;
+  /** Columnas que modificó la operación consultada. */
+  changed: Set<string>;
+}
+
+/**
+ * Reconstruye el registro completo tal como quedó después de `target`: parte
+ * de su alta (la fila completa) y aplica en orden las modificaciones, que solo
+ * traen las columnas que cambiaron. Sin alta en la bitácora (registros
+ * anteriores a ella) solo se conocen las columnas modificadas desde entonces.
+ */
+export function reconstructRecord(
+  history: LogbookEntry[],
+  target: LogbookEntry,
+): RecordSnapshot | null {
+  const rows = history
+    .filter(
+      (entry) =>
+        entry.operation &&
+        entry.affectedTable === target.affectedTable &&
+        entry.recordId === target.recordId &&
+        !isLegacyEntry(entry),
+    )
+    // El servicio las devuelve de la más reciente a la más antigua.
+    .reverse();
+  const index = rows.findIndex((entry) => entry.id === target.id);
+  if (index < 0) return null;
+
+  let state: LogbookData = {};
+  let complete = false;
+  for (const entry of rows.slice(0, index + 1)) {
+    if (entry.operation === 'INSERT') {
+      state = { ...entry.newData };
+      complete = true;
+    } else if (entry.operation === 'UPDATE') {
+      state = { ...state, ...entry.newData };
+    } else {
+      state = { ...entry.previousData };
+      complete = true;
+    }
+  }
+  return {
+    state,
+    complete,
+    changed: new Set(Object.keys(target.newData ?? {})),
+  };
+}
