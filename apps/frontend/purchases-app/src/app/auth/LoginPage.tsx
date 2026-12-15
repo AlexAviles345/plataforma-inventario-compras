@@ -14,11 +14,12 @@ import {
 } from 'lucide-react';
 import { useState, type KeyboardEvent } from 'react';
 import { useForm } from 'react-hook-form';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { z } from 'zod';
 
 import { loginSession } from '@/app/session/service';
 import { useSessionStore } from '@/app/session/store';
+import { returnState } from '@/app/shared/useHistoryParams';
 import { useLightTheme } from '@/app/theme/theme-store';
 
 const loginSchema = z.object({
@@ -49,6 +50,7 @@ export function LoginPage() {
   // Las pantallas de acceso siempre se ven en el tema claro.
   useLightTheme();
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
   const installBundle = useSessionStore((state) => state.installBundle);
   const [error, setError] = useState<string>();
@@ -65,7 +67,10 @@ export function LoginPage() {
     try {
       const response = await loginSession(email.trim(), password);
       installBundle(response.accessToken);
-      navigate(safeReturnPath(searchParams.get('returnTo')), { replace: true });
+      navigate(safeReturnPath(searchParams.get('returnTo')), {
+        replace: true,
+        state: returnState(location.state),
+      });
     } catch (cause) {
       setError(
         cause instanceof Error

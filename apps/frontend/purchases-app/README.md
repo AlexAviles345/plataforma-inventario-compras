@@ -23,7 +23,7 @@ permanece en `td_refresh_purchases` (`HttpOnly`), el CSRF en
 pestañas de Compras mediante `techdistribution-session-purchases`.
 
 La Fase 3A incluye el layout operativo, el resumen de estadísticas y el listado
-de órdenes con paginación y filtros persistidos en la URL. El filtro por
+de órdenes con paginación y filtros guardados en el estado del historial, fuera de la URL. El filtro por
 solicitante únicamente se muestra y se envía para sesiones `ADMIN`.
 
 El módulo Usuarios (solo ADMIN de Compras) lista quién tiene acceso a Compras,

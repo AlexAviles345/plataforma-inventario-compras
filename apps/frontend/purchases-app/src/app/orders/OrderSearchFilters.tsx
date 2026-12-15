@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { CalendarRange, Search } from 'lucide-react';
-import { useSearchParams } from 'react-router-dom';
+import { useHistoryParams } from '@/app/shared/useHistoryParams';
 
 function localDay(value: string | null, exclusiveEnd = false) {
   if (!value) return '';
@@ -10,7 +10,7 @@ function localDay(value: string | null, exclusiveEnd = false) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
 export function OrderSearchFilters() {
-  const [params, setParams] = useSearchParams();
+  const [params, setParams] = useHistoryParams();
   const [error, setError] = useState('');
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

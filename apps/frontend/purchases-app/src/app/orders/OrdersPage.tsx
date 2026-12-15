@@ -13,7 +13,7 @@ import {
   ShoppingCart,
 } from 'lucide-react';
 import { useMemo, useState, type FormEvent } from 'react';
-import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 
 import { OrderSearchFilters } from './OrderSearchFilters';
 import { useOrdersList } from '@/app/orders/queries';
@@ -27,6 +27,7 @@ import { useSessionStore } from '@/app/session/store';
 import { ApiErrorPanel } from '@/app/shared/ApiErrorPanel';
 import { StatusBadge } from '@/app/shared/StatusBadge';
 import { formatMxn, formatUtcDateTime } from '@/app/shared/format';
+import { useHistoryParams } from '@/app/shared/useHistoryParams';
 
 const REQUESTER_ID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -318,7 +319,7 @@ function OrdersTable({
 
 export function OrdersPage() {
   const location = useLocation();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useHistoryParams();
   const role = useSessionStore(
     (state) => state.sessions.PURCHASES?.claims.role,
   );
