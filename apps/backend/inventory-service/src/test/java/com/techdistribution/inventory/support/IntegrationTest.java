@@ -46,6 +46,8 @@ public abstract class IntegrationTest {
         jdbc.sql("DELETE FROM dlq_incidents").update();
         jdbc.sql("DELETE FROM user_preferences").update();
         jdbc.sql("DELETE FROM notifications").update();
+        // Los DELETE anteriores dejan filas en la bitácora; solo TRUNCATE la vacía.
+        jdbc.sql("TRUNCATE TABLE logbook").update();
         projectUser(Tokens.MANAGER_ID, true, "[{\"system\":\"INVENTORY\",\"role\":\"INVENTORY_MANAGER\"}]");
     }
 

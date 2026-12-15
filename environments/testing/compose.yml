@@ -52,6 +52,7 @@ services:
     mem_limit: 192m
   mysql-inventory:
     image: mysql:8.0
+    command: [--log-bin-trust-function-creators=1]
     environment:
       MYSQL_DATABASE: inventory_db
       MYSQL_USER: inventory_user

@@ -16,7 +16,9 @@ public class MySqlTestcontainer {
     static final MySQLContainer MYSQL = new MySQLContainer("mysql:8.0")
             // Disposable test data; avoid slow Docker Desktop disk initialization.
             .withTmpFs(Map.of("/var/lib/mysql", "rw"))
-            .withCommand("--innodb-buffer-pool-size=64M", "--performance-schema=OFF")
+            .withCommand("--innodb-buffer-pool-size=64M", "--performance-schema=OFF",
+                    // Como en compose: la bitácora crea triggers sin SUPER.
+                    "--log-bin-trust-function-creators=1")
             .withConnectTimeoutSeconds(300)
             .withDatabaseName("inventory_db")
             .withUsername("inventory_user")

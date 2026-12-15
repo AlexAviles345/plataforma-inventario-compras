@@ -3,6 +3,8 @@ package com.techdistribution.inventory.product;
 import com.techdistribution.inventory.common.api.ApiException;
 import com.techdistribution.inventory.common.api.PaginationMeta;
 import com.techdistribution.inventory.common.api.UtcTimestamps;
+import com.techdistribution.inventory.logbook.Logbook;
+import com.techdistribution.inventory.logbook.LogbookAction;
 import com.techdistribution.inventory.notification.NotificationService;
 import com.techdistribution.inventory.outbox.ProductEventWriter;
 import com.techdistribution.inventory.product.ProductRequests.CreateProduct;
@@ -40,6 +42,7 @@ public class ProductService {
     private final Clock clock;
     private final StockAdjustmentRepository adjustments;
     private final NotificationService notifications;
+    private final Logbook logbook;
 
     public ProductService(
             ProductRepository products,
@@ -48,7 +51,8 @@ public class ProductService {
             UserFullNames fullNames,
             Clock clock,
             StockAdjustmentRepository adjustments,
-            NotificationService notifications) {
+            NotificationService notifications,
+            Logbook logbook) {
         this.products = products;
         this.events = events;
         this.entityManager = entityManager;
@@ -56,6 +60,7 @@ public class ProductService {
         this.clock = clock;
         this.adjustments = adjustments;
         this.notifications = notifications;
+        this.logbook = logbook;
     }
 
     public record ProductPage(List<ProductView> products, PaginationMeta meta) {
@@ -120,6 +125,10 @@ public class ProductService {
         if (products.existsBySku(command.sku())) {
             throw skuConflict();
         }
+        logbook.describe(LogbookAction.PRODUCT_CREATED,
+                "Alta del producto " + command.sku() + " (" + command.name() + ") con "
+                        + command.stockOnHand() + " en existencia",
+                actor, requestId);
         Product product = Product.create(
                 UUID.randomUUID(), command.sku(), command.name(), command.stockOnHand(), actor.userId(), now());
         entityManager.persist(product);
@@ -147,6 +156,7 @@ public class ProductService {
         }
 
         long previousStock = product.getStockOnHand();
+        describeUpdate(product, command, stockChanged, actor, requestId);
         product.update(
                 command.sku(), command.name(), command.stockOnHand(), command.active(), actor.userId(), now());
         if (stockChanged) {
@@ -157,6 +167,26 @@ public class ProductService {
         events.record(product, ProductEventWriter.PRODUCT_UPDATED, requestId);
         flush();
         return view(product);
+    }
+
+    /** La acción nombra el cambio principal; la descripción resume todos. */
+    private void describeUpdate(
+            Product product, UpdateProduct command, boolean stockChanged, AuthenticatedActor actor, UUID requestId) {
+        String subject = "del producto " + product.getSku();
+        String action;
+        String description;
+        if (stockChanged) {
+            action = LogbookAction.STOCK_ADJUSTED;
+            description = "Ajuste de existencias " + subject + ": " + product.getStockOnHand() + " → "
+                    + command.stockOnHand() + ". Motivo: " + command.reason();
+        } else if (product.isActive() != command.active()) {
+            action = command.active() ? LogbookAction.PRODUCT_REACTIVATED : LogbookAction.PRODUCT_DEACTIVATED;
+            description = (command.active() ? "Reactivación " : "Desactivación ") + subject;
+        } else {
+            action = LogbookAction.PRODUCT_UPDATED;
+            description = "Edición " + subject;
+        }
+        logbook.describe(action, description, actor, requestId);
     }
 
     private ProductView view(Product product) {

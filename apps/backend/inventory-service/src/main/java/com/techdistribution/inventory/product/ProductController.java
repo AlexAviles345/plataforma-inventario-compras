@@ -1,7 +1,10 @@
 package com.techdistribution.inventory.product;
 
+import com.techdistribution.inventory.common.api.ApiException;
 import com.techdistribution.inventory.common.api.ApiResponse;
 import com.techdistribution.inventory.common.web.RequestIdFilter;
+import com.techdistribution.inventory.logbook.Logbook;
+import com.techdistribution.inventory.logbook.LogbookAction;
 import com.techdistribution.inventory.product.ProductApiDocs.CreateProductBody;
 import com.techdistribution.inventory.product.ProductApiDocs.ErrorEnvelope;
 import com.techdistribution.inventory.product.ProductApiDocs.ProductEnvelope;
@@ -19,6 +22,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import org.springframework.util.MultiValueMap;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -48,9 +52,19 @@ import tools.jackson.databind.JsonNode;
 public class ProductController {
 
     private final ProductService service;
+    private final Logbook logbook;
 
-    public ProductController(ProductService service) {
+    public ProductController(ProductService service, Logbook logbook) {
         this.service = service;
+        this.logbook = logbook;
+    }
+
+    /** Solo los conflictos (409) dicen algo de quién intentó qué; validaciones y 404 no. */
+    private void recordRejection(String action, String description, String recordId,
+            ApiException error, AuthenticatedActor actor, UUID requestId) {
+        if (error.status() == HttpStatus.CONFLICT) {
+            logbook.recordRejection(action, description, recordId, error, actor, requestId);
+        }
     }
 
     @GetMapping
@@ -70,7 +84,7 @@ public class ProductController {
             @Parameter(hidden = true) @RequestParam MultiValueMap<String, String> params,
             AuthenticatedActor actor) {
         for (var entry : params.entrySet()) {
-            if (entry.getValue().size() != 1) throw com.techdistribution.inventory.common.api.ApiException.validation(
+            if (entry.getValue().size() != 1) throw ApiException.validation(
                     entry.getKey(), "DUPLICATE_QUERY_PARAMETER", "El parámetro no puede repetirse");
         }
         ProductService.ProductPage result = service.list(ProductRequests.parseList(params.toSingleValueMap()));
@@ -109,7 +123,7 @@ public class ProductController {
             @Parameter(hidden = true) @RequestParam Map<String, String> params, AuthenticatedActor actor) {
         for (String key : params.keySet()) {
             if (!key.equals("page") && !key.equals("limit")) {
-                throw com.techdistribution.inventory.common.api.ApiException.validation(
+                throw ApiException.validation(
                         key, "UNKNOWN_FIELD", "Parámetro no permitido");
             }
         }
@@ -131,8 +145,16 @@ public class ProductController {
             content = @Content(schema = @Schema(implementation = ErrorEnvelope.class)))
     public ResponseEntity<ApiResponse<ProductView>> create(
             @RequestBody(required = false) JsonNode body, AuthenticatedActor actor, HttpServletRequest request) {
-        ProductView created = service.create(
-                ProductRequests.parseCreate(body), actor, RequestIdFilter.requestId(request));
+        ProductRequests.CreateProduct command = ProductRequests.parseCreate(body);
+        UUID requestId = RequestIdFilter.requestId(request);
+        ProductView created;
+        try {
+            created = service.create(command, actor, requestId);
+        } catch (ApiException error) {
+            recordRejection(LogbookAction.PRODUCT_CREATE_FAILED,
+                    "Alta rechazada del producto " + command.sku(), null, error, actor, requestId);
+            throw error;
+        }
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.of(201, "Producto creado exitosamente", created));
     }
@@ -157,11 +179,17 @@ public class ProductController {
             @RequestBody(required = false) JsonNode body,
             AuthenticatedActor actor,
             HttpServletRequest request) {
-        ProductView updated = service.update(
-                ProductRequests.productId(id),
-                ProductRequests.parseUpdate(body),
-                actor,
-                RequestIdFilter.requestId(request));
+        UUID productId = ProductRequests.productId(id);
+        ProductRequests.UpdateProduct command = ProductRequests.parseUpdate(body);
+        UUID requestId = RequestIdFilter.requestId(request);
+        ProductView updated;
+        try {
+            updated = service.update(productId, command, actor, requestId);
+        } catch (ApiException error) {
+            recordRejection(LogbookAction.PRODUCT_UPDATE_FAILED,
+                    "Edición rechazada del producto " + command.sku(), productId.toString(), error, actor, requestId);
+            throw error;
+        }
         return ApiResponse.of(200, "Producto actualizado exitosamente", updated);
     }
 }
