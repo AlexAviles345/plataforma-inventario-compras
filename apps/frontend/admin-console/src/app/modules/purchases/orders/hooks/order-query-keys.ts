@@ -8,6 +8,8 @@ export const orderQueryKeys = {
     [...orderQueryKeys.lists(), filters] as const,
   details: () => [...orderQueryKeys.all, 'detail'] as const,
   detail: (orderId: string) => [...orderQueryKeys.details(), orderId] as const,
+  requesters: (search: string) =>
+    [...orderQueryKeys.all, 'requesters', search] as const,
   history: (orderId: string) =>
     [...orderQueryKeys.detail(orderId), 'history'] as const,
 };

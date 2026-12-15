@@ -32,9 +32,17 @@ export interface PurchaseOrderLine {
   currentCatalog?: CurrentCatalogReference;
 }
 
+/** Nombre y correo del solicitante; viene solo en el listado. */
+export interface OrderRequester {
+  fullName: string;
+  email: string;
+}
+
 export interface PurchaseOrder {
   id: string;
   requesterId: string;
+  /** null si el usuario aún no llega a la proyección de Compras. */
+  requester?: OrderRequester | null;
   supplierName: string;
   currency: 'MXN';
   status: PurchaseOrderStatus;
@@ -108,4 +116,12 @@ export interface PurchaseOrdersStats {
   draftAmount: string;
   currency: 'MXN';
   topSuppliers?: TopSupplierStat[];
+}
+
+/** Usuario con órdenes, para buscarlo por nombre, correo o identificador. */
+export interface RequesterSuggestion {
+  userId: string;
+  fullName: string;
+  email: string;
+  orderCount: number;
 }

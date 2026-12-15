@@ -8,6 +8,7 @@ import type {
   PurchaseOrder,
   PurchaseOrderHistoryEntry,
   PurchaseOrdersStats,
+  RequesterSuggestion,
   UpdatePurchaseOrderInput,
 } from '../types/purchase-orders.types';
 
@@ -119,6 +120,20 @@ export async function cancelPurchaseOrder(
     data: input,
     requiredSystem: 'PURCHASES',
     idempotencyKey,
+  });
+  return result.data;
+}
+
+/** Solicitantes con órdenes que coinciden con la búsqueda (solo ADMIN). */
+export async function listRequesters(
+  search: string,
+  limit = 10,
+): Promise<RequesterSuggestion[]> {
+  const result = await apiRequest<RequesterSuggestion[]>({
+    method: 'GET',
+    url: '/api/purchases/requesters',
+    requiredSystem: 'PURCHASES',
+    params: { limit, ...(search ? { search } : {}) },
   });
   return result.data;
 }

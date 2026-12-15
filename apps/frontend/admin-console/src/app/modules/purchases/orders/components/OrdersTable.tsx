@@ -56,11 +56,24 @@ export function OrdersTable({ orders, showRequester }: OrdersTableProps) {
         ? [
             columnHelper.accessor('requesterId', {
               header: 'Solicitante',
-              cell: ({ getValue }) => (
-                <span className="font-mono text-xs">
-                  {getValue().slice(0, 8)}…
-                </span>
-              ),
+              cell: ({ getValue, row }) => {
+                const requester = row.original.requester;
+                if (!requester) {
+                  return (
+                    <span className="font-mono text-xs" title={getValue()}>
+                      {getValue().slice(0, 8)}…
+                    </span>
+                  );
+                }
+                return (
+                  <div className="min-w-0" title={getValue()}>
+                    <p className="truncate">{requester.fullName}</p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {requester.email}
+                    </p>
+                  </div>
+                );
+              },
             }),
           ]
         : []),
