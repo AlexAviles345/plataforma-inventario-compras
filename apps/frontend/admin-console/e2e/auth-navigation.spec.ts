@@ -240,8 +240,15 @@ test('un administrador inicia sesión una vez y ve todas sus secciones autorizad
   await expect(accountDialog.getByLabel('Contraseña actual')).toHaveCount(0);
   await accountDialog.getByRole('tab', { name: 'Seguridad' }).click();
   await expect(accountDialog.getByLabel('Contraseña actual')).toBeVisible();
+  // Con una contraseña a medio escribir, un clic fuera no descarta el cambio.
+  await accountDialog.getByLabel('Contraseña actual').fill('secret');
+  await page.mouse.click(5, 5);
+  await expect(accountDialog.getByLabel('Contraseña actual')).toHaveValue(
+    'secret',
+  );
   await accountDialog.getByRole('tab', { name: 'Perfil' }).click();
-  await page.keyboard.press('Escape');
+  // En el perfil, un clic fuera cierra el panel.
+  await page.mouse.click(5, 5);
   await expect(accountDialog).toHaveCount(0);
   await expect(page.locator('header a[href="/inventario/"]')).toHaveCount(0);
   await expect(page.locator('header a[href="/compras/"]')).toHaveCount(0);

@@ -194,10 +194,18 @@ test('gestor registra, edita, ajusta, consulta historial y desactiva con version
   ).toBe('100');
   await accountDialog.getByRole('button', { name: /Seguridad/ }).click();
   await expect(accountDialog.getByLabel('Contraseña actual')).toBeVisible();
+  // Con una contraseña a medio escribir, un clic fuera no descarta el cambio.
+  await accountDialog.getByLabel('Contraseña actual').fill('secret');
+  await page.mouse.click(5, 5);
+  await expect(accountDialog.getByLabel('Contraseña actual')).toHaveValue(
+    'secret',
+  );
   await accountDialog
     .getByRole('button', { name: 'Volver a mi perfil' })
     .click();
-  await accountDialog.getByRole('button', { name: 'Cerrar mi cuenta' }).click();
+  // En el perfil, un clic fuera cierra el gafete.
+  await page.mouse.click(5, 5);
+  await expect(accountDialog).toHaveCount(0);
   await page.getByRole('link', { name: 'Alta de producto' }).click();
   await page.getByLabel('SKU', { exact: true }).fill('LAP-1');
   await page.getByLabel('Nombre', { exact: true }).fill('Laptop');

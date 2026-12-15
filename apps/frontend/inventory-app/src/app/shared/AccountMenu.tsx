@@ -75,6 +75,10 @@ export function AccountMenu() {
   const profile = useProfile(session?.claims.sub, open);
   const password = usePasswordChange(() => setOpen(false));
   const data = profile.data;
+  // Un clic fuera cierra el gafete, salvo que haya una contraseña a medio
+  // escribir: así un clic accidental no descarta lo capturado.
+  const { currentPassword, newPassword, confirmation } = password.fields;
+  const passwordTyped = Boolean(currentPassword || newPassword || confirmation);
 
   function close() {
     setOpen(false);
@@ -122,6 +126,7 @@ export function AccountMenu() {
         labelledBy="account-title"
         onClose={close}
         closeDisabled={password.pending}
+        closeOnBackdrop={view === 'profile' || !passwordTyped}
         className={`w-full overflow-hidden rounded-3xl border border-line bg-surface text-ink shadow-2xl ${view === 'profile' ? 'max-w-lg lg:max-w-[52rem]' : 'max-w-lg'}`}
       >
         {view === 'profile' ? (

@@ -150,6 +150,9 @@ export function AccountMenu() {
     staleTime: 60000,
   });
   const data = profile.data;
+  // Un clic fuera cierra el panel, salvo que haya una contraseña a medio
+  // escribir: así un clic accidental no descarta lo capturado.
+  const passwordTyped = Boolean(currentPassword || newPassword || confirmation);
 
   function resetForm() {
     setError('');
@@ -243,6 +246,9 @@ export function AccountMenu() {
         <SheetContent
           side="right"
           showCloseButton={false}
+          onInteractOutside={(event) => {
+            if (passwordTyped) event.preventDefault();
+          }}
           className="w-full gap-0 overflow-y-auto p-0 sm:max-w-md"
         >
           <SheetClose
