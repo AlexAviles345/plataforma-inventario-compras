@@ -15,4 +15,5 @@ urlpatterns = [
     path("api/purchases/", include("preferences.urls")),
     path("api/purchases/", include("notifications.urls")),
     path("api/purchases/", include("orders.urls")),
+    path("api/purchases/", include("logbook.urls")),
 ]

@@ -3,7 +3,7 @@
 Servicio de compras de TechDistribution sobre Django 6.0.10, Django REST Framework
 3.17.2, PostgreSQL (`psycopg` 3.3.8) y Python 3.14. Cuenta con la configuración de
 base de datos, el modelo de datos completo (`purchase_orders`, `purchase_order_lines`,
-`idempotency_keys`, `purchase_order_history`, `user_projections`,
+`idempotency_keys`, `purchase_order_history`, `logbook`, `user_projections`,
 `product_projections`, `inbox_events`, `dlq_incidents`) y sus migraciones.
 
 ## Requisitos
@@ -125,6 +125,7 @@ Endpoints disponibles:
 - `POST http://localhost:8000/api/purchases/orders/{id}/submit` (enviar y congelar orden `DRAFT` con `Idempotency-Key` y `expectedVersion`)
 - `POST http://localhost:8000/api/purchases/orders/{id}/cancel` (cancelar orden `DRAFT` o `SUBMITTED` con `Idempotency-Key` y `expectedVersion`)
 - `GET http://localhost:8000/api/purchases/orders/{id}/history` (historial auditable de versiones)
+- `GET http://localhost:8000/api/purchases/logbook` (bitácora del servicio, solo ADMIN; filtros `from`, `to`, `source`, `success`, `action`, `module`, `table`, `recordId`, `userId`, `requestId` y `search`)
 - `GET http://localhost:8000/api/purchases/me/preferences` (tema propio en Compras: `light`, `dark` o `system`; `system` y `updatedAt: null` si no hay nada guardado)
 - `PUT http://localhost:8000/api/purchases/me/preferences` (`{theme}`; crea o reemplaza la preferencia; 400 `VALIDATION_ERROR` con `INVALID_THEME` o `UNKNOWN_FIELD`)
 - `GET http://localhost:8000/api/purchases/me/notifications?cursor=&limit=` (avisos propios, más recientes primero, con `items`, `nextCursor` y `unreadCount`; `limit` 1–50, 20 por defecto; 400 `INVALID_CURSOR` si el cursor no es un aviso propio)
@@ -133,6 +134,22 @@ Endpoints disponibles:
 - `GET http://localhost:8000/api/purchases/me/notifications/stream` (Server-Sent Events con `{unreadCount, latest}`; latido cada 9 s, cierre a los 5 min y 429 `RATE_LIMITED` si el proceso ya atiende `NOTIFICATION_STREAMS_PER_WORKER` flujos)
 
 Los routers DRF están configurados sin barra final (`trailing_slash=False`). La API responde solo JSON (sin la API navegable de DRF), también cuando la abre un navegador.
+
+## Bitácora (`logbook`)
+
+Cada alta, cambio o baja en `purchase_orders` y `purchase_order_lines` la registra un trigger de PostgreSQL, venga de la aplicación o de un cliente SQL. Cada operación de órdenes llama a `describe_transaction` (`logbook/services.py`) dentro de su transacción y antes de escribir. Así pasa a la base, con `set_config('logbook.*', ..., true)`, la persona, el rol (`PURCHASES:ROL`), la IP (que el Gateway reenvía en `X-Client-Ip`), el user agent, el `request_id` y la acción de negocio con su descripción (`ORDER_CREATED`, `ORDER_UPDATED`, `ORDER_SUBMITTED`, `ORDER_CANCELLED`).
+
+El trigger decide el origen (`source`):
+
+- `SYSTEM`: usuario de base de la aplicación y petición HTTP.
+- `JOB`: usuario de la aplicación sin petición (comandos, consumidores).
+- `DATABASE`: cualquier otro caso. Un cambio directo, o uno de la aplicación sin `describe_transaction`, se registra con el usuario de base, la IP de la conexión y el `application_name`, e ignora el contexto que declare.
+
+`logbook_app_user()` guarda el usuario de base de la aplicación: el que ejecutó la migración. Para que `DATABASE` distinga a las personas, conéctate a la base con un usuario propio, no con el de la aplicación.
+
+Los rechazos de negocio (403 y 409: orden ajena, versión o estado en conflicto, producto inactivo) no cambian filas. La aplicación los inserta directamente como `ORDER_*_FAILED`, con `is_successful = false`, el mensaje y el código del error, después del rollback de la operación.
+
+La tabla solo admite inserciones y, en las actualizaciones, guarda solo las columnas que cambiaron. Las líneas usan `record_id` = `orden:línea`, de modo que `recordId` con el id de una orden trae también los cambios de sus líneas. `purchase_order_history` sigue siendo el historial de versiones que ve el usuario en cada orden; la bitácora es la vista técnica para administradores.
 
 ## Siguientes módulos
 

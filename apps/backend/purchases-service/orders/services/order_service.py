@@ -23,6 +23,7 @@ from core.exceptions import (
     VersionConflictError,
 )
 from core.permissions import ensure_order_ownership
+from logbook.services import LogbookAction, describe_transaction, record_rejection
 from orders.models import (
     IdempotencyOperation,
     OrderCurrency,
@@ -383,88 +384,98 @@ def create_purchase_order(
 
     product_ids = [line.product_id for line in validated.lines]
 
-    try:
-        with transaction.atomic():
-            projections_by_id = _resolve_active_product_projections(product_ids)
-            now = timezone.now()
+    with record_rejection(
+        LogbookAction.ORDER_CREATE_FAILED,
+        f"Alta rechazada de una orden para {validated.supplier_name}",
+        request_id=request_id,
+    ):
+        try:
+            with transaction.atomic():
+                projections_by_id = _resolve_active_product_projections(product_ids)
+                now = timezone.now()
+                describe_transaction(
+                    LogbookAction.ORDER_CREATED,
+                    f"Alta de una orden para {validated.supplier_name}",
+                    request_id=request_id,
+                )
 
-            order = PurchaseOrder.objects.create(
-                requester_id=actor.user_id,
-                supplier_name=validated.supplier_name,
-                currency=OrderCurrency.MXN,
-                status=OrderStatus.DRAFT,
-                total_amount=validated.total_amount,
-                version=1,
-                last_modified_by=actor.user_id,
-                submitted_at=None,
-                cancelled_at=None,
-                created_at=now,
-                updated_at=now,
-            )
+                order = PurchaseOrder.objects.create(
+                    requester_id=actor.user_id,
+                    supplier_name=validated.supplier_name,
+                    currency=OrderCurrency.MXN,
+                    status=OrderStatus.DRAFT,
+                    total_amount=validated.total_amount,
+                    version=1,
+                    last_modified_by=actor.user_id,
+                    submitted_at=None,
+                    cancelled_at=None,
+                    created_at=now,
+                    updated_at=now,
+                )
 
-            created_lines = _persist_order_lines(
-                order=order,
-                validated_lines=validated.lines,
-                projections_by_id=projections_by_id,
-                now=now,
-            )
+                created_lines = _persist_order_lines(
+                    order=order,
+                    validated_lines=validated.lines,
+                    projections_by_id=projections_by_id,
+                    now=now,
+                )
 
-            PurchaseOrderHistory.objects.create(
-                order=order,
-                order_version=1,
-                action=OrderHistoryAction.CREATED,
-                from_status=None,
-                to_status=OrderStatus.DRAFT,
-                actor_user_id=actor.user_id,
-                request_id=request_id,
-                changes={
-                    "supplierName": order.supplier_name,
-                    "currency": order.currency,
-                    "totalAmount": format_decimal_money(order.total_amount),
-                    "lines": _build_lines_audit_summary(created_lines),
-                },
-                created_at=now,
-            )
+                PurchaseOrderHistory.objects.create(
+                    order=order,
+                    order_version=1,
+                    action=OrderHistoryAction.CREATED,
+                    from_status=None,
+                    to_status=OrderStatus.DRAFT,
+                    actor_user_id=actor.user_id,
+                    request_id=request_id,
+                    changes={
+                        "supplierName": order.supplier_name,
+                        "currency": order.currency,
+                        "totalAmount": format_decimal_money(order.total_amount),
+                        "lines": _build_lines_audit_summary(created_lines),
+                    },
+                    created_at=now,
+                )
 
-            serialized_order = serialize_purchase_order(
-                order,
-                lines=created_lines,
-                projections_by_id=projections_by_id,
-            )
-            envelope = _build_success_envelope(
-                status_code=status.HTTP_201_CREATED,
-                message="Orden de compra creada exitosamente",
-                data=serialized_order,
-            )
+                serialized_order = serialize_purchase_order(
+                    order,
+                    lines=created_lines,
+                    projections_by_id=projections_by_id,
+                )
+                envelope = _build_success_envelope(
+                    status_code=status.HTTP_201_CREATED,
+                    message="Orden de compra creada exitosamente",
+                    data=serialized_order,
+                )
 
-            save_idempotency_record(
+                save_idempotency_record(
+                    requester_id=actor.user_id,
+                    idempotency_key=idempotency_key,
+                    operation=IdempotencyOperation.CREATE_ORDER,
+                    order=order,
+                    request_hash=request_hash,
+                    response_status=status.HTTP_201_CREATED,
+                    response_body=envelope,
+                )
+                return OrderCommandExecutionResult(
+                    status_code=status.HTTP_201_CREATED,
+                    envelope=envelope,
+                    replayed=False,
+                )
+        except IntegrityError:
+            concurrent_replay = check_existing_idempotency_key(
                 requester_id=actor.user_id,
                 idempotency_key=idempotency_key,
                 operation=IdempotencyOperation.CREATE_ORDER,
-                order=order,
                 request_hash=request_hash,
-                response_status=status.HTTP_201_CREATED,
-                response_body=envelope,
             )
-            return OrderCommandExecutionResult(
-                status_code=status.HTTP_201_CREATED,
-                envelope=envelope,
-                replayed=False,
-            )
-    except IntegrityError:
-        concurrent_replay = check_existing_idempotency_key(
-            requester_id=actor.user_id,
-            idempotency_key=idempotency_key,
-            operation=IdempotencyOperation.CREATE_ORDER,
-            request_hash=request_hash,
-        )
-        if concurrent_replay is not None:
-            return OrderCommandExecutionResult(
-                status_code=concurrent_replay.status_code,
-                envelope=concurrent_replay.response_body,
-                replayed=True,
-            )
-        raise
+            if concurrent_replay is not None:
+                return OrderCommandExecutionResult(
+                    status_code=concurrent_replay.status_code,
+                    envelope=concurrent_replay.response_body,
+                    replayed=True,
+                )
+            raise
 
 
 def update_purchase_order(
@@ -478,72 +489,83 @@ def update_purchase_order(
     validated = validate_update_order_payload(raw_payload)
     product_ids = [line.product_id for line in validated.lines]
 
-    with transaction.atomic():
-        order = PurchaseOrder.objects.select_for_update().filter(id=order_id).first()
-        if order is None:
-            raise ResourceNotFoundError("La orden de compra solicitada no existe")
+    with record_rejection(
+        LogbookAction.ORDER_UPDATE_FAILED,
+        f"Edición rechazada de la orden {order_id}",
+        order_id=order_id,
+        request_id=request_id,
+    ):
+        with transaction.atomic():
+            order = PurchaseOrder.objects.select_for_update().filter(id=order_id).first()
+            if order is None:
+                raise ResourceNotFoundError("La orden de compra solicitada no existe")
 
-        ensure_order_ownership(actor, order.requester_id)
+            ensure_order_ownership(actor, order.requester_id)
 
-        if order.status != OrderStatus.DRAFT:
-            raise OrderStateConflictError(
-                f"No se puede editar una orden en estado {order.status}; "
-                "solo las órdenes DRAFT admiten modificaciones"
+            if order.status != OrderStatus.DRAFT:
+                raise OrderStateConflictError(
+                    f"No se puede editar una orden en estado {order.status}; "
+                    "solo las órdenes DRAFT admiten modificaciones"
+                )
+
+            if order.version != validated.expected_version:
+                raise VersionConflictError("La versión de la orden no coincide con expectedVersion")
+
+            projections_by_id = _resolve_active_product_projections(product_ids)
+            now = timezone.now()
+            new_version = validated.expected_version + 1
+            describe_transaction(
+                LogbookAction.ORDER_UPDATED,
+                f"Edición de la orden de {order.supplier_name}",
+                request_id=request_id,
             )
 
-        if order.version != validated.expected_version:
-            raise VersionConflictError("La versión de la orden no coincide con expectedVersion")
-
-        projections_by_id = _resolve_active_product_projections(product_ids)
-        now = timezone.now()
-        new_version = validated.expected_version + 1
-
-        order.lines.all().delete()
-        updated_lines = _persist_order_lines(
-            order=order,
-            validated_lines=validated.lines,
-            projections_by_id=projections_by_id,
-            now=now,
-        )
-
-        updated_rows = PurchaseOrder.objects.filter(
-            id=order.id,
-            version=validated.expected_version,
-        ).update(
-            supplier_name=validated.supplier_name,
-            total_amount=validated.total_amount,
-            version=new_version,
-            last_modified_by=actor.user_id,
-            updated_at=now,
-        )
-        if updated_rows == 0:
-            raise VersionConflictError(
-                "La orden fue modificada concurrentemente por otra operación"
+            order.lines.all().delete()
+            updated_lines = _persist_order_lines(
+                order=order,
+                validated_lines=validated.lines,
+                projections_by_id=projections_by_id,
+                now=now,
             )
 
-        order.refresh_from_db()
+            updated_rows = PurchaseOrder.objects.filter(
+                id=order.id,
+                version=validated.expected_version,
+            ).update(
+                supplier_name=validated.supplier_name,
+                total_amount=validated.total_amount,
+                version=new_version,
+                last_modified_by=actor.user_id,
+                updated_at=now,
+            )
+            if updated_rows == 0:
+                raise VersionConflictError(
+                    "La orden fue modificada concurrentemente por otra operación"
+                )
 
-        PurchaseOrderHistory.objects.create(
-            order=order,
-            order_version=new_version,
-            action=OrderHistoryAction.UPDATED,
-            from_status=OrderStatus.DRAFT,
-            to_status=OrderStatus.DRAFT,
-            actor_user_id=actor.user_id,
-            request_id=request_id,
-            changes={
-                "supplierName": order.supplier_name,
-                "totalAmount": format_decimal_money(order.total_amount),
-                "lines": _build_lines_audit_summary(updated_lines),
-            },
-            created_at=now,
-        )
+            order.refresh_from_db()
 
-        return serialize_purchase_order(
-            order,
-            lines=updated_lines,
-            projections_by_id=projections_by_id,
-        )
+            PurchaseOrderHistory.objects.create(
+                order=order,
+                order_version=new_version,
+                action=OrderHistoryAction.UPDATED,
+                from_status=OrderStatus.DRAFT,
+                to_status=OrderStatus.DRAFT,
+                actor_user_id=actor.user_id,
+                request_id=request_id,
+                changes={
+                    "supplierName": order.supplier_name,
+                    "totalAmount": format_decimal_money(order.total_amount),
+                    "lines": _build_lines_audit_summary(updated_lines),
+                },
+                created_at=now,
+            )
+
+            return serialize_purchase_order(
+                order,
+                lines=updated_lines,
+                projections_by_id=projections_by_id,
+            )
 
 
 def submit_purchase_order(
@@ -564,112 +586,125 @@ def submit_purchase_order(
         canonical_payload={"expectedVersion": validated.expected_version},
     )
 
-    with transaction.atomic():
-        order = PurchaseOrder.objects.select_for_update().filter(id=order_id).first()
-        if order is None:
-            raise ResourceNotFoundError("La orden de compra solicitada no existe")
+    with record_rejection(
+        LogbookAction.ORDER_SUBMIT_FAILED,
+        f"Envío rechazado de la orden {order_id}",
+        order_id=order_id,
+        request_id=request_id,
+    ):
+        with transaction.atomic():
+            order = PurchaseOrder.objects.select_for_update().filter(id=order_id).first()
+            if order is None:
+                raise ResourceNotFoundError("La orden de compra solicitada no existe")
 
-        ensure_order_ownership(actor, order.requester_id)
+            ensure_order_ownership(actor, order.requester_id)
 
-        existing_replay = check_existing_idempotency_key(
-            requester_id=actor.user_id,
-            idempotency_key=idempotency_key,
-            operation=IdempotencyOperation.SUBMIT_ORDER,
-            request_hash=request_hash,
-            order_id=order.id,
-            lock_row=True,
-        )
-        if existing_replay is not None:
+            existing_replay = check_existing_idempotency_key(
+                requester_id=actor.user_id,
+                idempotency_key=idempotency_key,
+                operation=IdempotencyOperation.SUBMIT_ORDER,
+                request_hash=request_hash,
+                order_id=order.id,
+                lock_row=True,
+            )
+            if existing_replay is not None:
+                return OrderCommandExecutionResult(
+                    status_code=existing_replay.status_code,
+                    envelope=existing_replay.response_body,
+                    replayed=True,
+                )
+
+            if order.status != OrderStatus.DRAFT:
+                raise OrderStateConflictError(
+                    f"No se puede enviar una orden en estado {order.status}; "
+                    "solo las órdenes DRAFT pueden enviarse"
+                )
+
+            if order.version != validated.expected_version:
+                raise VersionConflictError("La versión de la orden no coincide con expectedVersion")
+
+            lines = list(order.lines.select_for_update().order_by("position"))
+            if not lines:
+                raise DomainValidationError(
+                    "La orden no contiene líneas para enviar",
+                    details=[
+                        FieldErrorDetail(
+                            field="lines",
+                            code="EMPTY_ORDER_LINES",
+                            message="La orden debe contener al menos una línea",
+                        )
+                    ],
+                )
+
+            projections_by_id = _resolve_active_product_projections(
+                [line.product_id for line in lines]
+            )
+            now = timezone.now()
+            new_version = validated.expected_version + 1
+            describe_transaction(
+                LogbookAction.ORDER_SUBMITTED,
+                f"Envío de la orden de {order.supplier_name}",
+                request_id=request_id,
+            )
+
+            updated_rows = PurchaseOrder.objects.filter(
+                id=order.id,
+                version=validated.expected_version,
+            ).update(
+                status=OrderStatus.SUBMITTED,
+                submitted_at=now,
+                version=new_version,
+                last_modified_by=actor.user_id,
+                updated_at=now,
+            )
+            if updated_rows == 0:
+                raise VersionConflictError(
+                    "La orden fue modificada concurrentemente por otra operación"
+                )
+
+            order.refresh_from_db()
+
+            PurchaseOrderHistory.objects.create(
+                order=order,
+                order_version=new_version,
+                action=OrderHistoryAction.SUBMITTED,
+                from_status=OrderStatus.DRAFT,
+                to_status=OrderStatus.SUBMITTED,
+                actor_user_id=actor.user_id,
+                request_id=request_id,
+                changes={
+                    "submittedAt": order.submitted_at.isoformat() if order.submitted_at else None,
+                    "totalAmount": format_decimal_money(order.total_amount),
+                    "frozenLines": _build_lines_audit_summary(lines),
+                },
+                created_at=now,
+            )
+
+            serialized_order = serialize_purchase_order(
+                order,
+                lines=lines,
+                projections_by_id=projections_by_id,
+            )
+            envelope = _build_success_envelope(
+                status_code=status.HTTP_200_OK,
+                message="Orden de compra enviada exitosamente",
+                data=serialized_order,
+            )
+
+            save_idempotency_record(
+                requester_id=actor.user_id,
+                idempotency_key=idempotency_key,
+                operation=IdempotencyOperation.SUBMIT_ORDER,
+                order=order,
+                request_hash=request_hash,
+                response_status=status.HTTP_200_OK,
+                response_body=envelope,
+            )
             return OrderCommandExecutionResult(
-                status_code=existing_replay.status_code,
-                envelope=existing_replay.response_body,
-                replayed=True,
+                status_code=status.HTTP_200_OK,
+                envelope=envelope,
+                replayed=False,
             )
-
-        if order.status != OrderStatus.DRAFT:
-            raise OrderStateConflictError(
-                f"No se puede enviar una orden en estado {order.status}; "
-                "solo las órdenes DRAFT pueden enviarse"
-            )
-
-        if order.version != validated.expected_version:
-            raise VersionConflictError("La versión de la orden no coincide con expectedVersion")
-
-        lines = list(order.lines.select_for_update().order_by("position"))
-        if not lines:
-            raise DomainValidationError(
-                "La orden no contiene líneas para enviar",
-                details=[
-                    FieldErrorDetail(
-                        field="lines",
-                        code="EMPTY_ORDER_LINES",
-                        message="La orden debe contener al menos una línea",
-                    )
-                ],
-            )
-
-        projections_by_id = _resolve_active_product_projections([line.product_id for line in lines])
-        now = timezone.now()
-        new_version = validated.expected_version + 1
-
-        updated_rows = PurchaseOrder.objects.filter(
-            id=order.id,
-            version=validated.expected_version,
-        ).update(
-            status=OrderStatus.SUBMITTED,
-            submitted_at=now,
-            version=new_version,
-            last_modified_by=actor.user_id,
-            updated_at=now,
-        )
-        if updated_rows == 0:
-            raise VersionConflictError(
-                "La orden fue modificada concurrentemente por otra operación"
-            )
-
-        order.refresh_from_db()
-
-        PurchaseOrderHistory.objects.create(
-            order=order,
-            order_version=new_version,
-            action=OrderHistoryAction.SUBMITTED,
-            from_status=OrderStatus.DRAFT,
-            to_status=OrderStatus.SUBMITTED,
-            actor_user_id=actor.user_id,
-            request_id=request_id,
-            changes={
-                "submittedAt": order.submitted_at.isoformat() if order.submitted_at else None,
-                "totalAmount": format_decimal_money(order.total_amount),
-                "frozenLines": _build_lines_audit_summary(lines),
-            },
-            created_at=now,
-        )
-
-        serialized_order = serialize_purchase_order(
-            order,
-            lines=lines,
-            projections_by_id=projections_by_id,
-        )
-        envelope = _build_success_envelope(
-            status_code=status.HTTP_200_OK,
-            message="Orden de compra enviada exitosamente",
-            data=serialized_order,
-        )
-
-        save_idempotency_record(
-            requester_id=actor.user_id,
-            idempotency_key=idempotency_key,
-            operation=IdempotencyOperation.SUBMIT_ORDER,
-            order=order,
-            request_hash=request_hash,
-            response_status=status.HTTP_200_OK,
-            response_body=envelope,
-        )
-        return OrderCommandExecutionResult(
-            status_code=status.HTTP_200_OK,
-            envelope=envelope,
-            replayed=False,
-        )
 
 
 def cancel_purchase_order(
@@ -696,98 +731,110 @@ def cancel_purchase_order(
         canonical_payload=canonical_payload,
     )
 
-    with transaction.atomic():
-        order = PurchaseOrder.objects.select_for_update().filter(id=order_id).first()
-        if order is None:
-            raise ResourceNotFoundError("La orden de compra solicitada no existe")
+    with record_rejection(
+        LogbookAction.ORDER_CANCEL_FAILED,
+        f"Cancelación rechazada de la orden {order_id}",
+        order_id=order_id,
+        request_id=request_id,
+    ):
+        with transaction.atomic():
+            order = PurchaseOrder.objects.select_for_update().filter(id=order_id).first()
+            if order is None:
+                raise ResourceNotFoundError("La orden de compra solicitada no existe")
 
-        ensure_order_ownership(actor, order.requester_id)
+            ensure_order_ownership(actor, order.requester_id)
 
-        existing_replay = check_existing_idempotency_key(
-            requester_id=actor.user_id,
-            idempotency_key=idempotency_key,
-            operation=IdempotencyOperation.CANCEL_ORDER,
-            request_hash=request_hash,
-            order_id=order.id,
-            lock_row=True,
-        )
-        if existing_replay is not None:
+            existing_replay = check_existing_idempotency_key(
+                requester_id=actor.user_id,
+                idempotency_key=idempotency_key,
+                operation=IdempotencyOperation.CANCEL_ORDER,
+                request_hash=request_hash,
+                order_id=order.id,
+                lock_row=True,
+            )
+            if existing_replay is not None:
+                return OrderCommandExecutionResult(
+                    status_code=existing_replay.status_code,
+                    envelope=existing_replay.response_body,
+                    replayed=True,
+                )
+
+            if order.status == OrderStatus.CANCELLED:
+                raise OrderStateConflictError("La orden ya se encuentra en estado CANCELLED")
+
+            if order.version != validated.expected_version:
+                raise VersionConflictError("La versión de la orden no coincide con expectedVersion")
+
+            previous_status = order.status
+            now = timezone.now()
+            new_version = validated.expected_version + 1
+            reason = f": {validated.reason}" if validated.reason else ""
+            describe_transaction(
+                LogbookAction.ORDER_CANCELLED,
+                f"Cancelación de la orden de {order.supplier_name}{reason}",
+                request_id=request_id,
+            )
+
+            updated_rows = PurchaseOrder.objects.filter(
+                id=order.id,
+                version=validated.expected_version,
+            ).update(
+                status=OrderStatus.CANCELLED,
+                cancelled_at=now,
+                version=new_version,
+                last_modified_by=actor.user_id,
+                updated_at=now,
+            )
+            if updated_rows == 0:
+                raise VersionConflictError(
+                    "La orden fue modificada concurrentemente por otra operación"
+                )
+
+            order.refresh_from_db()
+            lines = list(order.lines.all().order_by("position"))
+            projections_by_id = _load_projections_map([line.product_id for line in lines])
+
+            changes_payload: dict[str, Any] = {
+                "cancelledAt": order.cancelled_at.isoformat() if order.cancelled_at else None,
+                "previousStatus": previous_status,
+            }
+            if validated.reason is not None:
+                changes_payload["reason"] = validated.reason
+
+            PurchaseOrderHistory.objects.create(
+                order=order,
+                order_version=new_version,
+                action=OrderHistoryAction.CANCELLED,
+                from_status=previous_status,
+                to_status=OrderStatus.CANCELLED,
+                actor_user_id=actor.user_id,
+                request_id=request_id,
+                changes=changes_payload,
+                created_at=now,
+            )
+
+            serialized_order = serialize_purchase_order(
+                order,
+                lines=lines,
+                projections_by_id=projections_by_id,
+            )
+            envelope = _build_success_envelope(
+                status_code=status.HTTP_200_OK,
+                message="Orden de compra cancelada exitosamente",
+                data=serialized_order,
+            )
+
+            save_idempotency_record(
+                requester_id=actor.user_id,
+                idempotency_key=idempotency_key,
+                operation=IdempotencyOperation.CANCEL_ORDER,
+                order=order,
+                request_hash=request_hash,
+                response_status=status.HTTP_200_OK,
+                response_body=envelope,
+            )
             return OrderCommandExecutionResult(
-                status_code=existing_replay.status_code,
-                envelope=existing_replay.response_body,
-                replayed=True,
+                status_code=status.HTTP_200_OK,
+                envelope=envelope,
+                replayed=False,
             )
-
-        if order.status == OrderStatus.CANCELLED:
-            raise OrderStateConflictError("La orden ya se encuentra en estado CANCELLED")
-
-        if order.version != validated.expected_version:
-            raise VersionConflictError("La versión de la orden no coincide con expectedVersion")
-
-        previous_status = order.status
-        now = timezone.now()
-        new_version = validated.expected_version + 1
-
-        updated_rows = PurchaseOrder.objects.filter(
-            id=order.id,
-            version=validated.expected_version,
-        ).update(
-            status=OrderStatus.CANCELLED,
-            cancelled_at=now,
-            version=new_version,
-            last_modified_by=actor.user_id,
-            updated_at=now,
-        )
-        if updated_rows == 0:
-            raise VersionConflictError(
-                "La orden fue modificada concurrentemente por otra operación"
-            )
-
-        order.refresh_from_db()
-        lines = list(order.lines.all().order_by("position"))
-        projections_by_id = _load_projections_map([line.product_id for line in lines])
-
-        changes_payload: dict[str, Any] = {
-            "cancelledAt": order.cancelled_at.isoformat() if order.cancelled_at else None,
-            "previousStatus": previous_status,
-        }
-        if validated.reason is not None:
-            changes_payload["reason"] = validated.reason
-
-        PurchaseOrderHistory.objects.create(
-            order=order,
-            order_version=new_version,
-            action=OrderHistoryAction.CANCELLED,
-            from_status=previous_status,
-            to_status=OrderStatus.CANCELLED,
-            actor_user_id=actor.user_id,
-            request_id=request_id,
-            changes=changes_payload,
-            created_at=now,
-        )
-
-        serialized_order = serialize_purchase_order(
-            order,
-            lines=lines,
-            projections_by_id=projections_by_id,
-        )
-        envelope = _build_success_envelope(
-            status_code=status.HTTP_200_OK,
-            message="Orden de compra cancelada exitosamente",
-            data=serialized_order,
-        )
-
-        save_idempotency_record(
-            requester_id=actor.user_id,
-            idempotency_key=idempotency_key,
-            operation=IdempotencyOperation.CANCEL_ORDER,
-            order=order,
-            request_hash=request_hash,
-            response_status=status.HTTP_200_OK,
-            response_body=envelope,
-        )
-        return OrderCommandExecutionResult(
-            status_code=status.HTTP_200_OK,
-            envelope=envelope,
-            replayed=False,
-        )

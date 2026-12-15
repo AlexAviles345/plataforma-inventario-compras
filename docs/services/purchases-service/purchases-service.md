@@ -43,6 +43,7 @@ Verificar JWT completo de PURCHASES y RBAC. Usuario conocido inactivo: 403. Toke
 | `POST /api/purchases/orders` | Crear DRAFT con Idempotency-Key; 201 |
 | `GET /api/purchases/orders/{id}` | Detalle con líneas (snapshots históricos y datos actuales de la proyección aparte); agente solo sus órdenes |
 | `GET /api/purchases/orders/{id}/history` | Historial auditable de versiones y transiciones de la orden |
+| `GET /api/purchases/logbook` | Bitácora del servicio, solo `ADMIN`: cambios de órdenes y líneas que registra un trigger (origen `SYSTEM`, `JOB` o `DATABASE`) y rechazos 403/409 como `ORDER_*_FAILED`; más reciente primero, paginada, filtros `from`, `to`, `source`, `success`, `action`, `module`, `table`, `recordId` (el id de una orden incluye sus líneas), `userId`, `requestId` y `search` (descripción o correo) |
 | `PUT /api/purchases/orders/{id}` | Editar DRAFT con expectedVersion |
 | `POST /api/purchases/orders/{id}/submit` | Congelar orden DRAFT; key y versión obligatorias |
 | `POST /api/purchases/orders/{id}/cancel` | Cancelar; key y versión obligatorias |
