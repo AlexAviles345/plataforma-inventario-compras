@@ -203,10 +203,6 @@ export function ProfilePage() {
                 value={data?.employeeNumber}
               />
             </ul>
-            <p className="mt-4 rounded-xl bg-surface-muted px-4 py-3 text-xs text-muted">
-              Estos datos los mantiene un administrador. Si algo no es correcto,
-              pídele que lo actualice.
-            </p>
           </section>
         </div>
 
