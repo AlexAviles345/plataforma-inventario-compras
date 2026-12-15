@@ -7,6 +7,7 @@ import {
   subscribeToLogout,
 } from '@/app/session/service';
 import { useSessionStore } from '@/app/session/store';
+import { returnState } from '@/app/shared/useHistoryParams';
 
 function safeReturnPath(value: string | null): string {
   return value?.startsWith('/') && !value.startsWith('//') ? value : '/';
@@ -45,6 +46,7 @@ export function SessionBootstrap({ children }: PropsWithChildren) {
           const search = new URLSearchParams(locationRef.current.search);
           navigateRef.current(safeReturnPath(search.get('returnTo')), {
             replace: true,
+            state: returnState(locationRef.current.state),
           });
         }
       } catch {

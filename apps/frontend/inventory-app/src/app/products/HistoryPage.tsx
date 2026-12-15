@@ -1,11 +1,12 @@
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { PageState } from '@/app/shared/PageState';
 import { Pagination } from '@/app/shared/Pagination';
+import { useHistoryParams } from '@/app/shared/useHistoryParams';
 import { useHistory } from './queries';
 
 export function HistoryPage() {
   const { productId = '' } = useParams();
-  const [params, setParams] = useSearchParams();
+  const [params, setParams] = useHistoryParams();
   const raw = Number(params.get('page'));
   const page = Number.isSafeInteger(raw) && raw > 0 && raw < 1000000 ? raw : 1;
   const query = useHistory(productId, page);

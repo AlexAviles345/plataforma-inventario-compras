@@ -17,6 +17,7 @@ import { logoutSession } from '@/app/session/service';
 import { useSessionStore } from '@/app/session/store';
 import { AccessibleDialog } from '@/app/shared/AccessibleDialog';
 import { AccountMenu } from '@/app/shared/AccountMenu';
+import { filtersState } from '@/app/shared/useHistoryParams';
 
 const navigation = [
   { to: '/', label: 'Resumen', icon: LayoutDashboard },
@@ -123,9 +124,10 @@ export function OperationalLayout() {
               className="flex min-w-0 gap-2"
               onSubmit={(event) => {
                 event.preventDefault();
-                navigate(
-                  `/productos?search=${encodeURIComponent(search.trim())}`,
-                );
+                // La búsqueda viaja en el estado de navegación, no en la URL.
+                navigate('/productos', {
+                  state: filtersState({ search: search.trim() }),
+                });
               }}
             >
               <label htmlFor="global-search" className="sr-only">

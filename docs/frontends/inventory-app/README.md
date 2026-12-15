@@ -151,7 +151,7 @@ por SSE y, si el flujo no está disponible, cada 30 s.
 | --- | --- | --- |
 | Historial E3 | Implementada | Endpoint, OpenAPI y pruebas HTTP sobre MySQL real en `ProductApiTests` |
 | Base independiente y sesión | Implementada | Lockfile propio, tokens en memoria, Web Lock y canal de logout contractuales |
-| Catálogo y resumen | Implementada | TanStack Query/Table, filtros en URL, búsquedas y estadísticas |
+| Catálogo y resumen | Implementada | TanStack Query/Table, filtros en el estado del historial (no en la URL), búsquedas y estadísticas |
 | Operaciones de producto | Implementada | Zod/RHF, errores por campo, control optimista y confirmación de desactivación |
 | Ajustes e historial | Implementada | Existencia absoluta, motivo obligatorio, protección de rangos y auditoría paginada |
 | Resiliencia y accesibilidad | Implementada | Reintentos acotados, offline sin cola, foco, etiquetas y objetivos táctiles |

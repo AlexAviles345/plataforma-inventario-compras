@@ -27,7 +27,7 @@ historial, login e instalación PWA mantienen esa identidad.
 
 Los colores semánticos se declaran en `src/app/globals.css` dentro del proyecto.
 
-- Resumen, catálogo paginado con búsqueda por SKU/nombre y filtros en URL.
+- Resumen, catálogo paginado con búsqueda por SKU/nombre y filtros guardados en el estado del historial, fuera de la URL.
 - Alta, detalle, edición, desactivación y reactivación con confirmación.
 - Ajustes por conteo, entrada o salida, con existencia final, motivo y versión.
 - Historial paginado con actor, stock anterior/nuevo, diferencia y requestId.

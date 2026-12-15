@@ -12,11 +12,12 @@ import {
   RotateCcw,
   SlidersHorizontal,
 } from 'lucide-react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useProducts } from './queries';
 import type { Product } from './types';
 import { PageState } from '@/app/shared/PageState';
 import { Pagination } from '@/app/shared/Pagination';
+import { useHistoryParams } from '@/app/shared/useHistoryParams';
 
 const helper = createColumnHelper<Product>();
 const columns = [
@@ -65,7 +66,7 @@ export function ProductsPage({
 }: {
   replenishment?: boolean;
 }) {
-  const [params, setParams] = useSearchParams();
+  const [params, setParams] = useHistoryParams();
   const rawPage = Number(params.get('page'));
   const page =
     Number.isSafeInteger(rawPage) && rawPage > 0 && rawPage <= 1000000

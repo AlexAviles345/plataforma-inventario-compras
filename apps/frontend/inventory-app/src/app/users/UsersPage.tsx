@@ -6,9 +6,10 @@ import {
   Users,
 } from 'lucide-react';
 import { useState } from 'react';
-import { Navigate, useSearchParams } from 'react-router-dom';
+import { Navigate } from 'react-router-dom';
 import { PageState } from '@/app/shared/PageState';
 import { Pagination } from '@/app/shared/Pagination';
+import { useHistoryParams } from '@/app/shared/useHistoryParams';
 import { ROLE_LABELS, roleInSystem, useIsSystemAdmin } from './access';
 import { SYSTEM_NAME } from './config';
 import { EditAccessDialog } from './EditAccessDialog';
@@ -18,7 +19,7 @@ import type { ManagedUser } from './types';
 
 export function UsersPage() {
   const isAdmin = useIsSystemAdmin();
-  const [params, setParams] = useSearchParams();
+  const [params, setParams] = useHistoryParams();
   const rawPage = Number(params.get('page'));
   const page = Number.isSafeInteger(rawPage) && rawPage > 0 ? rawPage : 1;
   const query = useSystemUsers(page);

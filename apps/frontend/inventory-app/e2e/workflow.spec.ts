@@ -337,10 +337,15 @@ test('catálogo funciona en teléfono y conserva filtros al navegar', async ({
   await page.getByRole('link', { name: 'Catálogo', exact: true }).click();
   await page.getByLabel('Buscar por nombre o SKU').fill('LAP');
   await page.getByLabel('Estado', { exact: true }).selectOption('true');
-  await expect(page).toHaveURL(/search=LAP.*active=true/);
   await expect(
     page.getByRole('table', { name: 'Catálogo de productos' }),
   ).toContainText('Laptop');
+  // Los filtros quedan en el estado del historial, no en la dirección.
+  await expect(page).toHaveURL(/\/productos$/);
+  const historyState = await page.evaluate(() =>
+    JSON.stringify(window.history.state),
+  );
+  expect(historyState).toMatch(/search=LAP.*active=true/);
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,

@@ -5,6 +5,7 @@ import { ApiError } from '@/app/api/error';
 import { isAccessTokenExpired } from '@/app/session/access-token';
 import { hasRenewableSession, refreshSession } from '@/app/session/service';
 import { getValidSessions, useSessionStore } from '@/app/session/store';
+import { loginState } from '@/app/shared/useHistoryParams';
 
 const RENEW_BEFORE_MS = 30_000;
 const REFRESH_RETRY_MS = 10_000;
@@ -111,7 +112,13 @@ export function InventoryGuard() {
       return <Navigate to="/sin-acceso" replace />;
     }
     const returnTo = encodeURIComponent(location.pathname + location.search);
-    return <Navigate to={`/login?returnTo=${returnTo}`} replace />;
+    return (
+      <Navigate
+        to={`/login?returnTo=${returnTo}`}
+        state={loginState(location)}
+        replace
+      />
+    );
   }
 
   return <Outlet />;
