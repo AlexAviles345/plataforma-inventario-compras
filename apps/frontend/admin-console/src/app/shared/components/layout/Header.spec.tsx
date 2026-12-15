@@ -83,6 +83,7 @@ describe('Mi cuenta: tema guardado en la cuenta', () => {
 
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Mi cuenta' }));
+    await user.click(await screen.findByRole('tab', { name: 'Preferencias' }));
     expect(await screen.findByRole('radio', { name: 'Oscuro' })).toBeChecked();
     await user.click(screen.getByRole('radio', { name: 'Claro' }));
 

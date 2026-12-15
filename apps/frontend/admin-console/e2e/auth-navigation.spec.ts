@@ -122,6 +122,11 @@ async function mockDashboardData(page: Page): Promise<string[]> {
             firstSurname: 'de prueba',
             secondSurname: null,
             fullName: 'Usuario de prueba',
+            phone: null,
+            jobTitle: null,
+            employeeNumber: null,
+            consoleAccess: true,
+            createdAt: '2026-12-01T10:00:00.000Z',
             assignments: [],
           },
         },
@@ -229,14 +234,13 @@ test('un administrador inicia sesión una vez y ve todas sus secciones autorizad
   await accountTrigger.click();
   const accountDialog = page.getByRole('dialog');
   await expect(
-    accountDialog.getByRole('heading', { name: 'Mi cuenta' }),
+    accountDialog.getByRole('heading', { name: 'Usuario de prueba' }),
   ).toBeVisible();
+  await expect(accountDialog.getByText('Datos de la persona')).toBeVisible();
   await expect(accountDialog.getByLabel('Contraseña actual')).toHaveCount(0);
-  await accountDialog.getByRole('button', { name: /Seguridad/ }).click();
+  await accountDialog.getByRole('tab', { name: 'Seguridad' }).click();
   await expect(accountDialog.getByLabel('Contraseña actual')).toBeVisible();
-  await accountDialog
-    .getByRole('button', { name: 'Volver a mi perfil' })
-    .click();
+  await accountDialog.getByRole('tab', { name: 'Perfil' }).click();
   await page.keyboard.press('Escape');
   await expect(accountDialog).toHaveCount(0);
   await expect(page.locator('header a[href="/inventario/"]')).toHaveCount(0);
