@@ -15,6 +15,7 @@ import { Link, useNavigate } from 'react-router-dom';
 
 import { ApiErrorAlert } from '@shared/components/data-display/ApiErrorAlert';
 import { Badge } from '@shared/components/ui/badge';
+import { LogbookLink } from '@modules/administration/logbook';
 import { Button } from '@shared/components/ui/button';
 import { GatewayApiError } from '@shared/services/gateway-api-error';
 
@@ -98,9 +99,12 @@ export function UserEditForm({ user }: { user: AdminUser }) {
         title="Editar usuario"
         description={`${user.fullName} · ${user.email}`}
         aside={
-          <Badge variant={user.active ? 'secondary' : 'outline'}>
-            {user.active ? 'Cuenta activa' : 'Cuenta inactiva'}
-          </Badge>
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant={user.active ? 'secondary' : 'outline'}>
+              {user.active ? 'Cuenta activa' : 'Cuenta inactiva'}
+            </Badge>
+            <LogbookLink system="AUTH" recordId={user.id} variant="ghost" />
+          </div>
         }
       />
 

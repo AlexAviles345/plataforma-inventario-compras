@@ -1,6 +1,7 @@
 import {
   Boxes,
   Gauge,
+  ScrollText,
   ShoppingCart,
   Users,
   type LucideIcon,
@@ -34,6 +35,12 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
     label: 'Usuarios',
     path: '/administration/users',
     icon: Users,
+    roles: ['ADMIN'],
+  },
+  {
+    label: 'Bitácora',
+    path: '/administration/logbook',
+    icon: ScrollText,
     roles: ['ADMIN'],
   },
 ];

@@ -3,6 +3,7 @@ import { AlertTriangle, LoaderCircle, Save } from 'lucide-react';
 
 import { ApiErrorAlert } from '@shared/components/data-display/ApiErrorAlert';
 import { GatewayApiError } from '@shared/services/gateway-api-error';
+import { LogbookLink } from '@modules/administration/logbook';
 import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
 import { Label } from '@shared/components/ui/label';
@@ -180,6 +181,15 @@ export function ProductEditSheet({
           <SheetDescription>
             {product ? `${product.sku} · ${product.name}` : ''}
           </SheetDescription>
+          {product && (
+            <div>
+              <LogbookLink
+                system="INVENTORY"
+                recordId={product.id}
+                variant="ghost"
+              />
+            </div>
+          )}
         </SheetHeader>
         {product && (
           <ProductEditForm

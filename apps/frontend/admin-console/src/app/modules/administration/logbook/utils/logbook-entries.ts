@@ -1,0 +1,200 @@
+import type {
+  LogbookData,
+  LogbookEntry,
+  LogbookGroup,
+} from '../types/logbook.types';
+import { fieldLabel, MONEY_FIELDS, valueLabel } from './logbook-labels';
+
+export const PROTECTED_VALUE = '[protegido]';
+
+/**
+ * Agrupa las filas consecutivas de una misma transacción: crear una orden con
+ * tres líneas es una sola operación. La fila principal es la del registro padre
+ * (su `recordId` no lleva «padre:hijo»). Los eventos sin transacción van solos.
+ */
+export function groupByTransaction(entries: LogbookEntry[]): LogbookGroup[] {
+  const groups: LogbookGroup[] = [];
+  for (const entry of entries) {
+    const last = groups.at(-1);
+    if (
+      last &&
+      entry.transactionId &&
+      last.primary.transactionId === entry.transactionId &&
+      last.primary.source === entry.source
+    ) {
+      last.entries.push(entry);
+      continue;
+    }
+    groups.push({ key: entry.id, primary: entry, entries: [entry] });
+  }
+  for (const group of groups) {
+    group.primary =
+      group.entries.find((entry) => !entry.recordId?.includes(':')) ??
+      group.entries[0];
+  }
+  return groups;
+}
+
+export interface FieldChange {
+  field: string;
+  label: string;
+  before?: unknown;
+  after?: unknown;
+  changed: boolean;
+}
+
+/** Campo por campo: en un alta solo hay «después»; en una baja, solo «antes». */
+export function fieldChanges(entry: LogbookEntry): FieldChange[] {
+  const before: LogbookData = entry.previousData ?? {};
+  const after: LogbookData = entry.newData ?? {};
+  const fields = [...new Set([...Object.keys(after), ...Object.keys(before)])];
+  return fields.map((field) => ({
+    field,
+    label: fieldLabel(field),
+    before: field in before ? before[field] : undefined,
+    after: field in after ? after[field] : undefined,
+    changed:
+      entry.operation === 'UPDATE' &&
+      JSON.stringify(before[field]) !== JSON.stringify(after[field]),
+  }));
+}
+
+/** Código de error que guardan los rechazos en `newData.code`. */
+export function errorCode(entry: LogbookEntry): string | null {
+  const code = entry.newData?.code;
+  return !entry.isSuccessful && typeof code === 'string' ? code : null;
+}
+
+const TIMESTAMP_PATTERN = /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}/;
+const dateTime = new Intl.DateTimeFormat('es-MX', {
+  dateStyle: 'medium',
+  timeStyle: 'medium',
+});
+const money = new Intl.NumberFormat('es-MX', {
+  style: 'currency',
+  currency: 'MXN',
+});
+
+/** Texto legible de un valor guardado; `[protegido]` se pinta aparte. */
+export function formatValue(field: string, value: unknown): string {
+  if (value === undefined || value === null || value === '') return '—';
+  if (typeof value === 'boolean') return value ? 'Sí' : 'No';
+  if (MONEY_FIELDS.has(field) && !Number.isNaN(Number(value))) {
+    return money.format(Number(value));
+  }
+  if (typeof value === 'number') return value.toLocaleString('es-MX');
+  if (typeof value === 'string') {
+    if (TIMESTAMP_PATTERN.test(value)) {
+      // MySQL guarda «2026-12-15 10:00:00.000000» en UTC y sin zona.
+      const iso = value.replace(' ', 'T');
+      const date = new Date(
+        /[zZ]|[+-]\d{2}:?\d{2}$/.test(iso) ? iso : `${iso}Z`,
+      );
+      if (!Number.isNaN(date.getTime())) return dateTime.format(date);
+    }
+    return valueLabel(field, value);
+  }
+  return JSON.stringify(value);
+}
+
+export function isProtected(value: unknown): boolean {
+  return value === PROTECTED_VALUE;
+}
+
+/** Quién aparece en la fila: la persona, el proceso o la conexión directa. */
+export function personLabel(entry: LogbookEntry): {
+  name: string;
+  detail: string | null;
+} {
+  if (entry.user) {
+    return {
+      name:
+        entry.user.fullName ?? entry.user.email ?? 'Usuario no sincronizado',
+      detail: entry.user.fullName ? entry.user.email : null,
+    };
+  }
+  if (entry.source === 'DATABASE') {
+    return { name: entry.dbUser, detail: 'Conexión directa' };
+  }
+  const attemptedEmail = entry.newData?.email;
+  if (typeof attemptedEmail === 'string') {
+    return { name: attemptedEmail, detail: 'Sin sesión iniciada' };
+  }
+  if (entry.source === 'JOB') {
+    return { name: 'Proceso automático', detail: null };
+  }
+  return { name: 'Usuario no identificado', detail: null };
+}
+
+/** «Chrome en Windows» a partir del user agent; null si no se reconoce. */
+export function describeUserAgent(userAgent: string | null): string | null {
+  if (!userAgent) return null;
+  const browser = [
+    ['Edg/', 'Edge'],
+    ['OPR/', 'Opera'],
+    ['Firefox/', 'Firefox'],
+    ['Chrome/', 'Chrome'],
+    ['Safari/', 'Safari'],
+  ].find(([token]) => userAgent.includes(token))?.[1];
+  const system = [
+    ['Windows', 'Windows'],
+    ['Android', 'Android'],
+    ['iPhone', 'iOS'],
+    ['iPad', 'iPadOS'],
+    ['Mac OS X', 'macOS'],
+    ['Linux', 'Linux'],
+  ].find(([token]) => userAgent.includes(token))?.[1];
+  if (browser && system) return `${browser} en ${system}`;
+  return browser ?? system ?? null;
+}
+
+export const PERIODS = ['today', '7d', '30d', 'all', 'custom'] as const;
+export type LogbookPeriod = (typeof PERIODS)[number];
+
+export const PERIOD_LABELS: Record<LogbookPeriod, string> = {
+  today: 'Hoy',
+  '7d': 'Últimos 7 días',
+  '30d': 'Últimos 30 días',
+  all: 'Todo el historial',
+  custom: 'Personalizado',
+};
+
+/**
+ * Rango en instantes UTC. Las fechas personalizadas (`YYYY-MM-DD`) se toman en
+ * la zona del navegador: desde el inicio del primer día hasta el final del último.
+ */
+export function periodRange(
+  period: LogbookPeriod,
+  custom: { from?: string; to?: string },
+  now = new Date(),
+): { from?: string; to?: string } {
+  const daysAgo = (days: number) =>
+    new Date(now.getTime() - days * 86_400_000).toISOString();
+  switch (period) {
+    case 'today': {
+      const start = new Date(now);
+      start.setHours(0, 0, 0, 0);
+      return { from: start.toISOString() };
+    }
+    case '7d':
+      return { from: daysAgo(7) };
+    case '30d':
+      return { from: daysAgo(30) };
+    case 'custom':
+      return {
+        from: custom.from
+          ? new Date(`${custom.from}T00:00:00`).toISOString()
+          : undefined,
+        to: custom.to
+          ? new Date(`${custom.to}T23:59:59.999`).toISOString()
+          : undefined,
+      };
+    default:
+      return {};
+  }
+}
+
+/** El registro padre: «orden:línea» → «orden». */
+export function parentRecordId(recordId: string): string {
+  return recordId.split(':')[0];
+}
