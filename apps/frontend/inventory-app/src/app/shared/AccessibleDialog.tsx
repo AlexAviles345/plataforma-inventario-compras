@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
 const FOCUSABLE_SELECTOR = [
@@ -11,6 +11,9 @@ const FOCUSABLE_SELECTOR = [
 ].join(',');
 
 type DialogPlacement = 'center' | 'left' | 'right';
+
+/** Duración de la animación de salida (`.dialog-panel[data-state='closed']`). */
+export const DIALOG_EXIT_MS = 180;
 
 // El centrado «safe» evita que un diálogo más alto que la ventana quede
 // cortado arriba sin poder desplazarse hasta su inicio.
@@ -30,6 +33,7 @@ export function AccessibleDialog({
   placement = 'center',
   closeOnBackdrop = false,
   closeDisabled = false,
+  animated = false,
 }: {
   open: boolean;
   labelledBy: string;
@@ -40,8 +44,22 @@ export function AccessibleDialog({
   placement?: DialogPlacement;
   closeOnBackdrop?: boolean;
   closeDisabled?: boolean;
+  /** Entra y sale con una transición suave en lugar de aparecer de golpe. */
+  animated?: boolean;
 }) {
   const dialogRef = useRef<HTMLElement>(null);
+  // Con animación, el diálogo sigue montado mientras corre su salida.
+  const [present, setPresent] = useState(open);
+  const [previousOpen, setPreviousOpen] = useState(open);
+  if (open !== previousOpen) {
+    setPreviousOpen(open);
+    if (open || !animated) setPresent(open);
+  }
+  useEffect(() => {
+    if (open || !present) return;
+    const timer = window.setTimeout(() => setPresent(false), DIALOG_EXIT_MS);
+    return () => window.clearTimeout(timer);
+  }, [open, present]);
   const onCloseRef = useRef(onClose);
   useEffect(() => {
     onCloseRef.current = onClose;
@@ -97,21 +115,24 @@ export function AccessibleDialog({
     };
   }, [closeDisabled, open]);
 
-  if (!open) return null;
+  if (!open && !present) return null;
+  const state = open ? 'open' : 'closed';
   return createPortal(
     <>
       <div
         aria-hidden="true"
-        className="fixed inset-0 z-[80] bg-ink/55 backdrop-blur-[2px] dark:bg-black/65"
+        data-state={animated ? state : undefined}
+        className={`fixed inset-0 z-[80] bg-ink/55 backdrop-blur-[2px] dark:bg-black/65 ${animated ? 'dialog-backdrop' : ''}`}
       />
       <div
-        className="fixed inset-0 z-[90]"
+        className={`fixed inset-0 z-[90] ${open ? '' : 'pointer-events-none'}`}
         onMouseDown={() => {
           if (closeOnBackdrop && !closeDisabled) onClose();
         }}
       />
       <div
         className={`pointer-events-none fixed inset-0 z-[100] overflow-y-auto overscroll-contain ${PLACEMENT_CLASSES[placement]}`}
+        inert={!open}
       >
         <section
           ref={dialogRef}
@@ -120,7 +141,8 @@ export function AccessibleDialog({
           aria-labelledby={labelledBy}
           aria-describedby={describedBy}
           tabIndex={-1}
-          className={`pointer-events-auto ${className}`}
+          data-state={animated ? state : undefined}
+          className={`${open ? 'pointer-events-auto' : ''} ${animated ? 'dialog-panel' : ''} ${className}`}
         >
           {children}
         </section>

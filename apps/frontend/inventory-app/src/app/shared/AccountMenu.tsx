@@ -80,9 +80,10 @@ export function AccountMenu() {
   const { currentPassword, newPassword, confirmation } = password.fields;
   const passwordTyped = Boolean(currentPassword || newPassword || confirmation);
 
+  // La vista vuelve al perfil al abrir, no al cerrar: así no cambia el
+  // contenido mientras corre la animación de salida.
   function close() {
     setOpen(false);
-    setView('profile');
     password.reset();
   }
 
@@ -127,10 +128,11 @@ export function AccountMenu() {
         onClose={close}
         closeDisabled={password.pending}
         closeOnBackdrop={view === 'profile' || !passwordTyped}
+        animated
         className={`w-full overflow-hidden rounded-3xl border border-line bg-surface text-ink shadow-2xl ${view === 'profile' ? 'max-w-lg lg:max-w-[52rem]' : 'max-w-lg'}`}
       >
         {view === 'profile' ? (
-          <div>
+          <div className="dialog-view">
             <header className="relative overflow-hidden bg-[linear-gradient(140deg,#123124,#245b43_55%,#2f7a58)] px-5 pt-3.5 pb-4 text-white">
               <span
                 aria-hidden="true"
@@ -272,7 +274,10 @@ export function AccountMenu() {
             </div>
           </div>
         ) : (
-          <form onSubmit={(event) => void password.submit(event)}>
+          <form
+            className="dialog-view"
+            onSubmit={(event) => void password.submit(event)}
+          >
             <div className="relative border-b border-line bg-brand-soft p-6 pr-14">
               <button
                 type="button"
