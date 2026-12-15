@@ -53,7 +53,7 @@ function BadgeField({
         <dt className="text-[11px] font-semibold tracking-[0.12em] text-muted uppercase">
           {label}
         </dt>
-        <dd className="mt-0.5 truncate text-sm font-semibold">
+        <dd className="mt-0.5 text-sm font-semibold [overflow-wrap:anywhere]">
           {value || (
             <span className="font-normal text-muted italic">Sin registrar</span>
           )}
@@ -122,7 +122,7 @@ export function AccountMenu() {
         labelledBy="account-title"
         onClose={close}
         closeDisabled={password.pending}
-        className="w-full max-w-xl overflow-hidden rounded-3xl border border-line bg-surface text-ink shadow-2xl"
+        className={`w-full overflow-hidden rounded-3xl border border-line bg-surface text-ink shadow-2xl ${view === 'profile' ? 'max-w-xl lg:max-w-4xl' : 'max-w-xl'}`}
       >
         {view === 'profile' ? (
           <div>
@@ -179,86 +179,93 @@ export function AccountMenu() {
               </div>
             </header>
 
-            <div className="grid gap-6 p-6">
-              {profile.isPending && (
-                <p role="status" className="text-sm text-muted">
-                  Cargando perfil…
-                </p>
-              )}
-              {profile.error && (
-                <div
-                  role="alert"
-                  className="rounded-xl border border-danger-line bg-danger-soft p-4 text-sm text-danger-strong"
-                >
-                  <p>No fue posible cargar el perfil.</p>
-                  <button
-                    type="button"
-                    className="mt-2 font-semibold underline"
-                    onClick={() => void profile.refetch()}
+            <div className="grid gap-6 p-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+              <div className="grid content-start gap-4">
+                {profile.isPending && (
+                  <p role="status" className="text-sm text-muted">
+                    Cargando perfil…
+                  </p>
+                )}
+                {profile.error && (
+                  <div
+                    role="alert"
+                    className="rounded-xl border border-danger-line bg-danger-soft p-4 text-sm text-danger-strong"
                   >
-                    Reintentar
-                  </button>
-                </div>
-              )}
+                    <p>No fue posible cargar el perfil.</p>
+                    <button
+                      type="button"
+                      className="mt-2 font-semibold underline"
+                      onClick={() => void profile.refetch()}
+                    >
+                      Reintentar
+                    </button>
+                  </div>
+                )}
 
-              <section aria-labelledby="inventory-account-data">
-                <h3 id="inventory-account-data" className="mb-3 font-semibold">
-                  Datos de contacto
-                </h3>
-                <dl className="grid gap-2 sm:grid-cols-2">
-                  <BadgeField icon={Mail} label="Correo" value={email} wide />
-                  <BadgeField
-                    icon={Phone}
-                    label="Teléfono o extensión"
-                    value={data?.phone}
-                  />
-                  <BadgeField
-                    icon={Hash}
-                    label="Número de empleado"
-                    value={data?.employeeNumber}
-                  />
-                  <BadgeField
-                    icon={BriefcaseBusiness}
-                    label="Puesto o área"
-                    value={data?.jobTitle}
-                  />
-                  <BadgeField
-                    icon={CalendarDays}
-                    label="En TechDistribution desde"
-                    value={memberSince(data?.createdAt)}
-                  />
-                </dl>
-              </section>
+                <section aria-labelledby="inventory-account-data">
+                  <h3
+                    id="inventory-account-data"
+                    className="mb-3 font-semibold"
+                  >
+                    Datos de contacto
+                  </h3>
+                  <dl className="grid gap-2 sm:grid-cols-2">
+                    <BadgeField icon={Mail} label="Correo" value={email} wide />
+                    <BadgeField
+                      icon={Phone}
+                      label="Teléfono o extensión"
+                      value={data?.phone}
+                    />
+                    <BadgeField
+                      icon={Hash}
+                      label="Número de empleado"
+                      value={data?.employeeNumber}
+                    />
+                    <BadgeField
+                      icon={BriefcaseBusiness}
+                      label="Puesto o área"
+                      value={data?.jobTitle}
+                    />
+                    <BadgeField
+                      icon={CalendarDays}
+                      label="En TechDistribution desde"
+                      value={memberSince(data?.createdAt)}
+                    />
+                  </dl>
+                  <p className="mt-3 text-xs text-muted">
+                    Para corregir tus datos, pide a un administrador que los
+                    actualice.
+                  </p>
+                </section>
+              </div>
 
-              <ThemePicker
-                value={theme}
-                onChange={changeTheme}
-                saveFailed={saveFailed}
-              />
-
-              <button
-                type="button"
-                className="group flex w-full items-center gap-4 rounded-2xl border border-line bg-canvas p-4 text-left transition hover:border-brand/40 hover:bg-brand-soft"
-                onClick={() => showView('security')}
-              >
-                <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand">
-                  <KeyRound className="size-5" aria-hidden="true" />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block font-semibold">Seguridad</span>
-                  <span className="block text-sm text-muted">
-                    Cambia la contraseña de tu cuenta
-                  </span>
-                </span>
-                <ArrowRight
-                  className="size-5 text-muted transition-transform group-hover:translate-x-1"
-                  aria-hidden="true"
+              <div className="grid content-start gap-6 border-t border-line pt-6 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6">
+                <ThemePicker
+                  value={theme}
+                  onChange={changeTheme}
+                  saveFailed={saveFailed}
                 />
-              </button>
-              <p className="text-center text-xs text-muted">
-                Para corregir tus datos, pide a un administrador que los
-                actualice.
-              </p>
+
+                <button
+                  type="button"
+                  className="group flex w-full items-center gap-4 rounded-2xl border border-line bg-canvas p-4 text-left transition hover:border-brand/40 hover:bg-brand-soft"
+                  onClick={() => showView('security')}
+                >
+                  <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand">
+                    <KeyRound className="size-5" aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-semibold">Seguridad</span>
+                    <span className="block text-sm text-muted">
+                      Cambia la contraseña de tu cuenta
+                    </span>
+                  </span>
+                  <ArrowRight
+                    className="size-5 text-muted transition-transform group-hover:translate-x-1"
+                    aria-hidden="true"
+                  />
+                </button>
+              </div>
             </div>
           </div>
         ) : (

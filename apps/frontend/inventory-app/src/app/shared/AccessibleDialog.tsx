@@ -12,8 +12,10 @@ const FOCUSABLE_SELECTOR = [
 
 type DialogPlacement = 'center' | 'left' | 'right';
 
+// El centrado «safe» evita que un diálogo más alto que la ventana quede
+// cortado arriba sin poder desplazarse hasta su inicio.
 const PLACEMENT_CLASSES: Record<DialogPlacement, string> = {
-  center: 'grid place-items-start p-4 sm:place-items-center',
+  center: 'grid place-items-start p-4 sm:place-items-center-safe',
   left: 'flex items-stretch justify-start',
   right: 'flex items-stretch justify-end',
 };
