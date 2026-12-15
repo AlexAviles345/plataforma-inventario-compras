@@ -2,4 +2,5 @@
 export { LOGBOOK_PATH, logbookPath } from './logbook-routes';
 export { LogbookLink } from './components/LogbookLink';
 export { LogbookAlertsCard } from './components/LogbookAlertsCard';
+export { LogbookRecentActivity } from './components/LogbookRecentActivity';
 export type { LogbookSystem } from './types/logbook.types';

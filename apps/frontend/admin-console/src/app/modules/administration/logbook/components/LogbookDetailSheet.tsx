@@ -12,6 +12,8 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
+import { userDetailPath } from '@modules/administration/users';
+
 import {
   Sheet,
   SheetContent,
@@ -397,13 +399,16 @@ function EntityLink({
     };
   } else if (
     system === 'AUTH' &&
-    (entry.affectedTable === 'users' || entry.affectedTable === 'user_systems')
+    (entry.affectedTable === 'users' ||
+      entry.affectedTable === 'user_systems' ||
+      // Inicios de sesión y demás eventos de la aplicación sobre una cuenta.
+      (!entry.affectedTable && entry.entity === 'Usuario'))
   ) {
     target = {
-      to: `/administration/users/${parent}/edit`,
+      to: userDetailPath(parent),
       title: 'Ir al usuario',
       description:
-        'Abre la edición del usuario y de sus accesos en el módulo de Administración.',
+        'Abre la ficha del usuario con sus datos, sus accesos a los sistemas y su actividad reciente.',
     };
   } else if (system === 'INVENTORY') {
     const sku = entry.newData?.sku ?? entry.previousData?.sku;

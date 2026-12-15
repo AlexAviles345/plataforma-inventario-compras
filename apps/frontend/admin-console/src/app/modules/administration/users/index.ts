@@ -5,3 +5,4 @@ export {
   getAdminUsersStats,
   listAdminUsers,
 } from './services/users-admin.service';
+export { userDetailPath } from './users-routes';

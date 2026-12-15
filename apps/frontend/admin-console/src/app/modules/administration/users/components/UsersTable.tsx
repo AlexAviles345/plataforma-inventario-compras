@@ -15,7 +15,7 @@ import {
 import { formatUtcDateTime } from '@shared/utils/date-utc.util';
 
 import type { AdminUser } from '../types/users-admin.types';
-import { userEditPath } from '../users-routes';
+import { userDetailPath, userEditPath } from '../users-routes';
 
 const ROLE_LABELS = {
   ADMIN: 'Administrador',
@@ -46,7 +46,12 @@ export function UsersTable({ users }: { users: AdminUser[] }) {
             {users.map((user) => (
               <TableRow key={user.id}>
                 <TableCell>
-                  <p className="font-medium">{user.fullName}</p>
+                  <Link
+                    to={userDetailPath(user.id)}
+                    className="font-medium underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-none"
+                  >
+                    {user.fullName}
+                  </Link>
                   <p className="text-xs text-muted-foreground">{user.email}</p>
                   {user.jobTitle && (
                     <p className="text-xs text-muted-foreground">
