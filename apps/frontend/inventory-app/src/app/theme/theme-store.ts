@@ -3,10 +3,15 @@ import { create } from 'zustand';
 
 export type ThemePreference = 'light' | 'dark' | 'system';
 
-export const THEME_OPTIONS: { value: ThemePreference; label: string }[] = [
+/** `short` es el texto visible cuando el nombre completo no cabe. */
+export const THEME_OPTIONS: {
+  value: ThemePreference;
+  label: string;
+  short?: string;
+}[] = [
   { value: 'light', label: 'Claro' },
   { value: 'dark', label: 'Oscuro' },
-  { value: 'system', label: 'Según el sistema' },
+  { value: 'system', label: 'Según el sistema', short: 'Sistema' },
 ];
 
 /**

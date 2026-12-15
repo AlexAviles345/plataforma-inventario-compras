@@ -24,7 +24,8 @@ export function ThemePicker({ value, onChange, saveFailed }: ThemePickerProps) {
           return (
             <label
               key={option.value}
-              className="flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-lg px-2 py-1.5 text-center text-xs font-semibold text-muted transition hover:text-ink has-checked:bg-surface has-checked:text-brand-strong has-checked:shadow-sm has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-[#b47715] sm:text-sm"
+              title={option.label}
+              className="flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2 py-1 text-center text-[13px] font-semibold text-muted transition hover:text-ink has-checked:bg-surface has-checked:text-brand-strong has-checked:shadow-sm has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-[#b47715]"
             >
               <input
                 type="radio"
@@ -32,10 +33,11 @@ export function ThemePicker({ value, onChange, saveFailed }: ThemePickerProps) {
                 value={option.value}
                 checked={value === option.value}
                 onChange={() => onChange(option.value)}
+                aria-label={option.label}
                 className="sr-only"
               />
-              <Icon aria-hidden="true" className="size-4 shrink-0" />
-              {option.label}
+              <Icon aria-hidden="true" className="size-3.5 shrink-0" />
+              {option.short ?? option.label}
             </label>
           );
         })}

@@ -2,10 +2,21 @@ import { Monitor, Moon, Palette, Sun, type LucideIcon } from 'lucide-react';
 
 import type { ThemePreference } from '@shared/hooks/useThemePreference';
 
-const OPTIONS: { value: ThemePreference; label: string; icon: LucideIcon }[] = [
+/** `short` es el texto visible cuando el nombre completo no cabe. */
+const OPTIONS: {
+  value: ThemePreference;
+  label: string;
+  short?: string;
+  icon: LucideIcon;
+}[] = [
   { value: 'light', label: 'Claro', icon: Sun },
   { value: 'dark', label: 'Oscuro', icon: Moon },
-  { value: 'system', label: 'Según el sistema', icon: Monitor },
+  {
+    value: 'system',
+    label: 'Según el sistema',
+    short: 'Sistema',
+    icon: Monitor,
+  },
 ];
 
 interface ThemePickerProps {
@@ -24,10 +35,11 @@ export function ThemePicker({ value, onChange }: ThemePickerProps) {
         Solo cambia la consola y se guarda en tu cuenta.
       </p>
       <div className="grid grid-cols-3 gap-1 rounded-xl border bg-muted/50 p-1">
-        {OPTIONS.map(({ value: option, label, icon: Icon }) => (
+        {OPTIONS.map(({ value: option, label, short, icon: Icon }) => (
           <label
             key={option}
-            className="flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-lg px-2 py-1.5 text-center text-xs font-medium text-muted-foreground transition-colors hover:text-foreground has-checked:bg-background has-checked:text-foreground has-checked:shadow-sm has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50 sm:text-sm"
+            title={label}
+            className="flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2 py-1 text-center text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground has-checked:bg-background has-checked:text-foreground has-checked:shadow-sm has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50"
           >
             <input
               type="radio"
@@ -35,10 +47,11 @@ export function ThemePicker({ value, onChange }: ThemePickerProps) {
               value={option}
               checked={value === option}
               onChange={() => onChange(option)}
+              aria-label={label}
               className="sr-only"
             />
-            <Icon aria-hidden="true" className="size-4 shrink-0" />
-            {label}
+            <Icon aria-hidden="true" className="size-3.5 shrink-0" />
+            {short ?? label}
           </label>
         ))}
       </div>
