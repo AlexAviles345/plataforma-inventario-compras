@@ -7,6 +7,7 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Matches,
   MaxLength,
 } from 'class-validator';
 import { PaginationQueryDto } from '../common/api-response';
@@ -63,6 +64,15 @@ export class ListLogbookQueryDto extends PaginationQueryDto {
   @IsOptional()
   @IsUUID('all', { message: 'Debe ser un UUID' })
   requestId?: string;
+
+  @ApiPropertyOptional({
+    example: '42',
+    description:
+      'Id de una entrada: la devuelve junto con las demás filas de su misma transacción',
+  })
+  @IsOptional()
+  @Matches(/^[1-9]\d{0,17}$/, { message: 'Debe ser un identificador numérico' })
+  operationOf?: string;
 
   @ApiPropertyOptional({
     description: 'Solo exitosas (true) o fallidas (false)',

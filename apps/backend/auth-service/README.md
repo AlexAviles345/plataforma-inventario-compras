@@ -112,7 +112,7 @@ El trigger decide el origen (`source`):
 
 La aplicación inserta directamente los eventos que no son cambios de filas: `LOGIN_SUCCEEDED`, `LOGIN_FAILED` (con la causa real, aunque la respuesta siempre es el mismo 401), `LOGOUT`, `PASSWORD_CHANGE_FAILED` y `REFRESH_TOKEN_REUSE`. Los intentos fallidos se guardan fuera de la transacción que se deshace.
 
-La tabla solo admite inserciones. Solo se guardan las columnas que cambiaron, y `password_hash` aparece como `[protegido]`. `GET /api/auth/logbook` la consulta con filtros (fechas, origen, acción, persona, tabla, registro, petición, éxito y texto). Es solo para ADMIN con acceso a la consola.
+La tabla solo admite inserciones. Solo se guardan las columnas que cambiaron, y `password_hash` aparece como `[protegido]`. `GET /api/auth/logbook` la consulta con filtros (fechas, origen, acción, persona, tabla, registro, petición, operación, éxito y texto); `operationOf` recibe el id de una entrada y la devuelve con las demás filas de su transacción. Es solo para ADMIN con acceso a la consola.
 
 ## Publicación en Kafka
 

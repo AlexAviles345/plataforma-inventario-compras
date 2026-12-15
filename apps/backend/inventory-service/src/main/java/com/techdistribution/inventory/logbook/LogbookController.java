@@ -41,7 +41,7 @@ public class LogbookController {
 
     private static final Set<String> SOURCES = Set.of("SYSTEM", "JOB", "DATABASE");
     private static final Set<String> ALLOWED = Set.of("page", "limit", "from", "to", "source", "success",
-            "action", "module", "table", "recordId", "userId", "requestId", "search");
+            "action", "module", "table", "recordId", "userId", "requestId", "operationOf", "search");
 
     private final JdbcClient jdbc;
     private final JsonMapper json;
@@ -78,6 +78,8 @@ public class LogbookController {
             @RequestParam(required = false) String recordId,
             @RequestParam(required = false) String userId,
             @RequestParam(required = false) String requestId,
+            @Parameter(description = "Id de una entrada: la devuelve con las demás filas de su transacción")
+            @RequestParam(required = false) String operationOf,
             @RequestParam(required = false) String search,
             @Parameter(hidden = true) @RequestParam MultiValueMap<String, String> params,
             AuthenticatedActor actor) {
@@ -120,6 +122,13 @@ public class LogbookController {
             where.add("(l.record_id = ? OR l.record_id LIKE ? ESCAPE '\\\\')");
             values.add(value);
             values.add(escapeLike(value) + ":%");
+        }
+        if (operationOf != null) {
+            // Una operación son todas las filas de su transacción (o solo la entrada).
+            Long id = entryId("operationOf", operationOf, errors);
+            where.add("(l.id = ? OR l.transaction_id = (SELECT o.transaction_id FROM logbook o WHERE o.id = ?))");
+            values.add(id);
+            values.add(id);
         }
         if (pagination.search() != null && !pagination.search().isEmpty()) {
             String pattern = "%" + escapeLike(pagination.search()) + "%";
@@ -192,6 +201,12 @@ public class LogbookController {
             // Se reporta abajo.
         }
         errors.add(ErrorDetail.field(field, "INVALID_UUID", "Debe ser un UUID válido"));
+        return null;
+    }
+
+    private static Long entryId(String field, String raw, List<ErrorDetail> errors) {
+        if (raw.matches("[1-9]\\d{0,17}")) return Long.valueOf(raw);
+        errors.add(ErrorDetail.field(field, "INVALID_VALUE", "Debe ser un identificador numérico"));
         return null;
     }
 

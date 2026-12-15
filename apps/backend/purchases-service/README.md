@@ -125,7 +125,7 @@ Endpoints disponibles:
 - `POST http://localhost:8000/api/purchases/orders/{id}/submit` (enviar y congelar orden `DRAFT` con `Idempotency-Key` y `expectedVersion`)
 - `POST http://localhost:8000/api/purchases/orders/{id}/cancel` (cancelar orden `DRAFT` o `SUBMITTED` con `Idempotency-Key` y `expectedVersion`)
 - `GET http://localhost:8000/api/purchases/orders/{id}/history` (historial auditable de versiones)
-- `GET http://localhost:8000/api/purchases/logbook` (bitácora del servicio, solo ADMIN; filtros `from`, `to`, `source`, `success`, `action`, `module`, `table`, `recordId`, `userId`, `requestId` y `search`)
+- `GET http://localhost:8000/api/purchases/logbook` (bitácora del servicio, solo ADMIN; filtros `from`, `to`, `source`, `success`, `action`, `module`, `table`, `recordId`, `userId`, `requestId`, `operationOf` y `search`)
 - `GET http://localhost:8000/api/purchases/me/preferences` (tema propio en Compras: `light`, `dark` o `system`; `system` y `updatedAt: null` si no hay nada guardado)
 - `PUT http://localhost:8000/api/purchases/me/preferences` (`{theme}`; crea o reemplaza la preferencia; 400 `VALIDATION_ERROR` con `INVALID_THEME` o `UNKNOWN_FIELD`)
 - `GET http://localhost:8000/api/purchases/me/notifications?cursor=&limit=` (avisos propios, más recientes primero, con `items`, `nextCursor` y `unreadCount`; `limit` 1–50, 20 por defecto; 400 `INVALID_CURSOR` si el cursor no es un aviso propio)

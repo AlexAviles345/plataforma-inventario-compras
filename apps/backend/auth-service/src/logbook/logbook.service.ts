@@ -58,6 +58,13 @@ export class LogbookService {
       );
     }
     if (query.requestId) add('l.request_id = ?', query.requestId);
+    if (query.operationOf)
+      // Una operación son todas las filas de su transacción (o solo la entrada).
+      add(
+        `(l.id = ? OR l.transaction_id = (
+           SELECT o.transaction_id FROM logbook o WHERE o.id = ?))`,
+        query.operationOf,
+      );
     if (query.success !== undefined) add('l.is_successful = ?', query.success);
     if (query.search)
       add(

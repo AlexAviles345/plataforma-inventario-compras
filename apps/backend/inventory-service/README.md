@@ -77,7 +77,7 @@ el proyectado sigue siendo válido hasta que venza.
 | GET | `/api/inventory/products/{id}/stock-adjustments?page&limit` | Historial paginado de existencias, motivo, actor (`null` si no está proyectado) y requestId; fecha/versión descendentes |
 | POST | `/api/inventory/products` | 201; `{sku, name, unit?, stockOnHand}`; 409 `SKU_ALREADY_EXISTS` |
 | PUT | `/api/inventory/products/{id}` | `{expectedVersion, sku, name, stockOnHand, active, reason?}`; 409 `VERSION_CONFLICT` |
-| GET | `/api/inventory/logbook?page&limit&from&to&source&success&action&module&table&recordId&userId&requestId&search` | Bitácora del servicio, solo `ADMIN`; más reciente primero (ver abajo) |
+| GET | `/api/inventory/logbook?page&limit&from&to&source&success&action&module&table&recordId&userId&requestId&operationOf&search` | Bitácora del servicio, solo `ADMIN`; más reciente primero (ver abajo) |
 | GET | `/api/inventory/me/preferences` | Tema propio en Inventario (`light`, `dark` o `system`); `system` y `updatedAt: null` si no hay nada guardado |
 | PUT | `/api/inventory/me/preferences` | `{theme}`; crea o reemplaza la preferencia; 400 `VALIDATION_ERROR` (`INVALID_THEME`, `UNKNOWN_FIELD`) |
 | GET | `/api/inventory/me/notifications?cursor&limit` | Avisos propios, más recientes primero (`items`, `nextCursor`, `unreadCount`); `limit` 1–50 (20 por defecto); 400 `INVALID_CURSOR` si el cursor no es un aviso propio |

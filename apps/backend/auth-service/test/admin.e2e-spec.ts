@@ -541,6 +541,26 @@ describe('Admin endpoints (HTTP)', () => {
         'user_systems',
         'users',
       ]);
+
+      // Una operación: la entrada y las demás filas de su misma transacción.
+      const operation = body<LogbookPage>(
+        await as(adminToken).get(
+          `/api/auth/logbook?operationOf=${String(entry.id)}`,
+        ),
+      ).data;
+      expect(operation.map((item) => item.affectedTable).sort()).toEqual([
+        'user_systems',
+        'users',
+      ]);
+      expect(new Set(operation.map((item) => item.transactionId)).size).toBe(1);
+      // Un evento sin transacción (el inicio de sesión) es una operación por sí solo.
+      const signIn = entries.find((item) => item.action === 'LOGIN_SUCCEEDED');
+      const alone = body<LogbookPage>(
+        await as(adminToken).get(
+          `/api/auth/logbook?operationOf=${String(signIn?.id)}`,
+        ),
+      ).data;
+      expect(alone.map((item) => item.id)).toEqual([signIn?.id]);
     });
 
     it('validates filters', async () => {
@@ -549,6 +569,10 @@ describe('Admin endpoints (HTTP)', () => {
       );
       expect(response.status).toBe(400);
       expect(body(response).code).toBe('VALIDATION_ERROR');
+      const operation = await as(adminToken).get(
+        '/api/auth/logbook?operationOf=abc',
+      );
+      expect(operation.status).toBe(400);
     });
 
     it('is reserved to administrators with console access', async () => {

@@ -26,6 +26,7 @@ ALLOWED_QUERY = {
     "source",
     "success",
     "recordId",
+    "operationOf",
     "search",
     *TEXT_FILTERS,
     *UUID_FILTERS,
@@ -168,6 +169,16 @@ def _filters(params: Any) -> tuple[list[str], list[Any]]:
         # Las líneas usan «orden:línea»: el id de una orden trae también sus líneas.
         where.append("(l.record_id = %s OR l.record_id LIKE %s)")
         values.extend([record_id, re.sub(r"([\\%_])", r"\\\1", record_id) + ":%"])
+    operation_of = params.get("operationOf")
+    if operation_of is not None:
+        if not re.fullmatch(r"[1-9]\d{0,17}", str(operation_of)):
+            invalid_query("operationOf", "INVALID_VALUE", "Debe ser un identificador numérico")
+        # Una operación son todas las filas de su transacción (o solo la entrada).
+        where.append(
+            "(l.id = %s OR l.transaction_id = "
+            "(SELECT o.transaction_id FROM logbook o WHERE o.id = %s))"
+        )
+        values.extend([int(operation_of)] * 2)
     search = search_text(params)
     if search:
         pattern = "%" + re.sub(r"([\\%_])", r"\\\1", search) + "%"
@@ -232,6 +243,11 @@ class LogbookView(APIView):
             OpenApiParameter("recordId", str),
             OpenApiParameter("userId", uuid.UUID),
             OpenApiParameter("requestId", uuid.UUID),
+            OpenApiParameter(
+                "operationOf",
+                str,
+                description="Id de una entrada: la devuelve con las demás filas de su transacción",
+            ),
             OpenApiParameter("search", str, description="Descripción o correo del usuario"),
         ],
         responses={200: LOGBOOK_ENVELOPE},

@@ -343,6 +343,19 @@ class LogbookEndpointTests(LogbookTestCase):
         self.assertEqual(self._list(search="o%M").json()["meta"]["total"], 0)
         self.assertEqual(self._list(source="DATABASE").json()["meta"]["total"], 0)
 
+        # Una operación: la entrada y las demás filas de su misma transacción.
+        line = next(
+            entry for entry in by_record["data"] if entry["affectedTable"] == "purchase_order_lines"
+        )
+        operation = self._list(operationOf=line["id"]).json()["data"]
+        self.assertEqual(
+            sorted(entry["affectedTable"] for entry in operation),
+            ["purchase_order_lines", "purchase_orders"],
+        )
+        # Un rechazo no tiene transacción: es una operación por sí solo.
+        alone = self._list(operationOf=failures[0]["id"]).json()["data"]
+        self.assertEqual([entry["id"] for entry in alone], [failures[0]["id"]])
+
     def test_invalid_filters_are_rejected(self):
         for params in (
             {"source": "OTHER"},
@@ -350,6 +363,7 @@ class LogbookEndpointTests(LogbookTestCase):
             {"success": "si"},
             {"from": "2026-12-01"},
             {"desconocido": "1"},
+            {"operationOf": "abc"},
         ):
             with self.subTest(params=params):
                 response = self._list(**params)

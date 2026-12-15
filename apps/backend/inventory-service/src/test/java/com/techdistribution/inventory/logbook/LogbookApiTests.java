@@ -2,6 +2,7 @@ package com.techdistribution.inventory.logbook;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -162,13 +163,24 @@ class LogbookApiTests extends IntegrationTest {
         list("search", "o%L").andExpect(jsonPath("$.meta.total").value(0));
         list("userId", Tokens.MANAGER_ID.toString()).andExpect(jsonPath("$.meta.total").value(3));
         list("from", "2999-01-01T00:00:00Z").andExpect(jsonPath("$.meta.total").value(0));
+
+        // Una operación: la entrada y las demás filas de su misma transacción.
+        Long adjustment = jdbc.sql("SELECT id FROM logbook WHERE affected_table = 'stock_adjustments'")
+                .query(Long.class).single();
+        list("operationOf", adjustment.toString())
+                .andExpect(jsonPath("$.meta.total").value(2))
+                .andExpect(jsonPath("$.data[*].affectedTable").value(
+                        containsInAnyOrder("products", "stock_adjustments")));
+        // Un rechazo no tiene transacción: es una operación por sí solo.
+        Long rejection = jdbc.sql("SELECT id FROM logbook WHERE is_successful = FALSE").query(Long.class).single();
+        list("operationOf", rejection.toString()).andExpect(jsonPath("$.meta.total").value(1));
     }
 
     @Test
     void invalidFiltersAreRejected() throws Exception {
         for (String[] filter : new String[][] {
                 {"source", "OTHER"}, {"userId", "no-es-uuid"}, {"success", "si"}, {"from", "2026-12-01"},
-                {"desconocido", "1"}}) {
+                {"desconocido", "1"}, {"operationOf", "abc"}}) {
             list(filter[0], filter[1])
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
