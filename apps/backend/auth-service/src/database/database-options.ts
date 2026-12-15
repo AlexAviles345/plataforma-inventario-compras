@@ -1,5 +1,4 @@
 import type { PostgresDataSourceOptions } from 'typeorm/driver/postgres/PostgresDataSourceOptions';
-import { AuthAuditLogEntity } from './entities/auth-audit-log.entity';
 import { ConsoleNotificationEntity } from './entities/console-notification.entity';
 import { ConsolePreferenceEntity } from './entities/console-preference.entity';
 import { OutboxEventEntity } from './entities/outbox-event.entity';
@@ -17,13 +16,14 @@ import { AddUserConsoleAccess1794614400007 } from './migrations/1794614400007-Ad
 import { CreateConsolePreferences1794614400008 } from './migrations/1794614400008-CreateConsolePreferences';
 import { CreateConsoleNotifications1794614400009 } from './migrations/1794614400009-CreateConsoleNotifications';
 import { SplitUserPersonName1794614400010 } from './migrations/1794614400010-SplitUserPersonName';
+import { CreateLogbook1794614400011 } from './migrations/1794614400011-CreateLogbook';
+import { LogbookSubscriber } from '../logbook/logbook';
 
 /** Listas explícitas: no dependen de globs ni de si se ejecuta .ts o .js. */
 export const ENTITIES = [
   UserEntity,
   SystemEntity,
   UserSystemEntity,
-  AuthAuditLogEntity,
   OutboxEventEntity,
   RefreshSessionEntity,
   ConsolePreferenceEntity,
@@ -41,6 +41,7 @@ export const MIGRATIONS = [
   CreateConsolePreferences1794614400008,
   CreateConsoleNotifications1794614400009,
   SplitUserPersonName1794614400010,
+  CreateLogbook1794614400011,
 ];
 
 export interface DatabaseSettings {
@@ -82,6 +83,8 @@ export function buildDataSourceOptions(
     password: settings.password,
     entities: ENTITIES,
     migrations: MIGRATIONS,
+    // Pasa a la base el contexto que lee el trigger de la bitácora.
+    subscribers: [LogbookSubscriber],
     migrationsTableName: 'typeorm_migrations',
     migrationsTransactionMode: 'each',
     synchronize: false,

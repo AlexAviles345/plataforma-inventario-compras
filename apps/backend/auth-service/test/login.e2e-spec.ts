@@ -160,7 +160,7 @@ describe('Login and admin authorization (HTTP)', () => {
   afterEach(async () => {
     jest.restoreAllMocks();
     await dataSource.query(
-      'TRUNCATE users, user_systems, auth_audit_log, outbox_events CASCADE',
+      'TRUNCATE users, user_systems, logbook, outbox_events CASCADE',
     );
     await dataSource.query('UPDATE systems SET access_token_ttl_seconds = 900');
   });
@@ -334,6 +334,70 @@ describe('Login and admin authorization (HTTP)', () => {
           source: 'auth',
         });
       }
+    });
+
+    it('records every attempt and its real cause in the logbook', async () => {
+      const attempts: [Record<string, unknown>, number][] = [
+        [{ email: manager.email, password: 'Incorrecta-123' }, 401],
+        [{ email: 'nadie@techdistribution.com', password: PASSWORD }, 401],
+        [
+          { email: manager.email, password: PASSWORD, system: 'PURCHASES' },
+          401,
+        ],
+        [
+          { email: manager.email, password: PASSWORD, system: 'INVENTORY' },
+          200,
+        ],
+      ];
+      for (const [payload, status] of attempts)
+        expect((await login({ system: 'INVENTORY', ...payload })).status).toBe(
+          status,
+        );
+
+      const rows = await dataSource.query<Record<string, unknown>[]>(
+        `SELECT action, is_successful, error_message, user_application,
+                user_role, new_data
+           FROM logbook WHERE module = 'Sesiones' ORDER BY id`,
+      );
+      expect(rows).toEqual([
+        {
+          action: 'LOGIN_FAILED',
+          is_successful: false,
+          error_message: 'Contraseña incorrecta',
+          user_application: manager.id,
+          user_role: null,
+          new_data: { email: manager.email, system: 'INVENTORY' },
+        },
+        {
+          action: 'LOGIN_FAILED',
+          is_successful: false,
+          error_message: 'Correo no registrado',
+          user_application: null,
+          user_role: null,
+          new_data: {
+            email: 'nadie@techdistribution.com',
+            system: 'INVENTORY',
+          },
+        },
+        {
+          action: 'LOGIN_FAILED',
+          is_successful: false,
+          error_message: 'Sin acceso a PURCHASES',
+          user_application: manager.id,
+          user_role: null,
+          new_data: { email: manager.email, system: 'PURCHASES' },
+        },
+        {
+          action: 'LOGIN_SUCCEEDED',
+          is_successful: true,
+          error_message: null,
+          user_application: manager.id,
+          user_role: 'INVENTORY:INVENTORY_MANAGER',
+          new_data: { system: 'INVENTORY' },
+        },
+      ]);
+      // La contraseña intentada nunca llega a la bitácora.
+      expect(JSON.stringify(rows)).not.toContain('Incorrecta-123');
     });
 
     it('runs one Argon2 verification even when the user does not exist', async () => {

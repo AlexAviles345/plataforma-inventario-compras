@@ -8,6 +8,7 @@ import type { Request } from 'express';
 import { DataSource } from 'typeorm';
 import type { Role, SystemCode } from '../access/access-matrix';
 import { AuthDomainError, ErrorCode } from '../common/errors';
+import { setRequestActor } from '../common/request-context';
 import { TokenService } from './token.service';
 
 /** Identidad autenticada de la petición, derivada del token ya validado. */
@@ -114,6 +115,11 @@ export class AdminGuard implements CanActivate {
       adminSystems: state.admin_systems,
       consoleAccess: state.console_access,
     };
+    setRequestActor({
+      userId: claims.sub,
+      role: claims.role,
+      system: claims.system,
+    });
     return true;
   }
 }

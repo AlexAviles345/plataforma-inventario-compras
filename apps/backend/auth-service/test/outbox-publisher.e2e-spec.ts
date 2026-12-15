@@ -97,7 +97,7 @@ describe('OutboxPublisher (PostgreSQL)', () => {
     transport.failWith = undefined;
     transport.beforeAck = undefined;
     await dataSource.query(
-      'TRUNCATE users, user_systems, auth_audit_log, outbox_events CASCADE',
+      'TRUNCATE users, user_systems, logbook, outbox_events CASCADE',
     );
   });
 

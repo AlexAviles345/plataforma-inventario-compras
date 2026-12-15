@@ -3,6 +3,8 @@ import { Injectable, type OnModuleInit } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import type { Role, SystemCode } from '../access/access-matrix';
 import { AuthDomainError, ErrorCode } from '../common/errors';
+import { setRequestActor } from '../common/request-context';
+import { LogbookAction, recordLogbookEvent } from '../logbook/logbook';
 import { PasswordHasher } from '../users/password-hasher';
 import { normalizeEmail } from '../users/user-rules';
 import {
@@ -87,16 +89,38 @@ export class AuthService implements OnModuleInit {
       ? assignments.find((item) => item.system === input.system)
       : assignments[0];
 
-    if (
-      !userRow ||
-      !passwordMatches ||
-      !userRow.active ||
-      !primaryAssignment ||
-      (!input.system && !userRow.console_access)
-    )
+    const email = normalizeEmail(input.email);
+    const target = input.system ?? 'CONSOLE';
+    const failure = !userRow
+      ? 'Correo no registrado'
+      : !passwordMatches
+        ? 'Contraseña incorrecta'
+        : !userRow.active
+          ? 'Usuario inactivo'
+          : !primaryAssignment
+            ? input.system
+              ? `Sin acceso a ${input.system}`
+              : 'Sin sistemas asignados'
+            : !input.system && !userRow.console_access
+              ? 'Sin acceso a la consola'
+              : null;
+    if (failure || !userRow || !primaryAssignment) {
+      // La respuesta no revela la causa; la bitácora sí la conserva.
+      await recordLogbookEvent(this.dataSource, {
+        module: 'Sesiones',
+        entity: 'Usuario',
+        recordId: userRow?.id ?? null,
+        userId: userRow?.id ?? null,
+        action: LogbookAction.LOGIN_FAILED,
+        description: `Intento de inicio de sesión de ${email}`,
+        isSuccessful: false,
+        errorMessage: failure ?? 'Credenciales inválidas',
+        data: { email, system: target },
+      });
       throw invalidCredentials();
+    }
 
-    return this.sessions.start(
+    const session = await this.sessions.start(
       {
         userId: userRow.id,
         email: userRow.email,
@@ -107,6 +131,20 @@ export class AuthService implements OnModuleInit {
       input.system ? [] : assignments,
       userRow.password_hash,
     );
+    setRequestActor({
+      userId: userRow.id,
+      role: primaryAssignment.role,
+      system: primaryAssignment.system,
+    });
+    await recordLogbookEvent(this.dataSource, {
+      module: 'Sesiones',
+      entity: 'Usuario',
+      recordId: userRow.id,
+      action: LogbookAction.LOGIN_SUCCEEDED,
+      description: `Inicio de sesión de ${userRow.email}`,
+      data: { system: target },
+    });
+    return session;
   }
 
   refresh(input: {

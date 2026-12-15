@@ -50,7 +50,7 @@ describe('Cuenta central (HTTP)', () => {
   });
   afterEach(async () => {
     await database?.query(
-      'TRUNCATE users, user_systems, auth_audit_log, outbox_events CASCADE',
+      'TRUNCATE users, user_systems, logbook, outbox_events CASCADE',
     );
   });
   afterAll(async () => {
@@ -146,10 +146,19 @@ describe('Cuenta central (HTTP)', () => {
       'SELECT count(*) FROM outbox_events',
     );
     expect(after).toBe(before);
-    const [audit] = await database.query<{ details: unknown }[]>(
-      "SELECT details FROM auth_audit_log WHERE details->>'selfService' = 'true'",
+    const [entry] = await database.query<
+      {
+        source: string;
+        affected_table: string;
+        user_application: string;
+        new_data: Record<string, unknown>;
+      }[]
+    >(
+      "SELECT source, affected_table, user_application, new_data FROM logbook WHERE action = 'PASSWORD_CHANGED'",
     );
-    expect(audit.details).toEqual({ changes: ['password'], selfService: true });
+    expect(entry).toMatchObject({ source: 'SYSTEM', affected_table: 'users' });
+    // El hash nunca llega a la bitácora.
+    expect(entry.new_data.password_hash).toBe('[protegido]');
     await login(PASSWORD).expect(401);
     await login('Cuenta-Nueva-2026').expect(200);
   });

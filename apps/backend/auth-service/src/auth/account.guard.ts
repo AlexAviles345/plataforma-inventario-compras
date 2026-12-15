@@ -6,6 +6,7 @@ import {
 import type { Request } from 'express';
 import { DataSource } from 'typeorm';
 import { AuthDomainError, ErrorCode } from '../common/errors';
+import { setRequestActor } from '../common/request-context';
 import type { Principal } from './admin.guard';
 import { TokenService } from './token.service';
 
@@ -61,6 +62,11 @@ export class AccountGuard implements CanActivate {
       system: claims.system,
       role: claims.role,
     };
+    setRequestActor({
+      userId: claims.sub,
+      role: claims.role,
+      system: claims.system,
+    });
     return true;
   }
 }

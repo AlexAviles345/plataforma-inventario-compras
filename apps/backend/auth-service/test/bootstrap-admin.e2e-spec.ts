@@ -45,7 +45,7 @@ describe('Admin bootstrap', () => {
 
   afterEach(async () => {
     await dataSource.query(
-      'TRUNCATE users, user_systems, auth_audit_log, outbox_events CASCADE',
+      'TRUNCATE users, user_systems, logbook, outbox_events CASCADE',
     );
   });
 
@@ -69,13 +69,14 @@ describe('Admin bootstrap', () => {
         },
       });
 
-      const [audit] = await dataSource.query<Record<string, unknown>[]>(
-        'SELECT actor_user_id, action, details FROM auth_audit_log',
+      const [entry] = await dataSource.query<Record<string, unknown>[]>(
+        `SELECT source, action, user_application FROM logbook
+          WHERE affected_table = 'users'`,
       );
-      expect(audit).toMatchObject({
-        actor_user_id: null,
+      expect(entry).toEqual({
+        source: 'JOB',
         action: 'BOOTSTRAP_ADMIN',
-        details: { source: 'cli' },
+        user_application: null,
       });
       const [event] = await dataSource.query<Record<string, unknown>[]>(
         'SELECT event_type, entity_version FROM outbox_events',
@@ -83,7 +84,7 @@ describe('Admin bootstrap', () => {
       expect(event).toEqual({ event_type: 'UserCreated', entity_version: '1' });
       const written = JSON.stringify(
         await dataSource.query(
-          'SELECT a.details, o.payload FROM auth_audit_log a, outbox_events o',
+          'SELECT l.new_data, o.payload FROM logbook l, outbox_events o',
         ),
       );
       expect(written).not.toContain(PASSWORD);
@@ -96,7 +97,8 @@ describe('Admin bootstrap', () => {
         users.bootstrapAdmin({ ...ADMIN, email: 'otro@techdistribution.com' }),
       ).resolves.toEqual({ created: false });
       expect(await count('users')).toBe(1);
-      expect(await count('auth_audit_log')).toBe(1);
+      // Alta del usuario y de sus dos accesos.
+      expect(await count('logbook')).toBe(3);
       expect(await count('outbox_events')).toBe(1);
     });
 

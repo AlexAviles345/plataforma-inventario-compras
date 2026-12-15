@@ -73,7 +73,7 @@ describe('Refresh sessions (HTTP)', () => {
 
   afterEach(async () => {
     await dataSource.query(
-      'TRUNCATE users, user_systems, auth_audit_log, outbox_events CASCADE',
+      'TRUNCATE users, user_systems, logbook, outbox_events CASCADE',
     );
   });
 
@@ -295,14 +295,14 @@ describe('Refresh sessions (HTTP)', () => {
          FROM refresh_sessions`,
     );
     expect(active).toBe('0');
-    const [audit] = await dataSource.query<
-      { action: string; details: Record<string, unknown> }[]
+    const [entry] = await dataSource.query<
+      { is_successful: boolean; new_data: Record<string, unknown> }[]
     >(
-      `SELECT action, details FROM auth_audit_log
+      `SELECT is_successful, new_data FROM logbook
         WHERE action = 'REFRESH_TOKEN_REUSE'`,
     );
-    expect(audit.action).toBe('REFRESH_TOKEN_REUSE');
-    expect(JSON.stringify(audit.details)).not.toContain(
+    expect(entry.is_successful).toBe(false);
+    expect(JSON.stringify(entry.new_data)).not.toContain(
       cookieValue(oldRefresh),
     );
   });

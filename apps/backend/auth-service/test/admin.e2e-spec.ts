@@ -37,6 +37,12 @@ interface UserBody {
   updatedAt: string;
 }
 
+type LogbookPage = {
+  action: string;
+  newData: Record<string, unknown> | null;
+  [field: string]: unknown;
+}[];
+
 const body = <T = unknown>(response: request.Response) =>
   response.body as Envelope<T>;
 
@@ -117,7 +123,7 @@ describe('Admin endpoints (HTTP)', () => {
 
   afterEach(async () => {
     await dataSource.query(
-      'TRUNCATE users, user_systems, auth_audit_log, outbox_events CASCADE',
+      'TRUNCATE users, user_systems, logbook, outbox_events CASCADE',
     );
     await dataSource.query(
       'UPDATE systems SET access_token_ttl_seconds = 900, version = 1',
@@ -205,14 +211,28 @@ describe('Admin endpoints (HTTP)', () => {
         'version',
       ]);
 
-      const [audit] = await dataSource.query<
-        { actor_user_id: string; request_id: string }[]
+      const [entry] = await dataSource.query<
+        {
+          source: string;
+          action: string;
+          user_application: string;
+          user_role: string;
+          request_id: string;
+          new_data: Record<string, unknown>;
+        }[]
       >(
-        `SELECT actor_user_id, request_id FROM auth_audit_log WHERE target_key = $1`,
+        `SELECT source, action, user_application, user_role, request_id, new_data
+           FROM logbook
+          WHERE affected_table = 'users' AND operation = 'INSERT' AND record_id = $1`,
         [created.data.id],
       );
-      expect(audit.actor_user_id).toBe(admin.id);
-      expect(audit.request_id).toBe(response.headers['x-request-id']);
+      expect(entry).toMatchObject({
+        source: 'SYSTEM',
+        action: 'USER_CREATED',
+        user_application: admin.id,
+        request_id: response.headers['x-request-id'],
+      });
+      expect(entry.new_data.password_hash).toBe('[protegido]');
     });
 
     it('reports DTO and domain validation with client paths', async () => {
@@ -477,6 +497,74 @@ describe('Admin endpoints (HTTP)', () => {
     });
   });
 
+  describe('GET /api/auth/logbook', () => {
+    it('lists the latest entries first and combines filters', async () => {
+      const created = await as(adminToken)
+        .post('/api/auth/users')
+        .send(newUser({ email: 'bitacora@techdistribution.com' }));
+      expect(created.status).toBe(201);
+      const id = body<UserBody>(created).data.id;
+
+      const all = await as(adminToken).get('/api/auth/logbook?limit=100');
+      expect(all.status).toBe(200);
+      const entries = body<LogbookPage>(all).data;
+      expect(entries[0]).toMatchObject({
+        module: 'Usuarios y accesos',
+        source: 'SYSTEM',
+        action: 'USER_CREATED',
+      });
+      expect(entries.some((entry) => entry.action === 'LOGIN_SUCCEEDED')).toBe(
+        true,
+      );
+
+      const filtered = await as(adminToken).get(
+        `/api/auth/logbook?table=users&recordId=${id}&action=USER_CREATED`,
+      );
+      const [entry] = body<LogbookPage>(filtered).data;
+      expect(body<LogbookPage>(filtered).data).toHaveLength(1);
+      expect(entry).toMatchObject({
+        affectedTable: 'users',
+        operation: 'INSERT',
+        recordId: id,
+        description: 'Alta del usuario bitacora@techdistribution.com',
+        user: { email: 'admin@techdistribution.com' },
+        userRole: 'INVENTORY:ADMIN',
+        isSuccessful: true,
+      });
+      expect(entry.newData).toMatchObject({ password_hash: '[protegido]' });
+    });
+
+    it('validates filters', async () => {
+      const response = await as(adminToken).get(
+        '/api/auth/logbook?source=OTRO&success=quizas',
+      );
+      expect(response.status).toBe(400);
+      expect(body(response).code).toBe('VALIDATION_ERROR');
+    });
+
+    it('is reserved to administrators with console access', async () => {
+      await users.createUser(
+        {
+          email: 'solo-compras@techdistribution.com',
+          givenNames: 'Solo',
+          firstSurname: 'Compras',
+          password: PASSWORD,
+          assignments: [{ system: 'PURCHASES', role: 'ADMIN' }],
+        },
+        { actorUserId: null },
+      );
+      const token = await login(
+        'solo-compras@techdistribution.com',
+        'PURCHASES',
+      );
+      const response = await as(token).get('/api/auth/logbook');
+      expect(response.status).toBe(403);
+      expect(body(response).message).toBe(
+        'La bitácora solo se consulta desde la consola',
+      );
+    });
+  });
+
   describe('alcance por sistema', () => {
     let purchasesAdminToken: string;
 
@@ -620,15 +708,21 @@ describe('Admin endpoints (HTTP)', () => {
         consoleAccess: true,
         version: gestor.version + 1,
       });
-      const [audit] = await dataSource.query<{ details: unknown }[]>(
-        `SELECT details FROM auth_audit_log
-          WHERE target_key = $1 AND action = 'USER_UPDATED'`,
+      const [entry] = await dataSource.query<
+        {
+          previous_data: Record<string, unknown>;
+          new_data: Record<string, unknown>;
+        }[]
+      >(
+        `SELECT previous_data, new_data FROM logbook
+          WHERE affected_table = 'users' AND record_id = $1
+            AND action = 'USER_UPDATED'`,
         [gestor.id],
       );
-      expect(audit.details).toEqual({
-        changes: ['consoleAccess'],
-        consoleAccess: true,
-      });
+      // Solo se guardan las columnas que cambiaron.
+      expect(entry.previous_data).toMatchObject({ console_access: false });
+      expect(entry.new_data).toMatchObject({ console_access: true });
+      expect(entry.new_data).not.toHaveProperty('email');
     });
 
     it('changes only the administered assignments of a user from another system', async () => {

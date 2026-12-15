@@ -7,11 +7,47 @@ export const REQUEST_ID_HEADER = 'X-Request-Id';
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/** Persona autenticada en la petición, para la bitácora. */
+export interface RequestActor {
+  userId: string;
+  role: string;
+  system?: string;
+}
+
 interface RequestContext {
   requestId: string;
+  /** HTTP: petición de una persona. JOB: comando o proceso sin persona. */
+  kind: 'HTTP' | 'JOB';
+  ip?: string;
+  userAgent?: string;
+  actor?: RequestActor;
 }
 
 const storage = new AsyncLocalStorage<RequestContext>();
+
+/** Contexto completo de la petición o del proceso en curso. */
+export function currentRequestContext(): Readonly<RequestContext> | undefined {
+  return storage.getStore();
+}
+
+/** Lo llaman los guards al validar el token: la bitácora sabe quién actúa. */
+export function setRequestActor(actor: RequestActor): void {
+  const store = storage.getStore();
+  if (store) store.actor = actor;
+}
+
+/**
+ * IP del cliente. El Gateway la resuelve con sus proxies de confianza y la
+ * envía en X-Client-Ip (descarta la que mande el cliente); sin Gateway, la
+ * de la conexión.
+ */
+function clientIp(request: Request): string | undefined {
+  const header = request.headers['x-client-ip'];
+  const ip =
+    (typeof header === 'string' && header.trim()) ||
+    request.socket.remoteAddress;
+  return ip ? ip.replace(/^::ffff:/, '').slice(0, 45) : undefined;
+}
 
 /**
  * Conserva el X-Request-Id recibido (normalmente generado por el Gateway) si es
@@ -36,7 +72,7 @@ export function currentRequestId(): string | undefined {
  * las pruebas para correlacionar auditoría y outbox fuera de HTTP.
  */
 export function runWithRequestId<T>(requestId: string, fn: () => T): T {
-  return storage.run({ requestId }, fn);
+  return storage.run({ requestId, kind: 'JOB' }, fn);
 }
 
 export function createRequestContextMiddleware(options: { log: boolean }) {
@@ -74,6 +110,14 @@ export function createRequestContextMiddleware(options: { log: boolean }) {
       response.once('close', log);
     }
 
-    storage.run({ requestId }, next);
+    storage.run(
+      {
+        requestId,
+        kind: 'HTTP',
+        ip: clientIp(request),
+        userAgent: request.headers['user-agent']?.slice(0, 500),
+      },
+      next,
+    );
   };
 }

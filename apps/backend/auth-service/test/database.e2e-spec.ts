@@ -52,7 +52,7 @@ describe('Auth PostgreSQL schema', () => {
 
   afterEach(async () => {
     await dataSource.query(
-      'TRUNCATE users, user_systems, auth_audit_log, outbox_events CASCADE',
+      'TRUNCATE users, user_systems, logbook, outbox_events CASCADE',
     );
   });
 
@@ -160,33 +160,104 @@ describe('Auth PostgreSQL schema', () => {
     });
   });
 
-  describe('auth_audit_log', () => {
-    const audit = () =>
-      dataSource.query<{ id: string }[]>(
-        `INSERT INTO auth_audit_log (action, target_type, details)
-         VALUES ('BOOTSTRAP_ADMIN', 'USER', '{"source":"cli"}') RETURNING id`,
+  describe('logbook', () => {
+    const entries = (table: string) =>
+      dataSource.query<Record<string, unknown>[]>(
+        `SELECT source, operation, action, record_id, db_user, user_application,
+                previous_data, new_data, user_agent
+           FROM logbook WHERE affected_table = $1 ORDER BY id`,
+        [table],
       );
 
-    it('is append-only', async () => {
-      const [{ id }] = await audit();
+    it('is append-only and keeps the real database user', async () => {
+      const [{ id, db_user }] = await dataSource.query<
+        { id: string; db_user: string }[]
+      >(
+        `INSERT INTO logbook (source, module, action, description, db_user)
+         VALUES ('SYSTEM', 'Pruebas', 'TEST', 'Fila de prueba', 'otro_usuario')
+         RETURNING id, db_user`,
+      );
+      const [{ current_user }] = await dataSource.query<
+        { current_user: string }[]
+      >('SELECT current_user');
+      expect(db_user).toBe(current_user);
       await expect(
-        dataSource.query(
-          `UPDATE auth_audit_log SET action = 'X' WHERE id = $1`,
-          [id],
-        ),
-      ).rejects.toThrow(/append-only/);
+        dataSource.query(`UPDATE logbook SET action = 'X' WHERE id = $1`, [id]),
+      ).rejects.toThrow(/solo admite inserciones/);
       await expect(
-        dataSource.query('DELETE FROM auth_audit_log WHERE id = $1', [id]),
-      ).rejects.toThrow(/append-only/);
+        dataSource.query('DELETE FROM logbook WHERE id = $1', [id]),
+      ).rejects.toThrow(/solo admite inserciones/);
     });
 
-    it('only accepts JSON objects as details', async () => {
+    it('requires an error message for failed entries', async () => {
       await expect(
         dataSource.query(
-          `INSERT INTO auth_audit_log (action, target_type, details)
-           VALUES ('X', 'USER', '[]')`,
+          `INSERT INTO logbook (source, module, action, is_successful)
+           VALUES ('SYSTEM', 'Pruebas', 'TEST', false)`,
         ),
-      ).rejects.toThrow(/ck_auth_audit_log_details/);
+      ).rejects.toThrow(/ck_logbook_error/);
+    });
+
+    it('records a direct change without application context as DATABASE', async () => {
+      const [{ id }] = await insertUser();
+      await dataSource.query(
+        `UPDATE users SET phone = '777 123 4567' WHERE id = $1`,
+        [id],
+      );
+      const [insert, update] = await entries('users');
+      expect(insert).toMatchObject({
+        source: 'DATABASE',
+        operation: 'INSERT',
+        action: 'INSERT',
+        record_id: id,
+        user_application: null,
+        user_agent: 'auth-service',
+      });
+      expect(update).toMatchObject({
+        source: 'DATABASE',
+        operation: 'UPDATE',
+        previous_data: { phone: null },
+        new_data: { phone: '777 123 4567' },
+      });
+    });
+
+    it('records changes inside an application transaction as JOB', async () => {
+      const [{ id }] = await insertUser();
+      await dataSource.transaction((manager) =>
+        manager.query(`UPDATE users SET job_title = 'Almacén' WHERE id = $1`, [
+          id,
+        ]),
+      );
+      const [, update] = await entries('users');
+      expect(update).toMatchObject({
+        source: 'JOB',
+        action: 'UPDATE',
+        new_data: { job_title: 'Almacén' },
+      });
+    });
+
+    it('protects the password hash and skips updates without changes', async () => {
+      const [{ id }] = await insertUser();
+      await dataSource.query(
+        `UPDATE users SET password_hash = password_hash WHERE id = $1`,
+        [id],
+      );
+      const rows = await entries('users');
+      expect(rows).toHaveLength(1);
+      expect((rows[0].new_data as Record<string, unknown>).password_hash).toBe(
+        '[protegido]',
+      );
+    });
+
+    it('uses user and system as the key of an access', async () => {
+      const [{ id }] = await insertUser();
+      await dataSource.query(
+        `INSERT INTO user_systems (user_id, system_code, role)
+         VALUES ($1, 'PURCHASES', 'PURCHASES_AGENT')`,
+        [id],
+      );
+      const [access] = await entries('user_systems');
+      expect(access.record_id).toBe(`${id}:PURCHASES`);
     });
   });
 

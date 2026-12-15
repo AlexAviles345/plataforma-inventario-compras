@@ -2,9 +2,13 @@ import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { DataSource, EntityManager, In, QueryFailedError } from 'typeorm';
 import type { SystemCode } from '../access/access-matrix';
-import { AuditAction, recordAudit } from '../audit/audit-log';
 import { AuthDomainError, ErrorCode, type ErrorDetail } from '../common/errors';
 import { currentRequestId } from '../common/request-context';
+import {
+  describeTransaction,
+  LogbookAction,
+  recordLogbookEvent,
+} from '../logbook/logbook';
 import { UserSystemEntity } from '../database/entities/user-system.entity';
 import { UserEntity } from '../database/entities/user.entity';
 import type { UserEventType } from '../database/entities/outbox-event.entity';
@@ -89,7 +93,6 @@ interface NewUser {
 export interface ActorContext {
   /** Nulo solo para el bootstrap inicial. */
   actorUserId: string | null;
-  auditAction?: AuditAction;
   /**
    * Sistemas que administra el actor. Las rutas HTTP siempre lo envían; solo
    * las llamadas internas de confianza (bootstrap, pruebas) lo omiten y no
@@ -336,49 +339,63 @@ export class UsersService {
   ): Promise<void> {
     throwIfInvalid(passwordViolations(newPassword, 'newPassword'));
     const passwordHash = await this.hasher.hash(newPassword);
-    await this.dataSource.transaction(async (manager) => {
-      // El hash se lee bajo el mismo bloqueo que la escritura: dos cambios
-      // concurrentes no pueden aceptar ambos la contraseña anterior.
-      const user = await manager
-        .createQueryBuilder(UserEntity, 'user')
-        .addSelect('user.passwordHash')
-        .where('user.id = :id', { id })
-        .setLock('pessimistic_write')
-        .getOne();
-      if (!user?.active)
-        throw new AuthDomainError(
-          401,
-          ErrorCode.INVALID_TOKEN,
-          'Token inválido o expirado',
+    try {
+      await this.dataSource.transaction(async (manager) => {
+        await describeTransaction(
+          manager,
+          LogbookAction.PASSWORD_CHANGED,
+          'Cambio de la contraseña propia',
         );
-      if (!(await this.hasher.verify(user.passwordHash, currentPassword)))
-        throwIfInvalid([
+        // El hash se lee bajo el mismo bloqueo que la escritura: dos cambios
+        // concurrentes no pueden aceptar ambos la contraseña anterior.
+        const user = await manager
+          .createQueryBuilder(UserEntity, 'user')
+          .addSelect('user.passwordHash')
+          .where('user.id = :id', { id })
+          .setLock('pessimistic_write')
+          .getOne();
+        if (!user?.active)
+          throw new AuthDomainError(
+            401,
+            ErrorCode.INVALID_TOKEN,
+            'Token inválido o expirado',
+          );
+        if (!(await this.hasher.verify(user.passwordHash, currentPassword)))
+          throwIfInvalid([
+            {
+              field: 'currentPassword',
+              code: 'INVALID_CURRENT_PASSWORD',
+              message: 'La contraseña actual es incorrecta',
+            },
+          ]);
+        await manager.update(
+          UserEntity,
+          { id },
           {
-            field: 'currentPassword',
-            code: 'INVALID_CURRENT_PASSWORD',
-            message: 'La contraseña actual es incorrecta',
+            passwordHash,
+            version: () => 'version + 1',
+            updatedAt: () => 'now()',
           },
-        ]);
-      await manager.update(
-        UserEntity,
-        { id },
-        {
-          passwordHash,
-          version: () => 'version + 1',
-          updatedAt: () => 'now()',
-        },
-      );
-      await this.revokeRefreshSessions(manager, id);
-      await recordAudit(manager, {
-        actorUserId: id,
-        action: AuditAction.USER_UPDATED,
-        targetType: 'USER',
-        targetKey: id,
-        targetVersion: user.version + 1,
-        requestId: currentRequestId() ?? randomUUID(),
-        details: { changes: ['password'], selfService: true },
+        );
+        await this.revokeRefreshSessions(manager, id);
       });
-    });
+    } catch (error) {
+      // El intento fallido se registra fuera de la transacción que se deshizo.
+      if (
+        error instanceof AuthDomainError &&
+        error.details.some((d) => d.code === 'INVALID_CURRENT_PASSWORD')
+      )
+        await recordLogbookEvent(this.dataSource, {
+          module: 'Usuarios y accesos',
+          entity: 'Usuario',
+          recordId: id,
+          action: LogbookAction.PASSWORD_CHANGE_FAILED,
+          description: 'Intento de cambio de la contraseña propia',
+          isSuccessful: false,
+          errorMessage: 'La contraseña actual es incorrecta',
+        });
+      throw error;
+    }
   }
 
   async getStats(): Promise<UserStatsView> {
@@ -452,17 +469,15 @@ export class UsersService {
       );
     const correlationId = currentRequestId() ?? randomUUID();
     try {
-      return await this.dataSource.transaction((manager) =>
-        this.insertNewUser(manager, user, {
-          action: actor.auditAction ?? AuditAction.USER_CREATED,
-          actorUserId: actor.actorUserId,
+      return await this.dataSource.transaction(async (manager) => {
+        await describeTransaction(
+          manager,
+          LogbookAction.USER_CREATED,
+          `Alta del usuario ${user.email}`,
           correlationId,
-          details: {
-            assignments: user.assignments,
-            consoleAccess: user.consoleAccess,
-          },
-        }),
-      );
+        );
+        return this.insertNewUser(manager, user, correlationId);
+      });
     } catch (error) {
       translateWriteError(error);
     }
@@ -488,16 +503,13 @@ export class UsersService {
         await this.lockActiveAdmins(manager);
         if (await this.activeAdminExists(manager))
           return { created: false } as const;
-        const view = await this.insertNewUser(manager, user, {
-          action: AuditAction.BOOTSTRAP_ADMIN,
-          actorUserId: null,
+        await describeTransaction(
+          manager,
+          LogbookAction.BOOTSTRAP_ADMIN,
+          `Alta del administrador inicial ${user.email}`,
           correlationId,
-          details: {
-            source: 'cli',
-            assignments: user.assignments,
-            consoleAccess: true,
-          },
-        });
+        );
+        const view = await this.insertNewUser(manager, user, correlationId);
         return { created: true, user: view } as const;
       });
     } catch (error) {
@@ -543,12 +555,7 @@ export class UsersService {
   private async insertNewUser(
     manager: EntityManager,
     user: NewUser,
-    audit: {
-      action: AuditAction;
-      actorUserId: string | null;
-      correlationId: string;
-      details: Record<string, unknown>;
-    },
+    correlationId: string,
   ): Promise<UserView> {
     const { email, person, passwordHash, assignments, consoleAccess } = user;
     const { id } = await manager
@@ -566,10 +573,7 @@ export class UsersService {
 
     const view = await this.loadView(manager, id);
     if (!view) throw new Error('El usuario recién creado no es visible');
-    await this.recordChange(manager, view, {
-      eventType: 'UserCreated',
-      ...audit,
-    });
+    await this.recordChange(manager, view, 'UserCreated', correlationId);
     return view;
   }
 
@@ -633,6 +637,12 @@ export class UsersService {
             'El recurso fue modificado por otra operación',
           );
 
+        await describeTransaction(
+          manager,
+          LogbookAction.USER_UPDATED,
+          `Edición del usuario ${user.email}`,
+          correlationId,
+        );
         const current = toAssignments(
           await manager.find(UserSystemEntity, { where: { userId: id } }),
         );
@@ -757,22 +767,8 @@ export class UsersService {
               !user.consoleAccess,
             ),
           );
-        await this.recordChange(manager, view, {
-          eventType: publicChange ? 'UserUpdated' : null,
-          action: actor.auditAction ?? AuditAction.USER_UPDATED,
-          actorUserId: actor.actorUserId,
-          correlationId,
-          details: {
-            changes,
-            ...(changes.includes('active') ? { active: next.active } : {}),
-            ...(changes.includes('assignments')
-              ? { assignments: next.assignments }
-              : {}),
-            ...(changes.includes('consoleAccess')
-              ? { consoleAccess: next.consoleAccess }
-              : {}),
-          },
-        });
+        if (publicChange)
+          await this.recordChange(manager, view, 'UserUpdated', correlationId);
         return view;
       });
     } catch (error) {
@@ -868,37 +864,23 @@ export class UsersService {
     );
   }
 
+  /** Publica el cambio a los demás sistemas; la bitácora la llena el trigger. */
   private async recordChange(
     manager: EntityManager,
     view: UserView,
-    change: {
-      eventType: UserEventType | null;
-      action: AuditAction;
-      actorUserId: string | null;
-      correlationId: string;
-      details: Record<string, unknown>;
-    },
+    eventType: UserEventType,
+    correlationId: string,
   ): Promise<void> {
-    if (change.eventType)
-      await enqueueUserEvent(
-        manager,
-        buildUserEvent({
-          eventType: change.eventType,
-          snapshot: toSnapshot(view),
-          entityVersion: view.version,
-          correlationId: change.correlationId,
-          occurredAt: new Date(),
-        }),
-      );
-    await recordAudit(manager, {
-      actorUserId: change.actorUserId,
-      action: change.action,
-      targetType: 'USER',
-      targetKey: view.id,
-      targetVersion: view.version,
-      requestId: change.correlationId,
-      details: change.details,
-    });
+    await enqueueUserEvent(
+      manager,
+      buildUserEvent({
+        eventType,
+        snapshot: toSnapshot(view),
+        entityVersion: view.version,
+        correlationId,
+        occurredAt: new Date(),
+      }),
+    );
   }
 
   private async loadView(

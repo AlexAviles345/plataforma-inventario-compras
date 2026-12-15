@@ -8,9 +8,8 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { DataSource, type EntityManager } from 'typeorm';
 import type { Role, SystemCode } from '../access/access-matrix';
-import { AuditAction, recordAudit } from '../audit/audit-log';
+import { LogbookAction, recordLogbookEvent } from '../logbook/logbook';
 import { AuthDomainError, ErrorCode } from '../common/errors';
-import { currentRequestId } from '../common/request-context';
 import {
   TokenService,
   type IssuedSystemToken,
@@ -219,14 +218,16 @@ export class RefreshSessionService {
         const now = new Date();
         if (row.revoked_at || row.replaced_by_id) {
           await this.revokeFamily(manager, row.family_id, now);
-          await recordAudit(manager, {
-            actorUserId: null,
-            action: AuditAction.REFRESH_TOKEN_REUSE,
-            targetType: 'USER',
-            targetKey: row.user_id,
-            targetVersion: null,
-            requestId: currentRequestId() ?? randomUUID(),
-            details: { familyId: row.family_id, system: row.system_code },
+          await recordLogbookEvent(manager, {
+            module: 'Sesiones',
+            entity: 'Usuario',
+            recordId: row.user_id,
+            userId: row.user_id,
+            action: LogbookAction.REFRESH_TOKEN_REUSE,
+            description: 'Reúso de un token de sesión ya rotado',
+            isSuccessful: false,
+            errorMessage: 'Se revocaron todas las sesiones de esa familia',
+            data: { familyId: row.family_id, system: row.system_code },
           });
           return { status: 'invalid' };
         }
@@ -347,9 +348,12 @@ export class RefreshSessionService {
 
     await this.dataSource.transaction(async (manager) => {
       const [row] = await manager.query<
-        Pick<RefreshRow, 'family_id' | 'csrf_hash' | 'system_code'>[]
+        Pick<
+          RefreshRow,
+          'family_id' | 'csrf_hash' | 'system_code' | 'user_id'
+        >[]
       >(
-        `SELECT family_id, csrf_hash, system_code
+        `SELECT family_id, csrf_hash, system_code, user_id
            FROM refresh_sessions
           WHERE token_hash = $1
           FOR UPDATE`,
@@ -359,6 +363,15 @@ export class RefreshSessionService {
       if (input.system && row.system_code !== input.system) return;
       this.assertCsrf(row.csrf_hash, input.csrfCookie, input.csrfHeader);
       await this.revokeFamily(manager, row.family_id, new Date());
+      await recordLogbookEvent(manager, {
+        module: 'Sesiones',
+        entity: 'Usuario',
+        recordId: row.user_id,
+        userId: row.user_id,
+        action: LogbookAction.LOGOUT,
+        description: 'Cierre de sesión',
+        data: { system: row.system_code },
+      });
     });
   }
 

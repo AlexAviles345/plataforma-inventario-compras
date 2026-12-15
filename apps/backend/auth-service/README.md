@@ -71,7 +71,7 @@ $env:BOOTSTRAP_ADMIN_EMAIL='admin@techdistribution.com'; $env:BOOTSTRAP_ADMIN_GI
 ```
 
 - `BOOTSTRAP_ADMIN_SECOND_SURNAME` es opcional. Teléfono, puesto y número de empleado se capturan después desde la consola.
-- Crea un usuario con rol ADMIN en INVENTORY y PURCHASES, registra `BOOTSTRAP_ADMIN` en la auditoría (sin credenciales) y deja `UserCreated` en el outbox.
+- Crea un usuario con rol ADMIN en INVENTORY y PURCHASES, queda en la bitácora como `BOOTSTRAP_ADMIN` con origen `JOB` (sin credenciales) y deja `UserCreated` en el outbox.
 - Es idempotente: si ya hay un ADMIN activo, termina con código 0 sin pedir la contraseña ni cambiar nada. Nunca reactiva, promueve ni sobrescribe un usuario existente; un email ya registrado termina con código 1.
 - Para automatizar, la contraseña se puede enviar por tubería en una sola línea: `printf '%s\n' "$CLAVE" | npm run bootstrap:admin`. Nunca se acepta como variable de entorno ni como argumento.
 - En la imagen Docker: `docker run --rm -it -e DB_HOST=... -e BOOTSTRAP_ADMIN_EMAIL=... -e BOOTSTRAP_ADMIN_GIVEN_NAMES=... -e BOOTSTRAP_ADMIN_FIRST_SURNAME=... <imagen> node dist/cli/bootstrap-admin.js`.
@@ -94,9 +94,25 @@ curl -X POST http://localhost:3001/api/auth/login -H "Content-Type: application/
 
 ## Usuarios y eventos
 
-`UsersService` (`src/users`) crea y actualiza usuarios. Cada cambio se guarda en una sola transacción junto con sus asignaciones, el incremento de `version`, la fila de `auth_audit_log` y, si cambia el snapshot público, el evento `UserCreated`/`UserUpdated` en `outbox_events`. El evento se valida con `ajv` contra `src/events/schemas/`, copia de `contracts/events/`; una prueba unitaria falla si las copias dejan de coincidir con el original, así que al cambiar un contrato hay que copiar de nuevo ambos archivos.
+`UsersService` (`src/users`) crea y actualiza usuarios. Cada cambio se guarda en una sola transacción junto con sus asignaciones, el incremento de `version` y, si cambia el snapshot público, el evento `UserCreated`/`UserUpdated` en `outbox_events`. El evento se valida con `ajv` contra `src/events/schemas/`, copia de `contracts/events/`; una prueba unitaria falla si las copias dejan de coincidir con el original, así que al cambiar un contrato hay que copiar de nuevo ambos archivos.
 
-Las contraseñas se guardan con Argon2id y nunca aparecen en respuestas, eventos, auditoría ni logs.
+Las contraseñas se guardan con Argon2id y nunca aparecen en respuestas, eventos, bitácora ni logs.
+
+### Bitácora (`logbook`)
+
+Cada alta, cambio o baja en `users`, `user_systems` y `systems` la registra un trigger de PostgreSQL, venga de la aplicación o de un cliente SQL. Al iniciar cada transacción, `LogbookSubscriber` (`src/logbook`) pasa a la base el contexto de la petición con `set_config('logbook.*', ..., true)`: persona, rol (`SISTEMA:ROL`), IP (que el Gateway reenvía en `X-Forwarded-For`), user agent y `request_id`. `describeTransaction` nombra la operación de negocio (`USER_CREATED`, `USER_UPDATED`, `PASSWORD_CHANGED`, `BOOTSTRAP_ADMIN`) y su descripción.
+
+El trigger decide el origen (`source`):
+
+- `SYSTEM`: usuario de base de la aplicación y petición HTTP.
+- `JOB`: usuario de la aplicación sin persona (migraciones, bootstrap, tareas).
+- `DATABASE`: cualquier otro caso. Un cambio directo se registra con el usuario de base, la IP de la conexión y el `application_name`, e ignora el contexto que declare.
+
+`logbook_app_user()` guarda el usuario de base de la aplicación: el que ejecutó la migración. Para que `DATABASE` distinga a las personas, conéctate a la base con un usuario propio, no con el de la aplicación.
+
+La aplicación inserta directamente los eventos que no son cambios de filas: `LOGIN_SUCCEEDED`, `LOGIN_FAILED` (con la causa real, aunque la respuesta siempre es el mismo 401), `LOGOUT`, `PASSWORD_CHANGE_FAILED` y `REFRESH_TOKEN_REUSE`. Los intentos fallidos se guardan fuera de la transacción que se deshace.
+
+La tabla solo admite inserciones. Solo se guardan las columnas que cambiaron, y `password_hash` aparece como `[protegido]`. `GET /api/auth/logbook` la consulta con filtros (fechas, origen, acción, persona, tabla, registro, petición, éxito y texto). Es solo para ADMIN con acceso a la consola.
 
 ## Publicación en Kafka
 
