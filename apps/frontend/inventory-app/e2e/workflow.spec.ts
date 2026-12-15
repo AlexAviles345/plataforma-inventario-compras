@@ -41,6 +41,11 @@ async function mockApi(context: BrowserContext) {
             firstSurname: 'de prueba',
             secondSurname: null,
             fullName: 'Usuario de prueba',
+            phone: null,
+            jobTitle: null,
+            employeeNumber: null,
+            consoleAccess: false,
+            createdAt: '2026-12-01T10:00:00.000Z',
             assignments: [],
           },
         },
@@ -169,10 +174,10 @@ test('gestor registra, edita, ajusta, consulta historial y desactiva con version
   await accountTrigger.click();
   const accountDialog = page.getByRole('dialog');
   await expect(
-    accountDialog.getByRole('heading', { name: 'Mi cuenta' }),
+    accountDialog.getByRole('heading', { name: 'Usuario de prueba' }),
   ).toBeVisible();
   await expect(
-    accountDialog.getByRole('heading', { name: 'Tu acceso en Inventario' }),
+    accountDialog.getByRole('heading', { name: 'Datos de contacto' }),
   ).toBeVisible();
   await expect(accountDialog.getByText('Gestor de inventario')).toBeVisible();
   await expect(accountDialog.getByText(/Compras/)).toHaveCount(0);

@@ -60,8 +60,12 @@ describe('Cuenta central desde la aplicación operativa', () => {
       expect(accountTrigger).toHaveTextContent('Gestor de inventario');
       await user.click(accountTrigger);
       expect(
-        screen.getByRole('heading', { name: 'Tu acceso en Inventario' }),
+        await screen.findByRole('heading', { name: 'Usuario de prueba' }),
       ).toBeVisible();
+      expect(
+        screen.getByRole('heading', { name: 'Datos de contacto' }),
+      ).toBeVisible();
+      expect(screen.getAllByText('Sin registrar').length).toBeGreaterThan(0);
       expect(screen.queryByText(/Compras/)).not.toBeInTheDocument();
       expect(
         screen.queryByLabelText('Contraseña actual'),

@@ -1,117 +1,96 @@
-import { useState, type FormEvent } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState, type ReactNode } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
+  BadgeCheck,
+  BriefcaseBusiness,
+  CalendarDays,
   ChevronDown,
   CircleUserRound,
+  Hash,
   KeyRound,
   Mail,
-  ShieldCheck,
+  Phone,
   X,
+  type LucideIcon,
 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
 
-import { ApiError as AccountApiError } from '@/app/api/error';
-import { apiRequest } from '@/app/api/client';
-import { publishLogout } from '@/app/session/service';
 import { useSessionStore } from '@/app/session/store';
 import { AccessibleDialog } from '@/app/shared/AccessibleDialog';
 import { ThemePicker } from '@/app/theme/ThemePicker';
 import { useThemePreference } from '@/app/theme/useThemePreference';
 
-interface Profile {
-  id: string;
-  email: string;
-  fullName: string;
-  assignments: { system: string; role: string }[];
-}
+import {
+  initialsOf,
+  memberSince,
+  roleLabel,
+  usePasswordChange,
+  useProfile,
+} from './profile';
 
 type AccountView = 'profile' | 'security';
 
-const roleLabel = (role: string) =>
-  role === 'ADMIN'
-    ? 'Administrador'
-    : role === 'INVENTORY_MANAGER'
-      ? 'Gestor de inventario'
-      : 'Agente de compras';
+/** Dato del gafete; sin valor se muestra como pendiente de registrar. */
+function BadgeField({
+  icon: Icon,
+  label,
+  value,
+  wide,
+}: {
+  icon: LucideIcon;
+  label: string;
+  value?: ReactNode;
+  wide?: boolean;
+}) {
+  return (
+    <div
+      className={`flex min-w-0 items-start gap-3 rounded-xl border border-line bg-canvas/60 p-3 ${wide ? 'sm:col-span-2' : ''}`}
+    >
+      <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand">
+        <Icon aria-hidden="true" className="size-4" />
+      </span>
+      <div className="min-w-0">
+        <dt className="text-[11px] font-semibold tracking-[0.12em] text-muted uppercase">
+          {label}
+        </dt>
+        <dd className="mt-0.5 truncate text-sm font-semibold">
+          {value || (
+            <span className="font-normal text-muted italic">Sin registrar</span>
+          )}
+        </dd>
+      </div>
+    </div>
+  );
+}
 
+/**
+ * Mi cuenta en Inventario: un modal con forma de gafete de almacén. Muestra
+ * los datos de la persona, el tema de la app y el cambio de contraseña.
+ */
 export function AccountMenu() {
   const session = useSessionStore((state) => state.sessions.INVENTORY);
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<AccountView>('profile');
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState('');
-  const [currentPassword, setCurrentPassword] = useState('');
-  const [newPassword, setNewPassword] = useState('');
-  const [confirmation, setConfirmation] = useState('');
-  const navigate = useNavigate();
-  const cache = useQueryClient();
   const { theme, changeTheme, saveFailed } = useThemePreference();
-  const profile = useQuery({
-    queryKey: ['account', session?.claims.sub],
-    queryFn: async () =>
-      (await apiRequest<Profile>({ method: 'GET', url: '/api/auth/me' })).data,
-    enabled: Boolean(session) && open,
-    retry: false,
-    staleTime: 60000,
-  });
-
-  function resetForm() {
-    setError('');
-    setCurrentPassword('');
-    setNewPassword('');
-    setConfirmation('');
-  }
+  const profile = useProfile(session?.claims.sub, open);
+  const password = usePasswordChange(() => setOpen(false));
+  const data = profile.data;
 
   function close() {
     setOpen(false);
     setView('profile');
-    resetForm();
+    password.reset();
   }
 
-  function showSecurity() {
-    resetForm();
-    setView('security');
+  function showView(next: AccountView) {
+    password.reset();
+    setView(next);
   }
 
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    setError('');
-    if (newPassword !== confirmation) {
-      setError('Las contraseñas nuevas no coinciden.');
-      return;
-    }
-    setPending(true);
-    try {
-      await apiRequest<null>({
-        method: 'PUT',
-        url: '/api/auth/me/password',
-        data: { currentPassword, newPassword },
-      });
-      close();
-      publishLogout();
-      useSessionStore.getState().clear();
-      cache.clear();
-      navigate('/login', { replace: true });
-    } catch (cause) {
-      setError(
-        cause instanceof AccountApiError && cause.details?.length
-          ? cause.details.map((detail) => detail.message).join(' ')
-          : cause instanceof Error
-            ? cause.message
-            : 'No fue posible cambiar la contraseña.',
-      );
-    } finally {
-      setPending(false);
-    }
-  }
-
-  const fullName = profile.data?.fullName ?? 'Cuenta de inventario';
-  const email = profile.data?.email ?? session?.claims.email ?? '';
   const accountRole = session
     ? roleLabel(session.claims.role)
     : 'Cuenta de inventario';
+  const email = data?.email ?? session?.claims.email ?? '';
 
   return (
     <>
@@ -142,44 +121,63 @@ export function AccountMenu() {
         open={open}
         labelledBy="account-title"
         onClose={close}
-        closeDisabled={pending}
-        className="w-full max-w-xl overflow-hidden rounded-2xl border border-line bg-surface text-ink shadow-2xl"
+        closeDisabled={password.pending}
+        className="w-full max-w-xl overflow-hidden rounded-3xl border border-line bg-surface text-ink shadow-2xl"
       >
         {view === 'profile' ? (
           <div>
-            <div className="relative border-b border-line bg-brand-soft p-6 pr-14">
+            <header className="relative overflow-hidden bg-[linear-gradient(140deg,#123124,#245b43_55%,#2f7a58)] px-6 pt-5 pb-6 text-white">
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-24 -right-16 size-64 rounded-full bg-white/10 blur-2xl"
+              />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.09)_1px,transparent_1px)] [background-size:14px_14px]"
+              />
+              <span
+                aria-hidden="true"
+                className="relative mx-auto mb-4 block h-1.5 w-14 rounded-full bg-white/35"
+              />
               <button
                 type="button"
-                className="absolute top-4 right-4 grid size-10 place-items-center rounded-lg text-muted hover:bg-surface hover:text-ink"
+                className="absolute top-3 right-3 grid size-10 place-items-center rounded-full text-white/80 transition hover:bg-white/15 hover:text-white"
                 onClick={close}
                 aria-label="Cerrar mi cuenta"
               >
                 <X className="size-4" aria-hidden="true" />
               </button>
-              <div className="flex items-center gap-4">
-                <span className="grid size-16 shrink-0 place-items-center rounded-2xl bg-brand text-on-brand shadow-lg shadow-brand/20">
-                  <CircleUserRound className="size-8" aria-hidden="true" />
+              <div className="relative flex items-center gap-4">
+                <span className="grid size-20 shrink-0 place-items-center rounded-2xl border-2 border-white/40 bg-white/15 text-2xl font-bold tracking-wide shadow-xl backdrop-blur">
+                  {initialsOf(data, accountRole)}
                 </span>
                 <div className="min-w-0">
-                  <p className="mb-1 text-xs font-bold tracking-[0.18em] text-brand uppercase">
-                    Perfil de almacén
+                  <p className="text-[11px] font-bold tracking-[0.22em] text-white/70 uppercase">
+                    Gafete de almacén
                   </p>
                   <h2
                     id="account-title"
-                    className="truncate text-2xl font-bold"
+                    className="mt-1 text-xl leading-tight font-bold [overflow-wrap:anywhere] sm:text-2xl"
                   >
-                    Mi cuenta
+                    {data?.fullName ?? 'Mi cuenta'}
                   </h2>
-                  <p className="mt-1 truncate text-sm font-semibold">
-                    {fullName}
-                  </p>
-                  <p className="mt-1 flex items-center gap-2 text-sm text-muted">
-                    <Mail className="size-4 shrink-0" aria-hidden="true" />
-                    <span className="truncate">{email}</span>
+                  <p className="mt-0.5 truncate text-sm text-white/80">
+                    {data?.jobTitle ?? 'Almacén TechDistribution'}
                   </p>
                 </div>
               </div>
-            </div>
+              <div className="relative mt-5 flex flex-wrap items-center gap-2 text-xs font-semibold">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-[#173c2d]">
+                  <BadgeCheck aria-hidden="true" className="size-3.5" />
+                  {accountRole}
+                </span>
+                {data?.employeeNumber && (
+                  <span className="rounded-full border border-white/35 px-3 py-1 font-mono tracking-wider">
+                    N.º {data.employeeNumber}
+                  </span>
+                )}
+              </div>
+            </header>
 
             <div className="grid gap-6 p-6">
               {profile.isPending && (
@@ -202,24 +200,35 @@ export function AccountMenu() {
                   </button>
                 </div>
               )}
-              {session && (
-                <section aria-labelledby="inventory-account-access">
-                  <div className="mb-3 flex items-center gap-2">
-                    <ShieldCheck
-                      className="size-5 text-brand"
-                      aria-hidden="true"
-                    />
-                    <h3 id="inventory-account-access" className="font-semibold">
-                      Tu acceso en Inventario
-                    </h3>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    <span className="rounded-full border border-line bg-canvas px-2 py-0.5 text-xs font-semibold">
-                      {accountRole}
-                    </span>
-                  </div>
-                </section>
-              )}
+
+              <section aria-labelledby="inventory-account-data">
+                <h3 id="inventory-account-data" className="mb-3 font-semibold">
+                  Datos de contacto
+                </h3>
+                <dl className="grid gap-2 sm:grid-cols-2">
+                  <BadgeField icon={Mail} label="Correo" value={email} wide />
+                  <BadgeField
+                    icon={Phone}
+                    label="Teléfono o extensión"
+                    value={data?.phone}
+                  />
+                  <BadgeField
+                    icon={Hash}
+                    label="Número de empleado"
+                    value={data?.employeeNumber}
+                  />
+                  <BadgeField
+                    icon={BriefcaseBusiness}
+                    label="Puesto o área"
+                    value={data?.jobTitle}
+                  />
+                  <BadgeField
+                    icon={CalendarDays}
+                    label="En TechDistribution desde"
+                    value={memberSince(data?.createdAt)}
+                  />
+                </dl>
+              </section>
 
               <ThemePicker
                 value={theme}
@@ -230,7 +239,7 @@ export function AccountMenu() {
               <button
                 type="button"
                 className="group flex w-full items-center gap-4 rounded-2xl border border-line bg-canvas p-4 text-left transition hover:border-brand/40 hover:bg-brand-soft"
-                onClick={showSecurity}
+                onClick={() => showView('security')}
               >
                 <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand">
                   <KeyRound className="size-5" aria-hidden="true" />
@@ -246,16 +255,20 @@ export function AccountMenu() {
                   aria-hidden="true"
                 />
               </button>
+              <p className="text-center text-xs text-muted">
+                Para corregir tus datos, pide a un administrador que los
+                actualice.
+              </p>
             </div>
           </div>
         ) : (
-          <form onSubmit={(event) => void submit(event)}>
+          <form onSubmit={(event) => void password.submit(event)}>
             <div className="relative border-b border-line bg-brand-soft p-6 pr-14">
               <button
                 type="button"
                 className="absolute top-4 right-4 grid size-10 place-items-center rounded-lg text-muted hover:bg-surface hover:text-ink"
                 onClick={close}
-                disabled={pending}
+                disabled={password.pending}
                 aria-label="Cerrar cambio de contraseña"
               >
                 <X className="size-4" aria-hidden="true" />
@@ -263,11 +276,8 @@ export function AccountMenu() {
               <button
                 type="button"
                 className="mb-5 inline-flex items-center gap-2 text-sm font-semibold text-brand hover:underline"
-                onClick={() => {
-                  resetForm();
-                  setView('profile');
-                }}
-                disabled={pending}
+                onClick={() => showView('profile')}
+                disabled={password.pending}
               >
                 <ArrowLeft className="size-4" aria-hidden="true" />
                 Volver a mi perfil
@@ -301,9 +311,11 @@ export function AccountMenu() {
                   autoComplete="current-password"
                   required
                   maxLength={128}
-                  value={currentPassword}
-                  onChange={(event) => setCurrentPassword(event.target.value)}
-                  disabled={pending}
+                  value={password.fields.currentPassword}
+                  onChange={(event) =>
+                    password.fields.setCurrentPassword(event.target.value)
+                  }
+                  disabled={password.pending}
                 />
               </label>
               <label className="grid gap-2 text-sm font-medium">
@@ -315,9 +327,11 @@ export function AccountMenu() {
                   required
                   minLength={8}
                   maxLength={128}
-                  value={newPassword}
-                  onChange={(event) => setNewPassword(event.target.value)}
-                  disabled={pending}
+                  value={password.fields.newPassword}
+                  onChange={(event) =>
+                    password.fields.setNewPassword(event.target.value)
+                  }
+                  disabled={password.pending}
                 />
               </label>
               <label className="grid gap-2 text-sm font-medium">
@@ -329,33 +343,36 @@ export function AccountMenu() {
                   required
                   minLength={8}
                   maxLength={128}
-                  value={confirmation}
-                  onChange={(event) => setConfirmation(event.target.value)}
-                  disabled={pending}
+                  value={password.fields.confirmation}
+                  onChange={(event) =>
+                    password.fields.setConfirmation(event.target.value)
+                  }
+                  disabled={password.pending}
                 />
               </label>
-              {error && (
+              {password.error && (
                 <p
                   role="alert"
                   className="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger"
                 >
-                  {error}
+                  {password.error}
                 </p>
               )}
               <div className="mt-2 flex justify-end gap-3">
                 <button
                   type="button"
-                  disabled={pending}
-                  onClick={() => {
-                    resetForm();
-                    setView('profile');
-                  }}
+                  disabled={password.pending}
+                  onClick={() => showView('profile')}
                   className="secondary"
                 >
                   Cancelar
                 </button>
-                <button type="submit" disabled={pending} className="primary">
-                  {pending ? 'Guardando…' : 'Guardar contraseña'}
+                <button
+                  type="submit"
+                  disabled={password.pending}
+                  className="primary"
+                >
+                  {password.pending ? 'Guardando…' : 'Guardar contraseña'}
                 </button>
               </div>
             </div>
