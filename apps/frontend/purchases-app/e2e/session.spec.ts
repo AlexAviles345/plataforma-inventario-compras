@@ -95,6 +95,11 @@ test('inicia sesión solicitando explícitamente el sistema PURCHASES', async ({
           firstSurname: 'de compras',
           secondSurname: null,
           fullName: 'Agente de compras',
+          phone: '55 1234 5678',
+          jobTitle: 'Compradora senior',
+          employeeNumber: 'EMP-0042',
+          consoleAccess: false,
+          createdAt: '2026-03-02T10:00:00.000Z',
           assignments: [{ system: 'PURCHASES', role: 'PURCHASES_AGENT' }],
         },
       },
@@ -117,40 +122,27 @@ test('inicia sesión solicitando explícitamente el sistema PURCHASES', async ({
   await page.getByRole('button', { name: 'Continuar' }).click();
 
   await expect(page.getByRole('heading', { name: 'Resumen' })).toBeVisible();
-  const accountTrigger = page.getByRole('button', { name: 'Mi cuenta' });
-  await expect(accountTrigger).toContainText('Agente de compras');
+  const accountTrigger = page.getByRole('link', { name: 'Mi cuenta' });
+  await expect(accountTrigger).toContainText('Agente');
   await accountTrigger.click();
-  const accountDialog = page.getByRole('dialog');
+  await expect(page).toHaveURL(/\/compras\/perfil$/);
+  const profile = page.getByRole('region', { name: 'Agente de compras' });
   await expect(
-    accountDialog.getByRole('heading', { name: 'Mi cuenta' }),
+    profile.getByRole('heading', { level: 1, name: 'Agente de compras' }),
   ).toBeVisible();
+  await expect(profile.getByText('Compradora senior')).toBeVisible();
+  await expect(profile.getByText('N.º EMP-0042')).toBeVisible();
   await expect(
-    accountDialog.getByRole('heading', { name: 'Tu acceso en Compras' }),
+    page
+      .getByRole('region', { name: 'Contacto laboral' })
+      .getByText('55 1234 5678'),
   ).toBeVisible();
-  const purchasesAccess = accountDialog
-    .getByRole('heading', { name: 'Tu acceso en Compras' })
-    .locator('xpath=../..');
-  await expect(
-    purchasesAccess.getByText('Agente de compras', { exact: true }),
-  ).toBeVisible();
-  await expect(accountDialog.getByText(/Inventario/)).toHaveCount(0);
-  await expect(accountDialog.getByLabel('Contraseña actual')).toHaveCount(0);
-  expect(
-    await accountDialog.evaluate(
-      (dialog) => dialog.parentElement?.parentElement === document.body,
-    ),
-  ).toBe(true);
-  expect(
-    await accountDialog.evaluate(
-      (dialog) => getComputedStyle(dialog.parentElement!).zIndex,
-    ),
-  ).toBe('100');
-  await accountDialog.getByRole('button', { name: /Seguridad/ }).click();
-  await expect(accountDialog.getByLabel('Contraseña actual')).toBeVisible();
-  await accountDialog
-    .getByRole('button', { name: 'Volver a mi perfil' })
-    .click();
-  await accountDialog.getByRole('button', { name: 'Cerrar mi cuenta' }).click();
+  await expect(page.getByRole('main').getByText(/Inventario/)).toHaveCount(0);
+  await expect(page.getByLabel('Contraseña actual')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Cambiar contraseña' }).click();
+  await expect(page.getByLabel('Contraseña actual')).toBeVisible();
+  await page.getByRole('button', { name: 'Cancelar' }).click();
+  await expect(page.getByLabel('Contraseña actual')).toHaveCount(0);
   // Durante la sesión solo se recuerda el tema; nunca tokens.
   expect(await page.evaluate(() => Object.keys(localStorage))).toEqual([
     'techdistribution.purchases.theme',

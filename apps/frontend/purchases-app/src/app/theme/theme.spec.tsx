@@ -6,7 +6,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { useSessionStore } from '@/app/session/store';
-import { AccountMenu } from '@/app/shared/AccountMenu';
+import { ProfilePage } from '@/app/profile/ProfilePage';
 import { mockApiServer } from '@/test/server';
 import { createAccessToken } from '@/test/token-fixture';
 import {
@@ -41,7 +41,7 @@ function renderMenu() {
       }
     >
       <MemoryRouter>
-        <AccountMenu />
+        <ProfilePage />
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -54,7 +54,7 @@ describe('Tema de Inventario por usuario', () => {
     document.documentElement.className = '';
   });
 
-  it('aplica el tema guardado en la cuenta y guarda el que se elige en Mi cuenta', async () => {
+  it('aplica el tema guardado en la cuenta y guarda el que se elige en Mi perfil', async () => {
     const saved: unknown[] = [];
     mockApiServer.use(
       http.get('/api/purchases/me/preferences', () =>
@@ -71,8 +71,9 @@ describe('Tema de Inventario por usuario', () => {
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('dark');
 
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Mi cuenta' }));
-    expect(screen.getByRole('radio', { name: 'Oscuro' })).toBeChecked();
+    expect(
+      await screen.findByRole('radio', { name: 'Oscuro', checked: true }),
+    ).toBeChecked();
     await user.click(screen.getByRole('radio', { name: 'Claro' }));
 
     expect(screen.getByRole('radio', { name: 'Claro' })).toBeChecked();
@@ -104,7 +105,6 @@ describe('Tema de Inventario por usuario', () => {
       expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('system'),
     );
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Mi cuenta' }));
     expect(
       screen.getByRole('radio', { name: 'Según el sistema' }),
     ).toBeChecked();

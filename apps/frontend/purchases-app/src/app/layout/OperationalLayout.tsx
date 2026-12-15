@@ -15,6 +15,7 @@ import { useSessionStore } from '@/app/session/store';
 import { AccessibleDialog } from '@/app/shared/AccessibleDialog';
 import { NotificationBell } from '@/app/notifications/NotificationBell';
 import { AccountMenu } from '@/app/shared/AccountMenu';
+import { useThemePreference } from '@/app/theme/useThemePreference';
 
 const navigation = [
   { to: '/', label: 'Resumen', icon: LayoutDashboard, end: true },
@@ -138,6 +139,9 @@ function SignOutDialog({
 export function OperationalLayout() {
   const navigate = useNavigate();
   const clear = useSessionStore((state) => state.clear);
+  // Aplica el tema guardado en la cuenta en cualquier pantalla, no solo en
+  // Mi perfil, que es donde se cambia.
+  useThemePreference();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [signOutOpen, setSignOutOpen] = useState(false);
   const [signOutPending, setSignOutPending] = useState(false);

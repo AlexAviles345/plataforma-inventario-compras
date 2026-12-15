@@ -1,7 +1,7 @@
 import type { BrowserContext, Page } from '@playwright/test';
 
 /**
- * Responde las preferencias del usuario (tema) y sus avisos (sin avisos y sin
+ * Responde las preferencias del usuario (tema), su perfil y sus avisos (sin avisos y sin
  * flujo en vivo) para que las pruebas no dependan del Gateway real. Se registra
  * en el contexto para cubrir todas sus ventanas.
  */
@@ -41,5 +41,29 @@ export async function mockPreferences(
         },
       });
     },
+  );
+  // El menú de la barra lateral consulta el perfil propio en cada pantalla.
+  await context.route('**/api/auth/me', (route) =>
+    route.fulfill({
+      json: {
+        error: false,
+        statusCode: 200,
+        message: 'Perfil obtenido exitosamente',
+        data: {
+          id: 'fixture',
+          email: 'usuario@techdistribution.test',
+          givenNames: 'Usuario',
+          firstSurname: 'de prueba',
+          secondSurname: null,
+          fullName: 'Usuario de prueba',
+          phone: null,
+          jobTitle: null,
+          employeeNumber: null,
+          consoleAccess: false,
+          createdAt: '2026-12-01T10:00:00.000Z',
+          assignments: [{ system: 'PURCHASES', role: 'ADMIN' }],
+        },
+      },
+    }),
   );
 }
