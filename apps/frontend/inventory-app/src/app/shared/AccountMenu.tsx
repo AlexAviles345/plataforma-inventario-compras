@@ -132,7 +132,13 @@ export function AccountMenu() {
         className={`w-full overflow-hidden rounded-3xl border border-line bg-surface text-ink shadow-2xl ${view === 'profile' ? 'max-w-lg lg:max-w-[52rem]' : 'max-w-lg'}`}
       >
         {view === 'profile' ? (
-          <div className="dialog-view">
+          // El foco inicial cae en el gafete y no en la X, para que al abrirlo
+          // con el mouse no aparezca el anillo de foco; Tab sigue en orden.
+          <div
+            className="dialog-view outline-none"
+            tabIndex={-1}
+            data-autofocus
+          >
             <header className="relative overflow-hidden bg-[linear-gradient(140deg,#123124,#245b43_55%,#2f7a58)] px-5 pt-3.5 pb-4 text-white">
               <span
                 aria-hidden="true"
