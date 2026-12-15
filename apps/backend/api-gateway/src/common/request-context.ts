@@ -23,6 +23,11 @@ export function requestContext(
   const clientIp = request.ip;
   stripUntrustedHeaders(request);
   Object.defineProperty(request, 'ip', { value: clientIp, configurable: true });
+  // Los servicios la guardan en su bitácora. Solo el Gateway la fija: la que
+  // envíe el cliente nunca pasa.
+  delete request.headers['x-client-ip'];
+  if (clientIp)
+    request.headers['x-client-ip'] = clientIp.replace(/^::ffff:/, '');
   const requestId = randomUUID();
   const path = request.path;
   request.headers['x-request-id'] = requestId;

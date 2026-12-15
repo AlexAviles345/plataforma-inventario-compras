@@ -147,6 +147,7 @@ describe('Gateway HTTP integration', () => {
       .set('x-user-system', 'PURCHASES')
       .set('x-forwarded-for', '1.2.3.4')
       .set('Forwarded', 'for=1.2.3.4')
+      .set('x-client-ip', '1.2.3.4')
       .send(body)
       .expect(200);
     const data = echo(response);
@@ -163,6 +164,8 @@ describe('Gateway HTTP integration', () => {
       'forwarded',
     ])
       expect(data.headers[header]).toBeUndefined();
+    // La IP del cliente la resuelve el Gateway, no la que dice el cliente.
+    expect(data.headers['x-client-ip']).toMatch(/^(127\.0\.0\.1|::1)$/);
   });
 
   it.each([
