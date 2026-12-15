@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type PropsWithChildren } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 
 import { Skeleton } from '@shared/components/ui/skeleton';
+import { returnState } from '@shared/hooks/useHistoryParams';
 import {
   hasRenewableSession,
   refreshSession,
@@ -64,6 +65,7 @@ export function SessionBootstrap({ children }: PropsWithChildren) {
           const search = new URLSearchParams(locationRef.current.search);
           navigateRef.current(safeReturnPath(search.get('returnTo')), {
             replace: true,
+            state: returnState(locationRef.current.state),
           });
         }
       } catch {

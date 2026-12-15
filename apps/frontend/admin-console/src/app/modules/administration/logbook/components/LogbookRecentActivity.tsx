@@ -17,7 +17,7 @@ import { cn } from '@shared/utils/cn';
 import { formatUtcDateTime } from '@shared/utils/date-utc.util';
 
 import { useLogbook, useLogbookSystems } from '../hooks/useLogbook';
-import { logbookPath } from '../logbook-routes';
+import { logbookLink } from '../logbook-routes';
 import type { LogbookSystem } from '../types/logbook.types';
 import { groupByTransaction, personLabel } from '../utils/logbook-entries';
 import { actionLabel } from '../utils/logbook-labels';
@@ -68,7 +68,7 @@ export function LogbookRecentActivity({
         <CardDescription>{description}</CardDescription>
         <CardAction>
           <Button asChild variant="ghost" size="sm">
-            <Link to={logbookPath(system, { recordId })}>
+            <Link {...logbookLink(system, { recordId })}>
               Consultar el historial completo <ArrowRight />
             </Link>
           </Button>

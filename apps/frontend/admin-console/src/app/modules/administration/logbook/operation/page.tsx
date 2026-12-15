@@ -16,7 +16,7 @@ import {
   RelatedQueries,
 } from '../components/LogbookOperation';
 import { useLogbookOperation, useLogbookSystems } from '../hooks/useLogbook';
-import { logbookPath, systemFromSlug } from '../logbook-routes';
+import { LOGBOOK_PATH, logbookLink, systemFromSlug } from '../logbook-routes';
 import { parentRecordId } from '../utils/logbook-entries';
 import { actionLabel, SYSTEM_LABELS } from '../utils/logbook-labels';
 
@@ -36,7 +36,7 @@ export function LogbookOperationPage() {
 
   const back = (
     <Button asChild variant="ghost" size="sm" className="-ml-3">
-      <Link to={system ? logbookPath(system) : '/administration/logbook'}>
+      <Link {...(system ? logbookLink(system) : { to: LOGBOOK_PATH })}>
         <ArrowLeft /> Bitácora
       </Link>
     </Button>

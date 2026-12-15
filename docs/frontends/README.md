@@ -221,6 +221,26 @@ Cambios que esto exige en las herramientas:
 | CI ([GitHub Actions y futuro Jenkins](../infrastructure/jenkins-github.md)) | Job, instalación, formato, lint, tipos, Vitest, Playwright e imagen independientes por proyecto |
 | `CORS_ORIGINS` del Gateway | Sin cambio: todo es mismo origen |
 
+### 6. Filtros fuera de la URL
+
+Los filtros, búsquedas y la paginación de los listados se guardan en el estado
+del historial (`history.state`) con el hook `useHistoryParams` de cada proyecto,
+que se usa igual que `useSearchParams`.
+
+- **Por qué.** Algunos filtros llevan datos personales (el nombre o correo de una
+  persona en la bitácora, el texto buscado). En la URL quedarían en el historial
+  y el autocompletado del navegador.
+- **Qué se conserva.** Recargar y atrás/adelante en la misma pestaña mantienen
+  los filtros. Al vencer la sesión, viajan en el estado hacia el inicio de
+  sesión y regresan con `returnTo`.
+- **Qué se pierde.** Abrir el listado filtrado en otra pestaña o compartirlo.
+- **Enlaces internos.** Abren una pantalla ya filtrada con `state` (por ejemplo,
+  `logbookLink` o `filtersState`), nunca con `?filtro=`. Una URL anterior que
+  todavía traiga filtros se respeta y la barra se limpia al cargar.
+- **Identificadores de detalle.** Siguen en la ruta (`/ordenes/<id>`): no dan
+  acceso por sí mismos, el backend valida token y rol, y lo requieren las
+  notificaciones, abrir en otra pestaña y el regreso tras iniciar sesión.
+
 ## Qué conserva la consola
 
 La consola mantiene Panel, Administración y sus vistas actuales de Inventario y

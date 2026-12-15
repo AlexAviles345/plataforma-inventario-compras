@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Boxes } from 'lucide-react';
-import { useSearchParams } from 'react-router-dom';
 
 import { ApiErrorAlert } from '@shared/components/data-display/ApiErrorAlert';
 import { PaginationControls } from '@shared/components/data-display/PaginationControls';
 import { Skeleton } from '@shared/components/ui/skeleton';
+import { useHistoryParams } from '@shared/hooks/useHistoryParams';
 
 import { ProductCreateDialog } from './components/ProductCreateDialog';
 import { ProductEditSheet } from './components/ProductEditSheet';
@@ -29,7 +29,7 @@ function activeFilter(value: string | null): boolean | undefined {
 }
 
 export function ProductsPage() {
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useHistoryParams();
   const [selectedProduct, setSelectedProduct] = useState<InventoryProduct>();
   const filters: ProductsListFilters = {
     page: positiveInteger(searchParams.get('page'), 1),

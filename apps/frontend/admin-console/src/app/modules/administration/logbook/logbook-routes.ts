@@ -1,23 +1,38 @@
+import { filtersState } from '@shared/hooks/useHistoryParams';
+
 import { LOGBOOK_SYSTEMS, type LogbookSystem } from './types/logbook.types';
 
 export const LOGBOOK_PATH = '/administration/logbook';
 
-/** Enlace a la bitácora de un servicio, ya filtrada (por ejemplo, por registro). */
-export function logbookPath(
+/** Destino de un enlace: la ruta y, fuera de la URL, los filtros. */
+export interface LinkTarget {
+  to: string;
+  state?: Record<string, string>;
+}
+
+/**
+ * Enlace a la bitácora de un servicio, ya filtrada (por ejemplo, por registro).
+ * Los filtros viajan en el estado de navegación: pueden incluir el nombre o el
+ * correo de una persona y no deben quedar en el historial del navegador.
+ */
+export function logbookLink(
   system: LogbookSystem,
   filters: {
     recordId?: string;
     requestId?: string;
     userId?: string;
     userLabel?: string;
+    source?: string;
+    action?: string;
+    period?: string;
   } = {},
-): string {
+): LinkTarget {
   const params = new URLSearchParams({ system });
   if (filters.recordId || filters.requestId) params.set('period', 'all');
   for (const [key, value] of Object.entries(filters)) {
     if (value) params.set(key, value);
   }
-  return `${LOGBOOK_PATH}?${params.toString()}`;
+  return { to: LOGBOOK_PATH, state: filtersState(params) };
 }
 
 /** Ruta de la pantalla completa de una operación: `…/compras/42`. */

@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { HttpResponse, http } from 'msw';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 
 import { useAuthSessionStore } from '@shared/stores/auth-session.store';
@@ -10,6 +10,15 @@ import { createAccessToken } from '@/test/token-fixture';
 
 import type { LogbookEntry } from '../types/logbook.types';
 import { LogbookOperationPage } from './page';
+
+/** Muestra los filtros con que se abrió la bitácora, que no van en la URL. */
+function LogbookProbe() {
+  const location = useLocation();
+  const state = location.state as { filters?: string } | null;
+  return (
+    <p data-testid="logbook-filters">{location.search || state?.filters}</p>
+  );
+}
 
 const PRODUCT_ID = '22222222-2222-4222-8222-222222222222';
 const MANAGER_ID = '00000000-0000-4000-8000-000000000002';
@@ -104,6 +113,7 @@ function renderOperation(path: string) {
             path="/administration/logbook/:system/:entryId"
             element={<LogbookOperationPage />}
           />
+          <Route path="/administration/logbook" element={<LogbookProbe />} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -148,11 +158,14 @@ describe('LogbookOperationPage', () => {
       within(timeline).getByRole('link', { name: 'Modificación de producto' }),
     ).toHaveAttribute('href', '/administration/logbook/inventario/3');
 
-    expect(
-      screen.getByRole('link', { name: /Consultar el historial completo/ }),
-    ).toHaveAttribute(
-      'href',
-      `/administration/logbook?system=INVENTORY&period=all&recordId=${PRODUCT_ID}`,
+    // Los filtros viajan en el estado de navegación, no en la URL.
+    const history = screen.getByRole('link', {
+      name: /Consultar el historial completo/,
+    });
+    expect(history).toHaveAttribute('href', '/administration/logbook');
+    fireEvent.click(history);
+    expect(screen.getByTestId('logbook-filters')).toHaveTextContent(
+      `system=INVENTORY&period=all&recordId=${PRODUCT_ID}`,
     );
   });
 

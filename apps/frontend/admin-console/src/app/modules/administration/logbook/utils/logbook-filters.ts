@@ -6,7 +6,7 @@ import {
 } from '../types/logbook.types';
 import { PERIODS, type LogbookPeriod } from './logbook-entries';
 
-/** Filtros de la pantalla; viven en la URL para poder compartir un enlace. */
+/** Filtros de la pantalla; viven en el estado del historial, no en la URL. */
 export interface LogbookFilters {
   system?: LogbookSystem;
   page: number;

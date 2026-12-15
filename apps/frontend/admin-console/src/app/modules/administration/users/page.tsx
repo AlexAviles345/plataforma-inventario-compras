@@ -1,9 +1,10 @@
 import { UserPlus, Users } from 'lucide-react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 
 import { ApiErrorAlert } from '@shared/components/data-display/ApiErrorAlert';
 import { PaginationControls } from '@shared/components/data-display/PaginationControls';
 import { Button } from '@shared/components/ui/button';
+import { useHistoryParams } from '@shared/hooks/useHistoryParams';
 import { Skeleton } from '@shared/components/ui/skeleton';
 
 import { UsersSummaryCards } from './components/UsersSummaryCards';
@@ -17,7 +18,7 @@ function positiveInteger(value: string | null, fallback: number): number {
 }
 
 export function UsersPage() {
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useHistoryParams();
   const filters = {
     page: positiveInteger(searchParams.get('page'), 1),
     limit: Math.min(positiveInteger(searchParams.get('limit'), 20), 100),

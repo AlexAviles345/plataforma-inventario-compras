@@ -1,6 +1,7 @@
 import { type PropsWithChildren } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 
+import { loginState } from '@shared/hooks/useHistoryParams';
 import { useAuthSessionStore } from '@shared/stores/auth-session.store';
 import type {
   SystemCode,
@@ -29,7 +30,13 @@ export function SystemTokenGuard({
 
   if (validSessions.length === 0) {
     const returnTo = encodeURIComponent(location.pathname + location.search);
-    return <Navigate to={`/login?returnTo=${returnTo}`} replace />;
+    return (
+      <Navigate
+        to={`/login?returnTo=${returnTo}`}
+        state={loginState(location)}
+        replace
+      />
+    );
   }
 
   if (system) {

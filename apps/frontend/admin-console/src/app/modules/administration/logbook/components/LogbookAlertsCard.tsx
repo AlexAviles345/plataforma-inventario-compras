@@ -15,7 +15,7 @@ import { Skeleton } from '@shared/components/ui/skeleton';
 import { cn } from '@shared/utils/cn';
 
 import { logbookQueryKeys, useLogbookSystems } from '../hooks/useLogbook';
-import { LOGBOOK_PATH } from '../logbook-routes';
+import { LOGBOOK_PATH, logbookLink, type LinkTarget } from '../logbook-routes';
 import { listLogbook } from '../services/logbook.service';
 import type { LogbookQuery } from '../types/logbook.types';
 import { periodRange } from '../utils/logbook-entries';
@@ -88,7 +88,7 @@ export function LogbookAlertsCard() {
           value={directTotal}
           label="Cambios directos en la base de datos"
           hint="Últimos 7 días"
-          to={`${LOGBOOK_PATH}?system=${directSystem}&source=DATABASE`}
+          target={logbookLink(directSystem, { source: 'DATABASE' })}
         />
         {canReadAuth && (
           <Signal
@@ -97,7 +97,10 @@ export function LogbookAlertsCard() {
             value={failedLogins.data?.meta.total ?? 0}
             label="Inicios de sesión fallidos"
             hint="Hoy"
-            to={`${LOGBOOK_PATH}?system=AUTH&action=LOGIN_FAILED&period=today`}
+            target={logbookLink('AUTH', {
+              action: 'LOGIN_FAILED',
+              period: 'today',
+            })}
           />
         )}
       </CardContent>
@@ -111,18 +114,19 @@ function Signal({
   value,
   label,
   hint,
-  to,
+  target,
 }: {
   icon: typeof Database;
   loading: boolean;
   value: number;
   label: string;
   hint: string;
-  to: string;
+  target: LinkTarget;
 }) {
   return (
     <Link
-      to={to}
+      to={target.to}
+      state={target.state}
       className={cn(
         'flex items-center gap-4 rounded-xl border p-4 transition-colors hover:bg-muted/50',
         value > 0 &&

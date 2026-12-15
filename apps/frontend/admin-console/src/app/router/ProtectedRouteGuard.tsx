@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 
 import { Skeleton } from '@shared/components/ui/skeleton';
+import { loginState } from '@shared/hooks/useHistoryParams';
 import { GatewayApiError } from '@shared/services/gateway-api-error';
 import {
   hasRenewableSession,
@@ -161,7 +162,13 @@ export function ProtectedRouteGuard() {
 
   if (!valid) {
     const returnTo = encodeURIComponent(location.pathname + location.search);
-    return <Navigate to={`/login?returnTo=${returnTo}`} replace />;
+    return (
+      <Navigate
+        to={`/login?returnTo=${returnTo}`}
+        state={loginState(location)}
+        replace
+      />
+    );
   }
 
   return <Outlet />;

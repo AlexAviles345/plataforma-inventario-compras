@@ -34,7 +34,7 @@ Este documento detalla la arquitectura modular mejorada, las decisiones tecnoló
 
 ### 1.3 Estado de Servidor, Caché y Comunicación con el API Gateway
 
-- **TanStack Query v5 (React Query):** gestión de caché, estados de carga, paginación sincronizada con URL (`page`, `limit`), invalidación selectiva tras mutaciones y política automática de reintentos ante `409 PROJECTION_NOT_READY` respetando el header `Retry-After` (`2s`).
+- **TanStack Query v5 (React Query):** gestión de caché, estados de carga, paginación guardada en el estado del historial (`page`, `limit`), invalidación selectiva tras mutaciones y política automática de reintentos ante `409 PROJECTION_NOT_READY` respetando el header `Retry-After` (`2s`).
 - **Cliente HTTP (`Axios` o `ky` tipado) con Interceptores:**
   1. **Interceptor de Autenticación:** inyecta `Authorization: Bearer <accessToken>` seleccionando el token del sistema requerido por el módulo (`INVENTORY` o `PURCHASES`).
   2. **Interceptor de Idempotencia:** adjunta `Idempotency-Key: <uuid>` en `POST /api/purchases/orders`, `submit` y `cancel`, reutilizando la misma clave si se reintenta la misma operación por fallo de red.
@@ -321,7 +321,7 @@ apps/frontend/admin-console/
      - Panel deslizable (`Sheet`) que consulta `GET /api/purchases/orders/{id}/history` y representa en una línea de tiempo cada versión confirmada (`CREATED`, `UPDATED`, `SUBMITTED`, `CANCELLED`), actor, `requestId` y resumen de cambios.
 
 - **Evidencia de cierre:**
-  - Listado TanStack Table paginado con filtros sincronizados en URL, filtro administrativo por solicitante y tarjetas de resumen.
+  - Listado TanStack Table paginado con filtros en el estado del historial (no en la URL), filtro administrativo por solicitante y tarjetas de resumen.
   - Alta y edición maestro-detalle de 1 a 100 líneas con Zod, UUID únicos, cantidades enteras y cálculo monetario exacto con `decimal.js`.
   - Borrador recuperable en `sessionStorage`, clave idempotente conservada ante resultados inciertos y rotación ante conflicto.
   - Detalle que preserva snapshots históricos y compara separadamente nombre, SKU, unidad, estado y stock del catálogo actual.
@@ -349,7 +349,7 @@ La captura manual por UUID fue sustituida en la Fase 4 por un selector buscable 
      - Provee un selector buscable de productos activos para facilitar la captura de líneas en órdenes cuando el usuario cuenta con acceso al catálogo o caché local.
 
 - **Evidencia de cierre:**
-  - Catálogo TanStack Table paginado con búsqueda, filtro de estado, tarjetas de resumen y parámetros sincronizados en URL.
+  - Catálogo TanStack Table paginado con búsqueda, filtro de estado, tarjetas de resumen y parámetros en el estado del historial (no en la URL).
   - Alta validada con React Hook Form + Zod, normalización de SKU y mapeo de errores de campo emitidos por el Gateway.
   - Edición con `expectedVersion`, conflicto concurrente explícito, motivo obligatorio para ajustes de stock y advertencia de desactivación lógica.
   - Consumo encapsulado en `products.service.ts` de las rutas `GET`, `POST` y `PUT` del catálogo usando exclusivamente el token `INVENTORY` y el Gateway.
@@ -376,7 +376,7 @@ La captura manual por UUID fue sustituida en la Fase 4 por un selector buscable 
   - Rutas `/administration/users`, `/administration/users/new` y `/administration/users/:userId/edit` protegidas por rol `ADMIN` y cargadas de forma diferida.
   - Formularios React Hook Form + Zod para creación y actualización de usuarios, normalización de correo, contraseña inicial no persistida y matriz válida de un rol por sistema.
   - Actualización de usuario con `expectedVersion`, desactivación lógica, aviso de protección del último administrador y manejo normalizado de errores del Gateway.
-  - Catálogo paginado de usuarios con metadatos del servidor, parámetros de página en URL y refresco automático tras crear o actualizar.
+  - Catálogo paginado de usuarios con metadatos del servidor, parámetros de página en el estado del historial (no en la URL) y refresco automático tras crear o actualizar.
 
 Las operaciones de catálogo, alta y actualización pueden validarse extremo a extremo contra Auth.
 

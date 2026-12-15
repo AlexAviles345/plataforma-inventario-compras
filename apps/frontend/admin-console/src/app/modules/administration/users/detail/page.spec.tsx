@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { HttpResponse, http } from 'msw';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 
 import { useAuthSessionStore } from '@shared/stores/auth-session.store';
@@ -10,6 +10,15 @@ import { createAccessToken } from '@/test/token-fixture';
 
 import type { AdminUser } from '../types/users-admin.types';
 import { UserDetailPage } from './page';
+
+/** Muestra los filtros con que se abrió la bitácora, que no van en la URL. */
+function LogbookProbe() {
+  const location = useLocation();
+  const state = location.state as { filters?: string } | null;
+  return (
+    <p data-testid="logbook-filters">{location.search || state?.filters}</p>
+  );
+}
 
 const USER_ID = '00000000-0000-4000-8000-000000000010';
 const user: AdminUser = {
@@ -102,6 +111,7 @@ function renderDetailPage() {
             path="/administration/users/:userId"
             element={<UserDetailPage />}
           />
+          <Route path="/administration/logbook" element={<LogbookProbe />} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -133,11 +143,14 @@ describe('UserDetailPage', () => {
     ).toBeInTheDocument();
     expect(within(activity).getByText('Rechazado')).toBeInTheDocument();
     expect(logbookRequests.at(-1)?.searchParams.get('recordId')).toBe(USER_ID);
-    expect(
-      screen.getByRole('link', { name: /Consultar el historial completo/ }),
-    ).toHaveAttribute(
-      'href',
-      `/administration/logbook?system=AUTH&period=all&recordId=${USER_ID}`,
+    // Los filtros viajan en el estado de navegación, no en la URL.
+    const history = screen.getByRole('link', {
+      name: /Consultar el historial completo/,
+    });
+    expect(history).toHaveAttribute('href', '/administration/logbook');
+    fireEvent.click(history);
+    expect(screen.getByTestId('logbook-filters')).toHaveTextContent(
+      `system=AUTH&period=all&recordId=${USER_ID}`,
     );
   });
 });

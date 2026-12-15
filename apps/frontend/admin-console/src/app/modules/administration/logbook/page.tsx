@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
 import { RefreshCw, ScrollText, SearchX } from 'lucide-react';
-import { useSearchParams } from 'react-router-dom';
 
 import { ApiErrorAlert } from '@shared/components/data-display/ApiErrorAlert';
 import { PaginationControls } from '@shared/components/data-display/PaginationControls';
 import { Button } from '@shared/components/ui/button';
+import { useHistoryParams } from '@shared/hooks/useHistoryParams';
 import { Skeleton } from '@shared/components/ui/skeleton';
 import { cn } from '@shared/utils/cn';
 
@@ -32,7 +32,7 @@ import { SYSTEM_LABELS } from './utils/logbook-labels';
 const PAGE_SIZE = 25;
 
 export function LogbookPage() {
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useHistoryParams();
   const systems = useLogbookSystems();
   const parsed = parseLogbookFilters(searchParams);
   const system: LogbookSystem | undefined =

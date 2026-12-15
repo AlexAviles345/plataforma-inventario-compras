@@ -12,10 +12,11 @@ import {
 import { Link } from 'react-router-dom';
 
 import { userDetailPath } from '@modules/administration/users';
+import { filtersState } from '@shared/hooks/useHistoryParams';
 import { cn } from '@shared/utils/cn';
 import { formatUtcDateTime } from '@shared/utils/date-utc.util';
 
-import { logbookPath } from '../logbook-routes';
+import { logbookLink, type LinkTarget } from '../logbook-routes';
 import type {
   LogbookEntry,
   LogbookGroup,
@@ -314,7 +315,7 @@ export function RelatedQueries({
   const option = (filters: LogbookDrillDown) =>
     onDrillDown
       ? { onClick: () => onDrillDown(filters) }
-      : { to: logbookPath(system, filters) };
+      : { target: logbookLink(system, filters) };
   const person = personLabel(entry).name;
   return (
     <div className={cn('grid gap-2', wide && 'md:grid-cols-2')}>
@@ -360,13 +361,13 @@ function RelatedOption({
   title,
   description,
   onClick,
-  to,
+  target,
 }: {
   icon: LucideIcon;
   title: string;
   description: string;
   onClick?: () => void;
-  to?: string;
+  target?: LinkTarget;
 }) {
   const content = (
     <>
@@ -380,8 +381,8 @@ function RelatedOption({
       <ChevronRight className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
     </>
   );
-  return to ? (
-    <Link to={to} className={OPTION_CLASS}>
+  return target ? (
+    <Link to={target.to} state={target.state} className={OPTION_CLASS}>
       {content}
     </Link>
   ) : (
@@ -410,10 +411,14 @@ function EntityLink({
 }) {
   if (!entry.recordId) return null;
   const parent = parentRecordId(entry.recordId);
-  let target: { to: string; title: string; description: string } | null = null;
+  let target: {
+    target: LinkTarget;
+    title: string;
+    description: string;
+  } | null = null;
   if (system === 'PURCHASES') {
     target = {
-      to: `/purchases/orders/${parent}`,
+      target: { to: `/purchases/orders/${parent}` },
       title: 'Ir a la orden de compra',
       description:
         'Abre el detalle de la orden de compra en el módulo de Compras.',
@@ -426,7 +431,7 @@ function EntityLink({
       (!entry.affectedTable && entry.entity === 'Usuario'))
   ) {
     target = {
-      to: userDetailPath(parent),
+      target: { to: userDetailPath(parent) },
       title: 'Ir al usuario',
       description:
         'Abre la ficha del usuario con sus datos, sus accesos a los sistemas y su actividad reciente.',
@@ -435,7 +440,10 @@ function EntityLink({
     const sku = entry.newData?.sku ?? entry.previousData?.sku;
     if (typeof sku === 'string') {
       target = {
-        to: `/inventory/products?search=${encodeURIComponent(sku)}`,
+        target: {
+          to: '/inventory/products',
+          state: filtersState({ search: sku }),
+        },
         title: 'Ir al producto',
         description: `Abre el catálogo de productos filtrado por el SKU ${sku}.`,
       };
