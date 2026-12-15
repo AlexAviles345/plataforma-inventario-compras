@@ -6,6 +6,7 @@ import {
   fieldChanges,
   formatValue,
   groupByTransaction,
+  isLegacyEntry,
   parentRecordId,
   periodRange,
   personLabel,
@@ -232,5 +233,56 @@ describe('logbook filters in the URL', () => {
       requestId: undefined,
       userId: 'user-1',
     });
+  });
+});
+
+describe('legacy audit rows', () => {
+  const legacy = logbookEntry({
+    operation: 'UPDATE',
+    affectedTable: 'users',
+    previousData: null,
+    newData: {
+      changes: ['assignments', 'consoleAccess'],
+      assignments: [
+        { role: 'INVENTORY_MANAGER', system: 'INVENTORY' },
+        { role: 'ADMIN', system: 'PURCHASES' },
+      ],
+      consoleAccess: true,
+    },
+  });
+
+  it('recognizes rows moved from the previous audit', () => {
+    expect(isLegacyEntry(legacy)).toBe(true);
+    expect(
+      isLegacyEntry(
+        logbookEntry({
+          operation: 'UPDATE',
+          previousData: { active: true },
+          newData: { active: false },
+        }),
+      ),
+    ).toBe(false);
+    expect(
+      isLegacyEntry(
+        logbookEntry({ operation: 'INSERT', newData: { id: 'u-1' } }),
+      ),
+    ).toBe(false);
+  });
+
+  it('formats their fields in readable terms', () => {
+    expect(
+      fieldChanges(legacy).map((change) => [
+        change.label,
+        formatValue(change.field, change.after),
+      ]),
+    ).toEqual([
+      ['Campos modificados', 'Accesos a los sistemas, Acceso a la consola'],
+      [
+        'Accesos a los sistemas',
+        'Inventario · Gestor de inventario, Compras · Administrador',
+      ],
+      ['Acceso a la consola', 'Sí'],
+    ]);
+    expect(formatValue('assignments', [])).toBe('Sin accesos');
   });
 });

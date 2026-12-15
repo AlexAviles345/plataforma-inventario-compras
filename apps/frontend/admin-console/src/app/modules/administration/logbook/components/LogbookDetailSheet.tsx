@@ -33,6 +33,7 @@ import {
   errorCode,
   fieldChanges,
   formatValue,
+  isLegacyEntry,
   isProtected,
   parentRecordId,
   personLabel,
@@ -314,6 +315,9 @@ function EntryChanges({ entry }: { entry: LogbookEntry }) {
   const title = entry.operation
     ? `${OPERATION_LABELS[entry.operation]} · ${entry.entity ?? entry.affectedTable}`
     : 'Datos de la operación';
+  const legacy = isLegacyEntry(entry);
+  // Sin valores anteriores no hay «antes» que comparar.
+  const compare = entry.operation === 'UPDATE' && !legacy;
 
   return (
     <article className="overflow-hidden rounded-xl border">
@@ -325,13 +329,19 @@ function EntryChanges({ entry }: { entry: LogbookEntry }) {
           </span>
         )}
       </header>
+      {legacy && (
+        <p className="border-b px-4 py-2.5 text-xs text-muted-foreground">
+          Registro trasladado de la auditoría anterior. Solo conserva los
+          valores que esta registraba, sin los valores previos.
+        </p>
+      )}
       {changes.length === 0 ? (
         <p className="px-4 py-3 text-sm text-muted-foreground">
           Sin datos adicionales.
         </p>
       ) : (
         <table className="w-full text-sm">
-          {entry.operation === 'UPDATE' && (
+          {compare && (
             <thead className="text-xs text-muted-foreground">
               <tr>
                 <th className="px-4 py-2 text-left font-medium">Campo</th>
@@ -349,7 +359,7 @@ function EntryChanges({ entry }: { entry: LogbookEntry }) {
                 >
                   {change.label}
                 </th>
-                {entry.operation === 'UPDATE' ? (
+                {compare ? (
                   <>
                     <td className="px-4 py-2 text-red-700 line-through decoration-red-300 dark:text-red-300">
                       <Value field={change.field} value={change.before} />

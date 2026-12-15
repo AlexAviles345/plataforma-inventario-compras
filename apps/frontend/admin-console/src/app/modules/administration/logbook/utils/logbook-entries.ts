@@ -59,6 +59,17 @@ export function fieldChanges(entry: LogbookEntry): FieldChange[] {
   }));
 }
 
+/**
+ * Filas trasladadas de la auditoría anterior de Auth: guardan solo los datos
+ * que aquella registraba (sin la fila completa ni los valores anteriores). Las
+ * que escribe un trigger siempre traen la llave del registro o, en una
+ * modificación, los valores anteriores.
+ */
+export function isLegacyEntry(entry: LogbookEntry): boolean {
+  if (!entry.operation || entry.previousData || !entry.newData) return false;
+  return !['id', 'user_id', 'code'].some((key) => key in entry.newData!);
+}
+
 /** Código de error que guardan los rechazos en `newData.code`. */
 export function errorCode(entry: LogbookEntry): string | null {
   const code = entry.newData?.code;
@@ -93,6 +104,25 @@ export function formatValue(field: string, value: unknown): string {
       if (!Number.isNaN(date.getTime())) return dateTime.format(date);
     }
     return valueLabel(field, value);
+  }
+  if (Array.isArray(value)) {
+    // Lista de campos modificados de la auditoría anterior.
+    if (field === 'changes') {
+      return value.map((item) => fieldLabel(String(item))).join(', ') || '—';
+    }
+    if (field === 'assignments') {
+      return (
+        value
+          .map((item: { system?: string; role?: string }) =>
+            [
+              valueLabel('system', String(item.system)),
+              valueLabel('role', String(item.role)),
+            ].join(' · '),
+          )
+          .join(', ') || 'Sin accesos'
+      );
+    }
+    return value.map((item) => formatValue(field, item)).join(', ') || '—';
   }
   return JSON.stringify(value);
 }

@@ -144,6 +144,18 @@ const FIELD_LABELS: Record<string, string> = {
   line_total: 'Importe',
   // Datos de los eventos de sesión de Auth.
   familyId: 'Identificador de la sesión',
+  // Registros trasladados de la auditoría anterior de Auth.
+  changes: 'Campos modificados',
+  assignments: 'Accesos a los sistemas',
+  consoleAccess: 'Acceso a la consola',
+  selfService: 'Realizado por el propio usuario',
+  givenNames: 'Nombre(s)',
+  firstSurname: 'Primer apellido',
+  secondSurname: 'Segundo apellido',
+  jobTitle: 'Puesto',
+  employeeNumber: 'Número de empleado',
+  password: 'Contraseña',
+  source: 'Origen',
 };
 
 const VALUE_LABELS: Record<string, Record<string, string>> = {
@@ -156,6 +168,7 @@ const VALUE_LABELS: Record<string, Record<string, string>> = {
     PURCHASES_AGENT: 'Agente de compras',
   },
   system: { INVENTORY: 'Inventario', PURCHASES: 'Compras', CONSOLE: 'Consola' },
+  source: { cli: 'Línea de comandos' },
 };
 VALUE_LABELS.system_code = VALUE_LABELS.system;
 
