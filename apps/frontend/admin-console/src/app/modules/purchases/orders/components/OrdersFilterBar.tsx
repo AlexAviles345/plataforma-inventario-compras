@@ -42,7 +42,9 @@ export function OrdersFilterBar({
       onSubmit={submit}
       className="grid gap-4 rounded-xl border bg-card p-4 md:grid-cols-[minmax(12rem,0.6fr)_1fr_auto] md:items-end"
     >
-      <div className="space-y-2">
+      {/* gap y no space-y: dentro de un form, Select agrega un <select> oculto
+          al final y space-y dejaría margen bajo el selector visible. */}
+      <div className="grid gap-2">
         <Label>Estado</Label>
         <Select
           value={status ?? 'ALL'}
@@ -66,7 +68,7 @@ export function OrdersFilterBar({
         </Select>
       </div>
       {showRequester ? (
-        <div className="space-y-2">
+        <div className="grid gap-2">
           <Label htmlFor="requesterId">Identificador del solicitante</Label>
           <Input
             id="requesterId"
