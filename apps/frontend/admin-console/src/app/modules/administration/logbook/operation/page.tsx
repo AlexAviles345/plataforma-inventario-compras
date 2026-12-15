@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom';
 import { ApiErrorAlert } from '@shared/components/data-display/ApiErrorAlert';
 import { Button } from '@shared/components/ui/button';
 import { Skeleton } from '@shared/components/ui/skeleton';
+import { cn } from '@shared/utils/cn';
 
 import { LogbookRecordTimeline } from '../components/LogbookRecordTimeline';
 import {
@@ -58,7 +59,7 @@ export function LogbookOperationPage() {
     return (
       <div className="space-y-6" aria-label="Cargando la operación">
         <Skeleton className="h-24 w-full max-w-2xl" />
-        <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
+        <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
           <Skeleton className="h-96" />
           <Skeleton className="h-96" />
         </div>
@@ -106,21 +107,34 @@ export function LogbookOperationPage() {
 
       <OperationAlerts entry={entry} />
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
+      {/*
+        La columna principal lleva la operación completa; a un lado, solo el
+        historial del registro. Sin dos columnas, el historial va al final.
+      */}
+      <div
+        className={cn(
+          'grid gap-6',
+          entry.recordId && 'xl:grid-cols-[minmax(0,1fr)_22rem]',
+        )}
+      >
         <div className="min-w-0 space-y-6">
           <LogbookSection
             title={group.entries.length > 1 ? 'Cambios registrados' : 'Detalle'}
           >
             <OperationChanges system={system} group={group} />
           </LogbookSection>
-        </div>
 
-        <aside className="min-w-0 space-y-6">
           <LogbookSection title="Usuario y origen">
-            <OperationOrigin entry={entry} singleColumn />
+            <OperationOrigin entry={entry} wide />
           </LogbookSection>
 
-          {entry.recordId && (
+          <LogbookSection title="Consultas relacionadas">
+            <RelatedQueries system={system} entry={entry} wide />
+          </LogbookSection>
+        </div>
+
+        {entry.recordId && (
+          <aside className="min-w-0">
             <LogbookSection title="Historial del registro">
               <LogbookRecordTimeline
                 system={system}
@@ -128,12 +142,8 @@ export function LogbookOperationPage() {
                 currentEntryId={entry.id}
               />
             </LogbookSection>
-          )}
-
-          <LogbookSection title="Consultas relacionadas">
-            <RelatedQueries system={system} entry={entry} />
-          </LogbookSection>
-        </aside>
+          </aside>
+        )}
       </div>
     </div>
   );

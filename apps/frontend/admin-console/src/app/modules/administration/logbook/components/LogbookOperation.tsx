@@ -110,13 +110,13 @@ export function OperationAlerts({ entry }: { entry: LogbookEntry }) {
   );
 }
 
-/** Quién hizo la operación y desde dónde. */
+/** Quién hizo la operación y desde dónde; `wide` aprovecha todo el ancho. */
 export function OperationOrigin({
   entry,
-  singleColumn = false,
+  wide = false,
 }: {
   entry: LogbookEntry;
-  singleColumn?: boolean;
+  wide?: boolean;
 }) {
   const person = personLabel(entry);
   const browser = describeUserAgent(entry.userAgent);
@@ -160,7 +160,8 @@ export function OperationOrigin({
     <dl
       className={cn(
         'grid gap-x-6 gap-y-3 rounded-xl border p-4 text-sm',
-        !singleColumn && 'sm:grid-cols-2',
+        'sm:grid-cols-2',
+        wide && 'xl:grid-cols-3',
       )}
     >
       {rows
@@ -302,10 +303,13 @@ export function RelatedQueries({
   system,
   entry,
   onDrillDown,
+  wide = false,
 }: {
   system: LogbookSystem;
   entry: LogbookEntry;
   onDrillDown?: (filters: LogbookDrillDown) => void;
+  /** En dos columnas, para la pantalla completa. */
+  wide?: boolean;
 }) {
   const option = (filters: LogbookDrillDown) =>
     onDrillDown
@@ -313,7 +317,7 @@ export function RelatedQueries({
       : { to: logbookPath(system, filters) };
   const person = personLabel(entry).name;
   return (
-    <div className="grid gap-2">
+    <div className={cn('grid gap-2', wide && 'md:grid-cols-2')}>
       {entry.recordId && (
         <RelatedOption
           icon={History}
