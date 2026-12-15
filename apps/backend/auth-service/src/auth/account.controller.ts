@@ -110,7 +110,7 @@ export class AccountController {
   })
   @ApiOkResponse({
     description:
-      'id, email, nombre(s), apellidos, fullName y assignments; nunca credenciales',
+      'Datos de la cuenta y de la persona, y asignaciones; nunca credenciales',
     schema: {
       type: 'object',
       properties: {
@@ -126,6 +126,11 @@ export class AccountController {
             'firstSurname',
             'secondSurname',
             'fullName',
+            'phone',
+            'jobTitle',
+            'employeeNumber',
+            'consoleAccess',
+            'createdAt',
             'assignments',
           ],
           properties: {
@@ -138,6 +143,11 @@ export class AccountController {
               type: 'string',
               description: 'Nombre(s) y apellidos; solo lectura',
             },
+            phone: { type: 'string', nullable: true },
+            jobTitle: { type: 'string', nullable: true },
+            employeeNumber: { type: 'string', nullable: true },
+            consoleAccess: { type: 'boolean' },
+            createdAt: { type: 'string', format: 'date-time' },
             assignments: {
               type: 'array',
               items: {
@@ -165,6 +175,11 @@ export class AccountController {
       firstSurname: user.firstSurname,
       secondSurname: user.secondSurname,
       fullName: user.fullName,
+      phone: user.phone,
+      jobTitle: user.jobTitle,
+      employeeNumber: user.employeeNumber,
+      consoleAccess: user.consoleAccess,
+      createdAt: user.createdAt,
       assignments: user.assignments,
     };
   }

@@ -82,6 +82,11 @@ describe('Cuenta central (HTTP)', () => {
       firstSurname: 'Operativa',
       secondSurname: null,
       fullName: 'Cuenta Operativa',
+      phone: null,
+      jobTitle: null,
+      employeeNumber: null,
+      consoleAccess: true,
+      createdAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/) as unknown,
       assignments: [
         { system: 'INVENTORY', role: 'INVENTORY_MANAGER' },
         { system: 'PURCHASES', role: 'PURCHASES_AGENT' },
