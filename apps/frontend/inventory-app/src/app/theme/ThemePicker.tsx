@@ -17,10 +17,7 @@ interface ThemePickerProps {
 export function ThemePicker({ value, onChange, saveFailed }: ThemePickerProps) {
   return (
     <fieldset>
-      <legend className="mb-1 font-semibold">Tema</legend>
-      <p className="mb-3 text-sm text-muted">
-        Solo cambia Inventario y se guarda en tu cuenta.
-      </p>
+      <legend className="mb-2 font-semibold">Tema</legend>
       <div className="grid grid-cols-3 gap-1 rounded-xl border border-line bg-canvas p-1">
         {THEME_OPTIONS.map((option) => {
           const Icon = ICONS[option.value];

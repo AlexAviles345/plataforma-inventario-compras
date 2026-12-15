@@ -44,16 +44,16 @@ function BadgeField({
 }) {
   return (
     <div
-      className={`flex min-w-0 items-start gap-3 rounded-xl border border-line bg-canvas/60 p-3 ${wide ? 'sm:col-span-2' : ''}`}
+      className={`flex min-w-0 items-center gap-2.5 rounded-lg border border-line bg-canvas/60 px-2.5 py-2 ${wide ? 'sm:col-span-2' : ''}`}
     >
-      <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand">
-        <Icon aria-hidden="true" className="size-4" />
+      <span className="grid size-7 shrink-0 place-items-center rounded-md bg-brand-soft text-brand">
+        <Icon aria-hidden="true" className="size-3.5" />
       </span>
       <div className="min-w-0">
-        <dt className="text-[11px] font-semibold tracking-[0.12em] text-muted uppercase">
+        <dt className="text-[10px] font-semibold tracking-[0.1em] text-muted uppercase">
           {label}
         </dt>
-        <dd className="mt-0.5 text-sm font-semibold [overflow-wrap:anywhere]">
+        <dd className="text-[13px] font-semibold [overflow-wrap:anywhere]">
           {value || (
             <span className="font-normal text-muted italic">Sin registrar</span>
           )}
@@ -122,11 +122,11 @@ export function AccountMenu() {
         labelledBy="account-title"
         onClose={close}
         closeDisabled={password.pending}
-        className={`w-full overflow-hidden rounded-3xl border border-line bg-surface text-ink shadow-2xl ${view === 'profile' ? 'max-w-xl lg:max-w-4xl' : 'max-w-xl'}`}
+        className={`w-full overflow-hidden rounded-3xl border border-line bg-surface text-ink shadow-2xl ${view === 'profile' ? 'max-w-lg lg:max-w-[52rem]' : 'max-w-lg'}`}
       >
         {view === 'profile' ? (
           <div>
-            <header className="relative overflow-hidden bg-[linear-gradient(140deg,#123124,#245b43_55%,#2f7a58)] px-6 pt-5 pb-6 text-white">
+            <header className="relative overflow-hidden bg-[linear-gradient(140deg,#123124,#245b43_55%,#2f7a58)] px-5 pt-3.5 pb-4 text-white">
               <span
                 aria-hidden="true"
                 className="pointer-events-none absolute -top-24 -right-16 size-64 rounded-full bg-white/10 blur-2xl"
@@ -137,49 +137,49 @@ export function AccountMenu() {
               />
               <span
                 aria-hidden="true"
-                className="relative mx-auto mb-4 block h-1.5 w-14 rounded-full bg-white/35"
+                className="relative mx-auto mb-3 block h-1 w-12 rounded-full bg-white/35"
               />
               <button
                 type="button"
-                className="absolute top-3 right-3 grid size-10 place-items-center rounded-full text-white/80 transition hover:bg-white/15 hover:text-white"
+                className="absolute top-2 right-2 grid size-9 place-items-center rounded-full text-white/80 transition hover:bg-white/15 hover:text-white"
                 onClick={close}
                 aria-label="Cerrar mi cuenta"
               >
                 <X className="size-4" aria-hidden="true" />
               </button>
-              <div className="relative flex items-center gap-4">
-                <span className="grid size-20 shrink-0 place-items-center rounded-2xl border-2 border-white/40 bg-white/15 text-2xl font-bold tracking-wide shadow-xl backdrop-blur">
+              <div className="relative flex items-center gap-3.5">
+                <span className="grid size-14 shrink-0 place-items-center rounded-xl border-2 border-white/40 bg-white/15 text-lg font-bold tracking-wide shadow-xl backdrop-blur">
                   {initialsOf(data, accountRole)}
                 </span>
                 <div className="min-w-0">
-                  <p className="text-[11px] font-bold tracking-[0.22em] text-white/70 uppercase">
+                  <p className="text-[10px] font-bold tracking-[0.22em] text-white/70 uppercase">
                     Gafete de almacén
                   </p>
                   <h2
                     id="account-title"
-                    className="mt-1 text-xl leading-tight font-bold [overflow-wrap:anywhere] sm:text-2xl"
+                    className="mt-0.5 text-lg leading-tight font-bold [overflow-wrap:anywhere]"
                   >
                     {data?.fullName ?? 'Mi cuenta'}
                   </h2>
-                  <p className="mt-0.5 truncate text-sm text-white/80">
+                  <p className="truncate text-xs text-white/80">
                     {data?.jobTitle ?? 'Almacén TechDistribution'}
                   </p>
                 </div>
               </div>
-              <div className="relative mt-5 flex flex-wrap items-center gap-2 text-xs font-semibold">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-[#173c2d]">
+              <div className="relative mt-3.5 flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-0.5 text-[#173c2d]">
                   <BadgeCheck aria-hidden="true" className="size-3.5" />
                   {accountRole}
                 </span>
                 {data?.employeeNumber && (
-                  <span className="rounded-full border border-white/35 px-3 py-1 font-mono tracking-wider">
+                  <span className="rounded-full border border-white/35 px-2.5 py-0.5 font-mono tracking-wider">
                     N.º {data.employeeNumber}
                   </span>
                 )}
               </div>
             </header>
 
-            <div className="grid gap-6 p-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+            <div className="grid gap-5 p-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
               <div className="grid content-start gap-4">
                 {profile.isPending && (
                   <p role="status" className="text-sm text-muted">
@@ -205,11 +205,11 @@ export function AccountMenu() {
                 <section aria-labelledby="inventory-account-data">
                   <h3
                     id="inventory-account-data"
-                    className="mb-3 font-semibold"
+                    className="mb-2 text-sm font-semibold"
                   >
                     Datos de contacto
                   </h3>
-                  <dl className="grid gap-2 sm:grid-cols-2">
+                  <dl className="grid gap-1.5 sm:grid-cols-2">
                     <BadgeField icon={Mail} label="Correo" value={email} wide />
                     <BadgeField
                       icon={Phone}
@@ -232,14 +232,10 @@ export function AccountMenu() {
                       value={memberSince(data?.createdAt)}
                     />
                   </dl>
-                  <p className="mt-3 text-xs text-muted">
-                    Para corregir tus datos, pide a un administrador que los
-                    actualice.
-                  </p>
                 </section>
               </div>
 
-              <div className="grid content-start gap-6 border-t border-line pt-6 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6">
+              <div className="grid content-start gap-4 border-t border-line pt-5 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-5">
                 <ThemePicker
                   value={theme}
                   onChange={changeTheme}
@@ -248,20 +244,22 @@ export function AccountMenu() {
 
                 <button
                   type="button"
-                  className="group flex w-full items-center gap-4 rounded-2xl border border-line bg-canvas p-4 text-left transition hover:border-brand/40 hover:bg-brand-soft"
+                  className="group flex w-full items-center gap-3 rounded-xl border border-line bg-canvas px-3 py-2.5 text-left transition hover:border-brand/40 hover:bg-brand-soft"
                   onClick={() => showView('security')}
                 >
-                  <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand">
-                    <KeyRound className="size-5" aria-hidden="true" />
+                  <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand">
+                    <KeyRound className="size-4" aria-hidden="true" />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block font-semibold">Seguridad</span>
-                    <span className="block text-sm text-muted">
+                    <span className="block text-sm font-semibold">
+                      Seguridad
+                    </span>
+                    <span className="block text-xs text-muted">
                       Cambia la contraseña de tu cuenta
                     </span>
                   </span>
                   <ArrowRight
-                    className="size-5 text-muted transition-transform group-hover:translate-x-1"
+                    className="size-4 text-muted transition-transform group-hover:translate-x-1"
                     aria-hidden="true"
                   />
                 </button>
