@@ -89,7 +89,7 @@ export function LogbookPage() {
   if (!system) {
     return (
       <p className="text-muted-foreground">
-        No administras ningún sistema con bitácora.
+        Su cuenta no administra ningún sistema con bitácora.
       </p>
     );
   }

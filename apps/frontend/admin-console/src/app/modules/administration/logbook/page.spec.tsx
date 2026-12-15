@@ -129,7 +129,9 @@ describe('LogbookPage', () => {
     expect(within(sheet).getByText('Existencias')).toBeInTheDocument();
 
     await user.click(
-      within(sheet).getByRole('button', { name: /Historial del registro/ }),
+      within(sheet).getByRole('button', {
+        name: /Consultar el historial completo/,
+      }),
     );
     await waitFor(() =>
       expect(requests.at(-1)?.searchParams.get('recordId')).toBe(PRODUCT_ID),

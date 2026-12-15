@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react';
 import {
-  ExternalLink,
+  ArrowUpRight,
+  ChevronRight,
   History,
   Lock,
+  type LucideIcon,
   OctagonAlert,
   Route,
   TriangleAlert,
@@ -10,7 +12,6 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
-import { Button } from '@shared/components/ui/button';
 import {
   Sheet,
   SheetContent,
@@ -128,53 +129,107 @@ export function LogbookDetailSheet({
                 </div>
               </Section>
 
-              <div className="flex flex-wrap gap-2 border-t pt-4">
-                {entry.recordId && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() =>
-                      onDrillDown({
-                        recordId: parentRecordId(entry.recordId as string),
-                      })
-                    }
-                  >
-                    <History /> Historial del registro
-                  </Button>
-                )}
-                {entry.requestId && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() =>
-                      onDrillDown({ requestId: entry.requestId as string })
-                    }
-                  >
-                    <Route /> Operaciones de la misma petición
-                  </Button>
-                )}
-                {entry.user && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() =>
-                      onDrillDown({
-                        userId: entry.user?.id,
-                        userLabel: personLabel(entry).name,
-                      })
-                    }
-                  >
-                    <UserRound /> Operaciones del mismo usuario
-                  </Button>
-                )}
-                <EntityLink system={system} entry={entry} />
-              </div>
+              <Section title="Consultas relacionadas">
+                <div className="grid gap-2">
+                  {entry.recordId && (
+                    <RelatedOption
+                      icon={History}
+                      title="Consultar el historial completo"
+                      description={`Muestra todas las operaciones realizadas sobre ${recordNoun(system, entry)} desde su creación, incluidas las rechazadas y las efectuadas directamente en la base de datos. Abarca todo el historial y restablece los demás filtros.`}
+                      onClick={() =>
+                        onDrillDown({
+                          recordId: parentRecordId(entry.recordId as string),
+                        })
+                      }
+                    />
+                  )}
+                  {entry.requestId && (
+                    <RelatedOption
+                      icon={Route}
+                      title="Consultar las operaciones de la misma solicitud"
+                      description={`Muestra los cambios que se registraron junto con esta operación en una misma solicitud al servidor; por ejemplo, ${REQUEST_EXAMPLES[system]}.`}
+                      onClick={() =>
+                        onDrillDown({ requestId: entry.requestId as string })
+                      }
+                    />
+                  )}
+                  {entry.user && (
+                    <RelatedOption
+                      icon={UserRound}
+                      title={`Consultar las operaciones de ${personLabel(entry).name}`}
+                      description="Filtra la bitácora por este usuario y conserva el periodo y los demás filtros aplicados."
+                      onClick={() =>
+                        onDrillDown({
+                          userId: entry.user?.id,
+                          userLabel: personLabel(entry).name,
+                        })
+                      }
+                    />
+                  )}
+                  <EntityLink system={system} entry={entry} />
+                </div>
+              </Section>
             </div>
           </>
         )}
       </SheetContent>
     </Sheet>
   );
+}
+
+const REQUEST_EXAMPLES: Record<LogbookSystem, string> = {
+  AUTH: 'la modificación de un usuario y de sus accesos en un solo guardado',
+  INVENTORY: 'el alta de un producto y su registro inicial de existencias',
+  PURCHASES: 'la modificación de una orden de compra y de sus líneas',
+};
+
+const OPTION_CLASS =
+  'flex w-full items-start gap-3 rounded-xl border p-3 text-left transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none';
+
+/** Opción del detalle que lleva a otra consulta o pantalla, con su explicación. */
+function RelatedOption({
+  icon: Icon,
+  title,
+  description,
+  onClick,
+  to,
+}: {
+  icon: LucideIcon;
+  title: string;
+  description: string;
+  onClick?: () => void;
+  to?: string;
+}) {
+  const content = (
+    <>
+      <Icon className="mt-0.5 size-4 shrink-0 text-indigo-600 dark:text-indigo-300" />
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-medium">{title}</span>
+        <span className="mt-0.5 block text-xs text-muted-foreground">
+          {description}
+        </span>
+      </span>
+      <ChevronRight className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+    </>
+  );
+  return to ? (
+    <Link to={to} className={OPTION_CLASS}>
+      {content}
+    </Link>
+  ) : (
+    <button type="button" onClick={onClick} className={OPTION_CLASS}>
+      {content}
+    </button>
+  );
+}
+
+/** Sustantivo del registro afectado, para las explicaciones del detalle. */
+function recordNoun(system: LogbookSystem, entry: LogbookEntry): string {
+  if (system === 'PURCHASES') return 'la orden de compra';
+  if (system === 'INVENTORY') return 'el producto';
+  if (entry.affectedTable === 'users' || entry.affectedTable === 'user_systems')
+    return 'el usuario';
+  return 'el registro';
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -332,11 +387,13 @@ function EntityLink({
 }) {
   if (!entry.recordId) return null;
   const parent = parentRecordId(entry.recordId);
-  let target: { to: string; label: string } | null = null;
+  let target: { to: string; title: string; description: string } | null = null;
   if (system === 'PURCHASES') {
     target = {
       to: `/purchases/orders/${parent}`,
-      label: 'Ver orden de compra',
+      title: 'Ir a la orden de compra',
+      description:
+        'Abre el detalle de la orden de compra en el módulo de Compras.',
     };
   } else if (
     system === 'AUTH' &&
@@ -344,23 +401,20 @@ function EntityLink({
   ) {
     target = {
       to: `/administration/users/${parent}/edit`,
-      label: 'Ver usuario',
+      title: 'Ir al usuario',
+      description:
+        'Abre la edición del usuario y de sus accesos en el módulo de Administración.',
     };
   } else if (system === 'INVENTORY') {
     const sku = entry.newData?.sku ?? entry.previousData?.sku;
     if (typeof sku === 'string') {
       target = {
         to: `/inventory/products?search=${encodeURIComponent(sku)}`,
-        label: 'Ver producto',
+        title: 'Ir al producto',
+        description: `Abre el catálogo de productos filtrado por el SKU ${sku}.`,
       };
     }
   }
   if (!target) return null;
-  return (
-    <Button asChild variant="ghost" size="sm">
-      <Link to={target.to}>
-        <ExternalLink /> {target.label}
-      </Link>
-    </Button>
-  );
+  return <RelatedOption icon={ArrowUpRight} {...target} />;
 }
