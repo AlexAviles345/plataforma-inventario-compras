@@ -117,7 +117,8 @@ Endpoints disponibles:
 - `GET http://localhost:8000/api/purchases/openapi.json` en desarrollo
 - `GET http://localhost:8000/docs` en desarrollo
 - `GET http://localhost:8000/api/purchases/products` (catálogo proyectado paginado para armar órdenes; filtros `search` y `active`)
-- `GET http://localhost:8000/api/purchases/orders` (listado paginado; filtros `status`, `requesterId` para ADMIN, `search` por proveedor, `createdFrom` inclusivo y `createdTo` exclusivo con zona horaria)
+- `GET http://localhost:8000/api/purchases/orders` (listado paginado; filtros `status`, `requesterId` para ADMIN, `search` por proveedor, `createdFrom` inclusivo y `createdTo` exclusivo con zona horaria; cada orden incluye `requester` con nombre y correo)
+- `GET http://localhost:8000/api/purchases/requesters` (solo ADMIN; usuarios con órdenes, buscados por nombre, apellidos, correo o identificador, con `search` y `limit` de 1 a 20)
 - `GET http://localhost:8000/api/purchases/suppliers` (sugerencias derivadas de las órdenes visibles, con `search` y `limit` de 1 a 20)
 - `POST http://localhost:8000/api/purchases/orders` (crear orden `DRAFT` con `Idempotency-Key`)
 - `GET http://localhost:8000/api/purchases/orders/{id}` (detalle de orden y líneas)

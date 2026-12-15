@@ -23,6 +23,7 @@ en [Auth](../services/auth-service/auth-service.md),
 | E7 — IMPLEMENTADO | P3 | Auth | `PUT /api/auth/me/password` | Que cada usuario cambie su contraseña | Límite de intentos en el Gateway |
 | E8 — IMPLEMENTADO | P3 | Auth, Inventory y Purchases | `GET`/`PUT /api/{auth,inventory,purchases}/me/preferences` | Tema por usuario y por sistema, guardado en la cuenta | Una tabla nueva por servicio |
 | E9 — IMPLEMENTADO | P3 | Auth, Inventory y Purchases | `/api/{auth,inventory,purchases}/me/notifications` (lista, leído, flujo SSE) | Avisos de cada app con carga progresiva y conteo en vivo | Una tabla nueva por servicio; el Gateway deja abiertos los flujos SSE |
+| E10 — IMPLEMENTADO | P2 | Purchases | `GET /api/purchases/requesters` y `requester` en `GET /api/purchases/orders` | Filtrar las órdenes por solicitante buscándolo por nombre, y mostrar su nombre en el listado | Ninguno |
 
 - **P1:** sin él la app no cumple su función principal.
 - **P2:** mejora clara de uso; la app puede salir sin él.
@@ -157,6 +158,27 @@ ordenados por `lastUsedAt` descendente.
 **Límite conocido.** Los nombres son texto libre: dos escrituras distintas del
 mismo proveedor aparecen por separado hasta que exista un catálogo de
 proveedores.
+
+### E10. `GET /api/purchases/requesters`
+
+**Para qué.** Que el administrador filtre las órdenes por solicitante sin copiar
+su identificador. Los datos salen de la proyección de usuarios de Compras
+(`user_projections`); no consulta Auth.
+
+**Acceso.** Solo `ADMIN`, token `PURCHASES`; otro rol recibe 403.
+
+**Consulta.** `search` y `limit` (1 a 20; por defecto 10). Cada palabra de
+`search` debe aparecer en el nombre, los apellidos o el correo, o ser el inicio
+del identificador; el identificador completo también coincide. Solo aparecen
+usuarios con al menos una orden.
+
+**Respuesta 200.** `data` con elementos
+`{ "userId": "…", "fullName": "Ana López", "email": "ana@…", "orderCount": 3 }`,
+en orden alfabético por nombre.
+
+**Listado de órdenes.** Cada orden de `GET /api/purchases/orders` incluye
+`requester` (`{ "fullName", "email" }`), o `null` si el usuario aún no llega a la
+proyección. El filtro `requesterId` no cambia.
 
 ## Inventory
 

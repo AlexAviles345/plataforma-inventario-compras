@@ -31,7 +31,8 @@ Verificar JWT completo de PURCHASES y RBAC. Usuario conocido inactivo: 403. Toke
 | Endpoint | Comportamiento |
 | --- | --- |
 | `GET /api/purchases/products` | Catálogo local proyectado desde Inventory, paginado y ordenado por nombre/SKU/id; busca por `search`, filtra por `active` (por defecto `true`) y está disponible para `PURCHASES_AGENT` y `ADMIN` con token `PURCHASES` |
-| `GET /api/purchases/orders` | Listado paginado; agente solo sus órdenes; filtros `status`, `requesterId`, `search` por proveedor y rango `createdFrom` inclusivo / `createdTo` exclusivo, instantes ISO 8601 con zona |
+| `GET /api/purchases/orders` | Listado paginado; agente solo sus órdenes; filtros `status`, `requesterId`, `search` por proveedor y rango `createdFrom` inclusivo / `createdTo` exclusivo, instantes ISO 8601 con zona; cada orden incluye `requester` (`fullName`, `email`) o `null` si el usuario aún no llega a la proyección |
+| `GET /api/purchases/requesters` | Solo ADMIN. Usuarios con al menos una orden, con `fullName`, `email` y `orderCount`, tomados de la proyección de usuarios; `search` por palabras contra nombre, apellidos, correo o inicio del identificador (también el identificador completo), `limit` 1–20 (por defecto 10); orden alfabético por nombre |
 | `GET /api/purchases/suppliers` | Nombres usados en las órdenes visibles del usuario, con `orderCount` y `lastUsedAt`; busca por `search` (máximo 200), `limit` 1–20 (por defecto 10); orden de uso descendente; no agrega un catálogo ni tabla de proveedores |
 | `GET /api/purchases/me/preferences` | Preferencias del usuario en Compras (`theme`: `light`, `dark` o `system`; `updatedAt`); sin preferencias guardadas responde `system` y `null`; `PURCHASES_AGENT` y `ADMIN` con token `PURCHASES` |
 | `PUT /api/purchases/me/preferences` | `{theme}`; crea o reemplaza la preferencia (tabla `user_preferences`); tema desconocido o campo extra: 400 |

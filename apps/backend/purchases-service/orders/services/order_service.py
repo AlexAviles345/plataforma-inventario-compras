@@ -51,7 +51,7 @@ from orders.services.idempotency_service import (
     save_idempotency_record,
 )
 from orders.services.query_filters import instant, invalid_query, search_text, validate_query
-from projections.models import ProductProjection
+from projections.models import ProductProjection, UserProjection
 
 
 @dataclass(frozen=True, slots=True)
@@ -76,6 +76,15 @@ def _load_projections_map(
         return {}
     projections = ProductProjection.objects.filter(product_id__in=set(product_ids))
     return {proj.product_id: proj for proj in projections}
+
+
+def _requester_summaries(orders: Sequence[PurchaseOrder]) -> dict[uuid.UUID, dict[str, str]]:
+    """Nombre y correo de los solicitantes, según la proyección de usuarios."""
+    requester_ids = {order.requester_id for order in orders}
+    if not requester_ids:
+        return {}
+    users = UserProjection.objects.filter(user_id__in=requester_ids)
+    return {user.user_id: {"fullName": user.full_name, "email": user.email} for user in users}
 
 
 def _resolve_active_product_projections(
@@ -236,12 +245,18 @@ def list_purchase_orders(
     all_product_ids = [line.product_id for order in orders for line in order.lines.all()]
     projections_by_id = _load_projections_map(all_product_ids)
 
+    requesters = _requester_summaries(orders)
+
     serialized_items = [
-        serialize_purchase_order(
-            order,
-            lines=sorted(order.lines.all(), key=lambda item: item.position),
-            projections_by_id=projections_by_id,
-        )
+        {
+            **serialize_purchase_order(
+                order,
+                lines=sorted(order.lines.all(), key=lambda item: item.position),
+                projections_by_id=projections_by_id,
+            ),
+            # Solo en el listado: evita resolver el nombre orden por orden.
+            "requester": requesters.get(order.requester_id),
+        }
         for order in orders
     ]
 
