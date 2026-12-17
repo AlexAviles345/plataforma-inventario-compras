@@ -7,8 +7,8 @@ from django.db import OperationalError
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.utils import timezone
 
+from apps.projections.models import DlqIncident
 from health.management.commands.runserver import Command as RunserverCommand
-from projections.models import DlqIncident
 from purchases_service.settings import build_database_config, resolve_secret
 
 

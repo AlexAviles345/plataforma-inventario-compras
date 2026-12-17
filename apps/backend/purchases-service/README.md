@@ -31,6 +31,24 @@ python -Wa manage.py test
 En CMD, la activación es `.venv\Scripts\activate.bat`. En Linux o macOS es
 `source .venv/bin/activate`.
 
+## Estructura del código
+
+Las funcionalidades son apps de Django dentro de `apps/`. Lo transversal queda fuera: el proyecto (`purchases_service/`), `core/` y `health/`. Cada app conserva su etiqueta (`orders`, `projections`, …), así que las tablas, el historial de migraciones y los nombres de los comandos no dependen de la carpeta.
+
+```text
+purchases-service/
+  manage.py, run_consumer.py, gunicorn.conf.py
+  purchases_service/  configuración, URLs y WSGI del proyecto
+  core/               autenticación JWT, permisos, errores, respuesta estándar y contexto de auditoría
+  health/             /health/live y /health/ready
+  apps/
+    orders/           órdenes de compra: models/, serializers/, services/, views/, urls/, management/ y tests/
+    projections/      proyecciones de usuarios y productos: models/, services/, consumers/, management/ y tests/
+    notifications/    avisos y su flujo SSE
+    preferences/      preferencias del usuario
+    logbook/          consulta de la bitácora y contexto para sus triggers
+```
+
 ## Migraciones y Ejecución
 
 Con el contenedor `postgres-purchases` activo (`npm run dev:infra` desde la raíz):
@@ -138,7 +156,7 @@ Los routers DRF están configurados sin barra final (`trailing_slash=False`). La
 
 ## Bitácora (`logbook`)
 
-Cada alta, cambio o baja en `purchase_orders` y `purchase_order_lines` la registra un trigger de PostgreSQL, venga de la aplicación o de un cliente SQL. Cada operación de órdenes llama a `describe_transaction` (`logbook/services.py`) dentro de su transacción y antes de escribir. Así pasa a la base, con `set_config('logbook.*', ..., true)`, la persona, el rol (`PURCHASES:ROL`), la IP (que el Gateway reenvía en `X-Client-Ip`), el user agent, el `request_id` y la acción de negocio con su descripción (`ORDER_CREATED`, `ORDER_UPDATED`, `ORDER_SUBMITTED`, `ORDER_CANCELLED`).
+Cada alta, cambio o baja en `purchase_orders` y `purchase_order_lines` la registra un trigger de PostgreSQL, venga de la aplicación o de un cliente SQL. Cada operación de órdenes llama a `describe_transaction` (`apps/logbook/services.py`) dentro de su transacción y antes de escribir. Así pasa a la base, con `set_config('logbook.*', ..., true)`, la persona, el rol (`PURCHASES:ROL`), la IP (que el Gateway reenvía en `X-Client-Ip`), el user agent, el `request_id` y la acción de negocio con su descripción (`ORDER_CREATED`, `ORDER_UPDATED`, `ORDER_SUBMITTED`, `ORDER_CANCELLED`).
 
 El trigger decide el origen (`source`):
 

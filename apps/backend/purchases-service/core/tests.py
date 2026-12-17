@@ -8,6 +8,7 @@ from rest_framework.request import Request
 from rest_framework.test import APIRequestFactory
 from rest_framework.views import APIView
 
+from apps.projections.models import UserProjection
 from core.api_response import (
     paginated_response,
     parse_pagination_params,
@@ -35,7 +36,6 @@ from core.exceptions import (
     VersionConflictError,
 )
 from core.permissions import PurchasesAccessPermission, ensure_order_ownership
-from projections.models import UserProjection
 
 TEST_JWT_SECRET = "test-jwt-secret-with-at-least-32-bytes-000000"
 TEST_ISSUER = "techdistribution-auth"

@@ -107,8 +107,8 @@ Orden: nombre, SKU y `productId`.
 - Al guardar la orden siguen aplicando `409 PRODUCT_INACTIVE` y
   `409 PROJECTION_NOT_READY`.
 
-**Implementación.** Vista nueva en `orders/views/` registrada como `products` en
-[order_urls.py](../../apps/backend/purchases-service/orders/urls/order_urls.py),
+**Implementación.** Vista nueva en `apps/orders/views/` registrada como `products` en
+[order_urls.py](../../apps/backend/purchases-service/apps/orders/urls/order_urls.py),
 con `PurchasesAccessPermission`, la paginación y la envoltura actuales. La
 consulta usa `ProductProjection`. Para catálogos grandes conviene un índice
 `(active, name)` y, si la búsqueda por texto se vuelve lenta, `pg_trgm`.
