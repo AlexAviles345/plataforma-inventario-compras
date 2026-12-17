@@ -4,6 +4,7 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 
 import { Badge } from '@shared/components/ui/badge';
+import { AdministrationBrandLockup } from '@shared/components/branding/AdministrationBrand';
 import { NAVIGATION_ITEMS } from '@shared/config/navigation.config';
 import { logoutSession } from '@shared/services/auth-session.service';
 import {
@@ -40,7 +41,6 @@ export function DynamicSidebar({ onNavigate }: DynamicSidebarProps) {
   const activeSession = useAuthSessionStore(selectActiveSession);
   const sessions = useAuthSessionStore((state) => state.sessions);
   const clearSession = useAuthSessionStore((state) => state.clearSession);
-  const appName = import.meta.env.VITE_APP_NAME || 'TechDistribution';
 
   const validSessions = (['INVENTORY', 'PURCHASES'] as const)
     .map((system) => sessions[system])
@@ -99,13 +99,7 @@ export function DynamicSidebar({ onNavigate }: DynamicSidebarProps) {
   return (
     <div className="flex h-full flex-col bg-slate-950 text-slate-100">
       <div className="flex h-18 items-center gap-3 border-b border-white/10 px-5">
-        <span className="flex size-9 items-center justify-center rounded-lg bg-teal-400 font-bold text-slate-950">
-          TD
-        </span>
-        <div className="min-w-0">
-          <p className="truncate text-sm font-semibold">{appName}</p>
-          <p className="text-xs text-slate-500">Panel operativo</p>
-        </div>
+        <AdministrationBrandLockup inverted />
       </div>
 
       <nav
