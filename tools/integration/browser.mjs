@@ -133,7 +133,7 @@ export async function verifyBrowser({
     ).toBeVisible();
     await inventory.getByLabel("Existencias máximas").fill("0");
     await expect(
-      inventory.getByText("No hay productos para estos filtros."),
+      inventory.getByText("Sin coincidencias", { exact: true }),
     ).toBeVisible();
     await inventory
       .getByLabel("Existencias máximas")
