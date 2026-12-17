@@ -1,4 +1,5 @@
 import type { IssuedTokenEntry } from '@shared/types/auth-session.types';
+import { AUTH_ENDPOINTS } from '@shared/config/api-endpoints';
 import { apiRequest } from './http-client';
 
 const CSRF_COOKIE = 'td_csrf_console';
@@ -61,7 +62,7 @@ export function refreshSession(): Promise<RenewableAccessToken> {
 
       const result = await apiRequest<RenewableAccessToken>({
         method: 'POST',
-        url: '/api/auth/refresh',
+        url: AUTH_ENDPOINTS.refresh,
         anonymous: true,
         headers: { 'X-CSRF-Token': csrfToken },
       });
@@ -78,7 +79,7 @@ export async function logoutSession(): Promise<void> {
   const csrfToken = readCsrfToken();
   await apiRequest<null>({
     method: 'POST',
-    url: '/api/auth/logout',
+    url: AUTH_ENDPOINTS.logout,
     anonymous: true,
     ...(csrfToken ? { headers: { 'X-CSRF-Token': csrfToken } } : {}),
   });

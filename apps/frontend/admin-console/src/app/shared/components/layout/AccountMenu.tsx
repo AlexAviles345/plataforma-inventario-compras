@@ -26,28 +26,14 @@ import {
   SheetDescription,
   SheetTitle,
 } from '@shared/components/ui/sheet';
+import { changePassword, getProfile } from '@shared/services/account.service';
 import { publishLogout } from '@shared/services/auth-session.service';
 import { GatewayApiError as AccountApiError } from '@shared/services/gateway-api-error';
-import { apiRequest } from '@shared/services/http-client';
 import { useAuthSessionStore } from '@shared/stores/auth-session.store';
 import { useThemePreference } from '@shared/hooks/useThemePreference';
+import type { Profile } from '@shared/types/account.types';
 import { cn } from '@shared/utils/cn';
 import { ThemePicker } from './ThemePicker';
-
-interface Profile {
-  id: string;
-  email: string;
-  givenNames: string;
-  firstSurname: string;
-  secondSurname: string | null;
-  fullName: string;
-  phone: string | null;
-  jobTitle: string | null;
-  employeeNumber: string | null;
-  consoleAccess: boolean;
-  createdAt: string;
-  assignments: { system: string; role: string }[];
-}
 
 type AccountTab = 'profile' | 'preferences' | 'security';
 
@@ -143,8 +129,7 @@ export function AccountMenu() {
   const { theme, changeTheme } = useThemePreference();
   const profile = useQuery({
     queryKey: ['account', session?.claims.sub],
-    queryFn: async () =>
-      (await apiRequest<Profile>({ method: 'GET', url: '/api/auth/me' })).data,
+    queryFn: getProfile,
     enabled: Boolean(session) && open,
     retry: false,
     staleTime: 60000,
@@ -181,11 +166,7 @@ export function AccountMenu() {
     }
     setPending(true);
     try {
-      await apiRequest<null>({
-        method: 'PUT',
-        url: '/api/auth/me/password',
-        data: { currentPassword, newPassword },
-      });
+      await changePassword(currentPassword, newPassword);
       close();
       publishLogout();
       useAuthSessionStore.getState().clearSession();

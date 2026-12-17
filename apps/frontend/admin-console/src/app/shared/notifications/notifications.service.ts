@@ -1,6 +1,7 @@
+import { ACCOUNT_ENDPOINTS } from '@shared/config/api-endpoints';
 import { apiRequest } from '@shared/services/http-client';
 
-export const NOTIFICATIONS_URL = '/api/auth/me/notifications';
+export const NOTIFICATIONS_URL = ACCOUNT_ENDPOINTS.notifications;
 export const NOTIFICATIONS_PAGE_SIZE = 20;
 
 export interface AppNotification {

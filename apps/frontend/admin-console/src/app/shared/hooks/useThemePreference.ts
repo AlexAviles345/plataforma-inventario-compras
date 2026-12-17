@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTheme } from 'next-themes';
 import { toast } from 'sonner';
 
+import { ACCOUNT_ENDPOINTS } from '@shared/config/api-endpoints';
 import { apiRequest } from '@shared/services/http-client';
 import { useAuthSessionStore } from '@shared/stores/auth-session.store';
 
@@ -12,8 +13,6 @@ export interface ConsolePreferences {
   theme: ThemePreference;
   updatedAt: string | null;
 }
-
-export const PREFERENCES_URL = '/api/auth/me/preferences';
 
 /**
  * Tema de la consola guardado en la cuenta (Auth). Al iniciar sesión aplica el
@@ -35,7 +34,7 @@ export function useThemePreference() {
       (
         await apiRequest<ConsolePreferences>({
           method: 'GET',
-          url: PREFERENCES_URL,
+          url: ACCOUNT_ENDPOINTS.preferences,
         })
       ).data,
     enabled: Boolean(userId),
@@ -54,7 +53,7 @@ export function useThemePreference() {
       (
         await apiRequest<ConsolePreferences, { theme: ThemePreference }>({
           method: 'PUT',
-          url: PREFERENCES_URL,
+          url: ACCOUNT_ENDPOINTS.preferences,
           data: { theme: next },
         })
       ).data,
