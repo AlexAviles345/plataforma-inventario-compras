@@ -30,6 +30,10 @@ npm run seed:dev
 Remove-Item Env:SEED_ADMIN_EMAIL, Env:SEED_ADMIN_PASSWORD
 ```
 
+Otras variables opcionales: `SEED_ADMIN_GIVEN_NAMES`, `SEED_ADMIN_FIRST_SURNAME`
+y `SEED_ADMIN_SECOND_SURNAME` dan nombre al administrador cuando el bootstrap lo
+crea, y `SEED_USER_PASSWORD` reemplaza la contraseña de las cuentas de ejemplo.
+
 El administrador necesita ADMIN en ambos sistemas. El destino por defecto es
 `http://127.0.0.1:3000`; `SEED_BASE_URL` permite otro origen HTTP de loopback, por
 ejemplo el edge en `http://127.0.0.1:8088`. No acepta destinos externos ni HTTPS.
@@ -37,19 +41,25 @@ Antes del bootstrap comprueba que el OpenAPI de Auth esté habilitado; Auth
 prohíbe habilitarlo en producción. Con `NODE_ENV=production` también se rechaza.
 El bootstrap nativo solo permite una base de Auth en loopback.
 
-El seed produce datos coherentes mediante las APIs:
+`seed:dev` carga el conjunto de demostración de `tools/seeds/showcase.mjs`
+mediante las APIs:
 
 | Datos | Cantidad y escenarios |
 | --- | --- |
-| Usuarios operativos | Cuatro: Inventario, Compras, ambos sistemas y un usuario inactivo |
-| Productos | Ocho con SKU `DEMO-`, existencias altas, bajas, agotadas y un producto inactivo |
-| Órdenes | Seis, repartidas entre dos solicitantes: dos borradores, dos enviadas y dos canceladas |
-| Registros derivados | Auditoría, outboxes, inboxes, proyecciones, ajustes iniciales de stock, snapshots e historial de órdenes |
+| Usuarios | Doce con correo `@example.com`: solo Inventario, solo Compras, ambos sistemas, ADMIN de un sistema y operativo del otro, ADMIN de ambos con acceso a la consola y dos cuentas inactivas |
+| Productos | Treinta de cómputo, redes y consumibles: existencias altas, bajas, agotadas y dos descontinuados |
+| Movimientos | Ajustes de existencias con motivo (recepciones, salidas, mermas, conteos) y una corrección de descripción |
+| Órdenes | Veintidós de seis proveedores y siete solicitantes: borradores, enviadas, canceladas con motivo y algunas editadas antes de su transición |
+| Registros derivados | Bitácora, avisos, outboxes, inboxes, proyecciones e historial de órdenes |
 
-Las cuentas operativas son `inventario.demo@example.com`,
-`compras.demo@example.com` y `operaciones.demo@example.com`, con contraseña
-`Demo-Segura-2026`. `inactivo.demo@example.com` está deshabilitada.
-Estas credenciales son públicas y exclusivas de demostración local.
+Las cuentas usan la contraseña `Demo-Segura-2026` salvo que se defina
+`SEED_USER_PASSWORD`. Los usuarios operativos entran a su sistema; solo los que
+tienen acceso a la consola entran a ella. Estas credenciales son públicas y
+exclusivas de demostración local.
+
+`seed:test` y la suite de integración usan el conjunto reducido de
+`tools/seeds/data.mjs`: cuatro usuarios `*.demo@example.com`, ocho productos
+`DEMO-` y seis órdenes con proveedor `Demo NN`.
 
 Auth es propietario de usuarios y credenciales; Inventario, de productos y
 stock; Compras, de órdenes. Las proyecciones se generan mediante Kafka, no por
@@ -58,7 +68,8 @@ estén disponibles antes de crear las órdenes. Crear o enviar órdenes no cambi
 el stock del MVP.
 
 Se puede repetir: reconoce usuarios por email, productos por SKU y órdenes por
-su proveedor reservado `Demo NN`; también usa claves de idempotencia estables.
+solicitante, proveedor y su orden entre las del mismo par; también usa claves de
+idempotencia estables. Los ajustes solo se aplican a productos recién creados.
 No restablece contraseñas, nombres ni existencias editadas. Las transiciones
 pendientes de órdenes de demostración se completan si siguen en borrador. No
 borra datos existentes. Logins, auditoría y sesiones pueden añadir registros al
