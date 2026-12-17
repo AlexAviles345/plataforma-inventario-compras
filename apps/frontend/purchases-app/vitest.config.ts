@@ -8,6 +8,9 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src/', import.meta.url)),
+      '@shared': fileURLToPath(new URL('./src/app/shared', import.meta.url)),
+      '@modules': fileURLToPath(new URL('./src/app/modules', import.meta.url)),
+      '@auth': fileURLToPath(new URL('./src/app/auth', import.meta.url)),
     },
   },
   test: {

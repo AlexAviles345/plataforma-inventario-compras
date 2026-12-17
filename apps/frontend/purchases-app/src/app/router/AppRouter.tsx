@@ -2,57 +2,57 @@ import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 
 import { PwaStatus } from '@/app/PwaStatus';
-import { OperationalLayout } from '@/app/layout/OperationalLayout';
-import { PurchasesGuard } from '@/app/session/PurchasesGuard';
-import { SessionBootstrap } from '@/app/session/SessionBootstrap';
+import { OperationalLayout } from '@modules/layout';
+import { PurchasesGuard } from './PurchasesGuard';
+import { SessionBootstrap } from './SessionBootstrap';
 
 const DashboardPage = lazy(() =>
-  import('@/app/dashboard/DashboardPage').then((module) => ({
+  import('@modules/dashboard/page').then((module) => ({
     default: module.DashboardPage,
   })),
 );
 const OrdersPage = lazy(() =>
-  import('@/app/orders/OrdersPage').then((module) => ({
+  import('@modules/orders/page').then((module) => ({
     default: module.OrdersPage,
   })),
 );
 const OrderFormPage = lazy(() =>
-  import('@/app/orders/OrderFormPage').then((module) => ({
+  import('@modules/orders/form/page').then((module) => ({
     default: module.OrderFormPage,
   })),
 );
 const OrderDetailPage = lazy(() =>
-  import('@/app/orders/OrderDetailPage').then((module) => ({
+  import('@modules/orders/detail/page').then((module) => ({
     default: module.OrderDetailPage,
   })),
 );
 const UsersPage = lazy(() =>
-  import('@/app/users/UsersPage').then((module) => ({
+  import('@modules/administration/users/page').then((module) => ({
     default: module.UsersPage,
   })),
 );
 const LogbookPage = lazy(() =>
-  import('@/app/logbook/LogbookPage').then((module) => ({
+  import('@modules/administration/logbook/page').then((module) => ({
     default: module.LogbookPage,
   })),
 );
 const LogbookOperationPage = lazy(() =>
-  import('@/app/logbook/LogbookOperationPage').then((module) => ({
+  import('@modules/administration/logbook/operation/page').then((module) => ({
     default: module.LogbookOperationPage,
   })),
 );
 const ProfilePage = lazy(() =>
-  import('@/app/profile/ProfilePage').then((module) => ({
+  import('@modules/profile/page').then((module) => ({
     default: module.ProfilePage,
   })),
 );
 const LoginPage = lazy(() =>
-  import('@/app/auth/LoginPage').then((module) => ({
+  import('@auth/login/page').then((module) => ({
     default: module.LoginPage,
   })),
 );
 const NoAccessPage = lazy(() =>
-  import('@/app/auth/NoAccessPage').then((module) => ({
+  import('@shared/components/layout/NoAccessPage').then((module) => ({
     default: module.NoAccessPage,
   })),
 );

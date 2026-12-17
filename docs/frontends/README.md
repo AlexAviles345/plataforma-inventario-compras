@@ -241,6 +241,36 @@ que se usa igual que `useSearchParams`.
   acceso por sí mismos, el backend valida token y rol, y lo requieren las
   notificaciones, abrir en otra pestaña y el regreso tras iniciar sesión.
 
+### 7. Estructura interna común
+
+Los tres proyectos organizan `src/app` igual que la consola:
+
+```text
+src/app/
+  auth/login/        page.tsx y, en la consola, sus components, hooks, schemas…
+  router/            AppRouter, guardas y arranque de sesión
+  modules/
+    layout.tsx       layout operativo
+    <funcionalidad>/ page.tsx, <ruta>/page.tsx (detail, form, operation…)
+                     components/ hooks/ services/ types/ schemas/ utils/
+    administration/  users y logbook, exclusivos del ADMIN
+  shared/
+    components/      data-display/, layout/, ui/
+    config/          api-endpoints.ts, query-client.config.ts…
+    hooks/  notifications/  services/  stores/  types/  utils/
+```
+
+- **Una pantalla por `page.tsx`** en la carpeta de su ruta, con su `.spec` al lado.
+- **Una consulta de React Query por archivo** en `hooks/`, más un archivo de claves.
+- **Solo los servicios hablan con el Gateway.** Las rutas propias de un módulo
+  son constantes de su servicio; las compartidas (sesión, «mi cuenta»,
+  preferencias, avisos) están en `shared/config/api-endpoints.ts`.
+- **Alias:** `@shared`, `@modules`, `@auth` y `@/` (raíz de `src`).
+- **Copias por proyecto.** `logbook`, `users`, `notifications` y `shared` de
+  Inventario y Compras tienen la misma estructura y los mismos archivos; difieren
+  en su configuración (`*.config.ts`), en textos y estilos propios de cada
+  sistema y en los datos de sus pruebas.
+
 ## Qué conserva la consola
 
 La consola mantiene Panel, Administración y sus vistas actuales de Inventario y

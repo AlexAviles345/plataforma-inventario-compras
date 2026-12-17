@@ -4,10 +4,10 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 
 import '@/app/globals.css';
-import { queryClient } from '@/app/api/query-client';
+import { queryClient } from '@shared/config/query-client.config';
 import { AppRouter } from '@/app/router/AppRouter';
-import { useSessionStore } from '@/app/session/store';
-import { resetTheme, startThemeSync } from '@/app/theme/theme-store';
+import { useSessionStore } from '@shared/stores/auth-session.store';
+import { resetTheme, startThemeSync } from '@shared/stores/theme.store';
 
 const root = document.getElementById('root');
 const routerBase = import.meta.env.BASE_URL.replace(/\/$/, '') || '/';
