@@ -15,6 +15,9 @@ server {
     listen 8443 ssl;
     server_name ${PUBLIC_HOST};
     server_tokens off;
+    # Redirecciones relativas: Nginx escucha en 8443 dentro del contenedor y
+    # una absoluta enviaría al navegador a ese puerto interno.
+    absolute_redirect off;
     ssl_certificate /run/secrets/tls_certificate;
     ssl_certificate_key /run/secrets/tls_private_key;
     ssl_protocols TLSv1.2 TLSv1.3;

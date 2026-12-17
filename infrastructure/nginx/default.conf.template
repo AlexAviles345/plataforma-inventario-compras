@@ -28,6 +28,9 @@ server {
     listen [::]:8080;
     server_name _;
     server_tokens off;
+    # Redirecciones relativas: Nginx escucha en 8080 dentro del contenedor y
+    # una absoluta enviaría al navegador a ese puerto interno.
+    absolute_redirect off;
 
     client_max_body_size 2m;
 
