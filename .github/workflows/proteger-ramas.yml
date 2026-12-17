@@ -1,0 +1,33 @@
+# Impide que la rama experimental sin Gateway (experiment/split-apps-without-gateway)
+# llegue a develop o main. Esa rama existe para una tarea aparte y nunca se integra.
+# El ruleset de main y develop exige este check en todo pull request.
+name: Proteger ramas
+
+on:
+  pull_request:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+
+jobs:
+  sin-rama-experimental:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - name: Rechazar la historia de la rama experimental
+        env:
+          # Primer commit exclusivo de la rama experimental («Omitir Gateway y
+          # conectar Nginx y frontends a los servicios»). Cualquier rama que la
+          # contenga, directa o indirectamente, lo incluye.
+          EXPERIMENT_COMMIT: 4e79f1d6c72c73b8a37f49dbce1a1916fc9a24c1
+        run: |
+          if git cat-file -e "$EXPERIMENT_COMMIT^{commit}" 2>/dev/null &&
+            git merge-base --is-ancestor "$EXPERIMENT_COMMIT" HEAD; then
+            echo "::error::Este pull request contiene la rama experimental sin Gateway, que nunca se integra a develop ni a main."
+            exit 1
+          fi
+          echo "El pull request no contiene la rama experimental."
