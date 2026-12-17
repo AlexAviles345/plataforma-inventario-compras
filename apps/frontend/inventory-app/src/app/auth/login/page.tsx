@@ -2,7 +2,6 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import {
   AlertCircle,
   ArrowRight,
-  Boxes,
   Eye,
   EyeOff,
   LoaderCircle,
@@ -18,6 +17,7 @@ import { loginSession } from '@shared/services/auth-session.service';
 import { useSessionStore } from '@shared/stores/auth-session.store';
 import { returnState } from '@shared/hooks/useHistoryParams';
 import { useLightTheme } from '@shared/stores/theme.store';
+import { InventoryBrandLockup } from '@shared/components/branding/InventoryBrand';
 
 const loginSchema = z.object({
   email: z.email('Ingresa un correo electrónico válido'),
@@ -27,20 +27,6 @@ type LoginValues = z.infer<typeof loginSchema>;
 
 function safeReturnPath(value: string | null): string {
   return value?.startsWith('/') && !value.startsWith('//') ? value : '/';
-}
-
-function BrandMark({ inverted = false }: { inverted?: boolean }) {
-  return (
-    <span
-      className={`grid size-10 shrink-0 place-items-center rounded-xl shadow-sm ${
-        inverted
-          ? 'border border-white/25 bg-white/10 text-on-brand'
-          : 'bg-brand text-on-brand'
-      }`}
-    >
-      <Boxes aria-hidden="true" className="size-5" />
-    </span>
-  );
 }
 
 export function LoginPage() {
@@ -92,17 +78,7 @@ export function LoginPage() {
   return (
     <main className="grid min-h-dvh border-t-4 border-brand bg-surface text-ink lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:border-t-0">
       <section className="warehouse-login hidden lg:flex lg:flex-col lg:justify-between lg:p-10 xl:px-14">
-        <div className="flex items-center gap-3">
-          <BrandMark inverted />
-          <span>
-            <span className="block text-lg leading-none font-bold tracking-tight">
-              Inventario<span className="text-amber-300">.</span>
-            </span>
-            <span className="mt-1 block text-[11px] font-medium tracking-wide text-on-brand/60">
-              TechDistribution · Almacén
-            </span>
-          </span>
-        </div>
+        <InventoryBrandLockup inverted size="md" />
 
         <div>
           <p className="text-xs font-bold tracking-[0.2em] text-amber-200 uppercase">
@@ -139,17 +115,7 @@ export function LoginPage() {
       </section>
 
       <section className="flex flex-col justify-center px-6 py-10 sm:px-12 lg:px-16 xl:px-24">
-        <div className="mb-10 flex items-center gap-3 lg:hidden">
-          <BrandMark />
-          <span>
-            <span className="block text-lg leading-none font-bold tracking-tight">
-              Inventario<span className="text-accent">.</span>
-            </span>
-            <span className="mt-1 block text-[11px] font-medium tracking-wide text-muted">
-              TechDistribution · Almacén
-            </span>
-          </span>
-        </div>
+        <InventoryBrandLockup className="mb-10 lg:hidden" size="md" />
 
         <div className="w-full max-w-sm">
           <p className="inline-flex border-l-4 border-accent bg-surface-muted py-1 pr-2.5 pl-2 font-mono text-[11px] font-semibold tracking-[0.14em] text-brand-strong uppercase">

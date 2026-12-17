@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import {
-  Boxes,
   LayoutDashboard,
   LogOut,
   Package,
@@ -20,6 +19,7 @@ import { useSessionStore } from '@shared/stores/auth-session.store';
 import { AccessibleDialog } from '@shared/components/ui/AccessibleDialog';
 import { AccountMenu } from '@shared/components/layout/AccountMenu';
 import { filtersState } from '@shared/hooks/useHistoryParams';
+import { InventoryBrandLockup } from '@shared/components/branding/InventoryBrand';
 
 interface NavItem {
   to: string;
@@ -79,19 +79,9 @@ export function OperationalLayout() {
           <NavLink
             to="/"
             aria-label="TechDistribution Inventario"
-            className="flex min-w-0 items-center gap-3"
+            className="min-w-0"
           >
-            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand text-on-brand shadow-sm ring-1 ring-brand-strong/10">
-              <Boxes aria-hidden="true" className="size-5" />
-            </span>
-            <span className="min-w-0">
-              <span className="block truncate text-lg font-bold tracking-tight">
-                Inventario<span className="text-accent">.</span>
-              </span>
-              <span className="block truncate text-[11px] font-medium tracking-wide text-muted">
-                TechDistribution · Almacén
-              </span>
-            </span>
+            <InventoryBrandLockup size="md" />
           </NavLink>
 
           <div className="ml-auto flex items-center gap-2">
