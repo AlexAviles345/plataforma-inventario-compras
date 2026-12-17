@@ -10,7 +10,6 @@ import {
   LockKeyhole,
   Mail,
   Send,
-  ShoppingBag,
 } from 'lucide-react';
 import { useState, type KeyboardEvent } from 'react';
 import { useForm } from 'react-hook-form';
@@ -21,6 +20,7 @@ import { loginSession } from '@shared/services/auth-session.service';
 import { useSessionStore } from '@shared/stores/auth-session.store';
 import { returnState } from '@shared/hooks/useHistoryParams';
 import { useLightTheme } from '@shared/stores/theme.store';
+import { PurchasesBrandLockup } from '@shared/components/branding/PurchasesBrand';
 
 const loginSchema = z.object({
   email: z.email('Ingresa un correo electrónico válido'),
@@ -37,14 +37,6 @@ const ORDER_STEPS = [
   { label: 'Revisa', icon: ListChecks },
   { label: 'Envía', icon: Send },
 ];
-
-function BrandMark() {
-  return (
-    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand text-on-brand shadow-lg shadow-brand/25">
-      <ShoppingBag aria-hidden="true" className="size-5" />
-    </span>
-  );
-}
 
 export function LoginPage() {
   // Las pantallas de acceso siempre se ven en el tema claro.
@@ -93,17 +85,7 @@ export function LoginPage() {
   return (
     <main className="grid min-h-dvh text-ink lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)]">
       <section className="purchase-login-panel hidden text-white lg:flex lg:flex-col lg:justify-between lg:p-10 xl:px-14">
-        <div className="flex items-center gap-3">
-          <BrandMark />
-          <span>
-            <span className="block font-display text-xl leading-none">
-              Compras
-            </span>
-            <span className="mt-1 block text-[10px] font-semibold tracking-[0.18em] text-white/55 uppercase">
-              TechDistribution
-            </span>
-          </span>
-        </div>
+        <PurchasesBrandLockup inverted size="md" />
 
         <div className="py-8">
           <p className="text-xs font-semibold tracking-[0.2em] text-violet-200 uppercase">
@@ -153,17 +135,7 @@ export function LoginPage() {
       </section>
 
       <section className="purchase-login flex flex-col items-center justify-center gap-6 px-5 py-8 sm:px-8">
-        <div className="flex items-center gap-3 lg:hidden">
-          <BrandMark />
-          <span>
-            <span className="block font-display text-xl leading-none">
-              Compras
-            </span>
-            <span className="mt-1 block text-[10px] font-semibold tracking-[0.18em] text-muted uppercase">
-              TechDistribution
-            </span>
-          </span>
-        </div>
+        <PurchasesBrandLockup className="lg:hidden" size="md" />
 
         <div className="purchase-login-card w-full max-w-[26rem] rounded-2xl border border-line bg-surface p-6 sm:p-7">
           <h2 className="text-2xl">Inicia sesión</h2>

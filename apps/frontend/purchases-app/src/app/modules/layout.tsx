@@ -3,7 +3,6 @@ import {
   LogOut,
   Menu,
   ScrollText,
-  ShoppingBag,
   ShoppingCart,
   UsersRound,
   X,
@@ -17,6 +16,7 @@ import { AccessibleDialog } from '@shared/components/ui/AccessibleDialog';
 import { NotificationBell } from '@shared/notifications/NotificationBell';
 import { AccountMenu } from '@shared/components/layout/AccountMenu';
 import { useThemePreference } from '@shared/hooks/useThemePreference';
+import { PurchasesBrandLockup } from '@shared/components/branding/PurchasesBrand';
 
 const navigation = [
   { to: '/', label: 'Resumen', icon: LayoutDashboard, end: true },
@@ -56,22 +56,8 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
 
 function Brand() {
   return (
-    <Link
-      to="/"
-      className="flex items-center gap-3"
-      aria-label="Compras, inicio"
-    >
-      <span className="grid size-11 place-items-center rounded-xl bg-white/12 ring-1 ring-white/15">
-        <ShoppingBag aria-hidden="true" className="size-5" />
-      </span>
-      <span>
-        <span className="block font-display text-2xl leading-none tracking-tight">
-          Compras
-        </span>
-        <span className="mt-1.5 block text-[10px] font-semibold tracking-[0.18em] text-white/55 uppercase">
-          TechDistribution
-        </span>
-      </span>
+    <Link to="/" className="min-w-0" aria-label="Compras, inicio">
+      <PurchasesBrandLockup inverted size="md" />
     </Link>
   );
 }

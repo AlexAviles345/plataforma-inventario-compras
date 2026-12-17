@@ -25,6 +25,10 @@
         border-radius: 16px;
         margin: 1rem;
       }
+      img {
+        width: 3.5rem;
+        height: 3.5rem;
+      }
       p {
         color: #687087;
         line-height: 1.6;
@@ -33,10 +37,24 @@
         font-family: Georgia, serif;
         font-weight: 500;
       }
+      @media (prefers-color-scheme: dark) {
+        body {
+          background: #141627;
+          color: #f2f0fb;
+        }
+        main {
+          background: #1d2036;
+          border-color: #383c59;
+        }
+        p {
+          color: #aeb2c8;
+        }
+      }
     </style>
   </head>
   <body>
     <main>
+      <img src="./icons/app.svg" alt="" />
       <h1>Estás sin conexión</h1>
       <p>
         Reconéctate para consultar el catálogo o trabajar con órdenes de compra.
