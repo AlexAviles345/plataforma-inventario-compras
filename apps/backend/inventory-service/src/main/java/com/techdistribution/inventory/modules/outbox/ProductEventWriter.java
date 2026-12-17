@@ -1,6 +1,7 @@
 package com.techdistribution.inventory.modules.outbox;
 
 import com.techdistribution.inventory.common.api.UtcTimestamps;
+import com.techdistribution.inventory.modules.outbox.entity.OutboxEvent;
 import com.techdistribution.inventory.modules.product.entity.Product;
 import jakarta.persistence.EntityManager;
 import java.util.LinkedHashMap;

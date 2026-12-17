@@ -1,5 +1,6 @@
-package com.techdistribution.inventory.modules.outbox;
+package com.techdistribution.inventory.modules.outbox.repository;
 
+import com.techdistribution.inventory.modules.outbox.entity.OutboxEvent;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;

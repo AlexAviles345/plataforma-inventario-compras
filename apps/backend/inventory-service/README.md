@@ -56,7 +56,7 @@ com.techdistribution.inventory
                     dto/, entity/ y repository/
     projection/     proyección de usuarios de Auth
                     consumer/ (Kafka), event/ (validación del evento) y dlq/ (incidentes)
-    outbox/         eventos de producto y su publicación en Kafka
+    outbox/         eventos de producto y su publicación en Kafka; entity/ y repository/
     notification/   avisos y su flujo SSE
     preference/     preferencias del usuario
     logbook/        consulta de la bitácora y contexto para sus triggers

@@ -1,4 +1,4 @@
-package com.techdistribution.inventory.modules.outbox;
+package com.techdistribution.inventory.modules.outbox.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -71,7 +71,7 @@ public class OutboxEvent {
     protected OutboxEvent() {
     }
 
-    static OutboxEvent pending(
+    public static OutboxEvent pending(
             UUID eventId,
             String aggregateType,
             UUID aggregateId,
