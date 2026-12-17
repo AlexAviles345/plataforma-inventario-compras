@@ -271,6 +271,40 @@ src/app/
   en su configuración (`*.config.ts`), en textos y estilos propios de cada
   sistema y en los datos de sus pruebas.
 
+### 8. Movimiento común
+
+Las tres aplicaciones animan igual cada tipo de elemento. La identidad propia de
+cada una está en su color, iconografía y textos, no en el movimiento: quien pasa
+de una a otra encuentra los mismos patrones.
+
+| Tipo (`data-motion`) | Efecto | Entrada | Salida |
+| --- | --- | --- | --- |
+| `dialog`: diálogo centrado | desvanecido con acercamiento | 200 ms | 150 ms |
+| `panel`: panel lateral y menú móvil | deslizamiento desde su lado | 250 ms | 200 ms |
+| `popover`: menú, popover, lista desplegable y aviso | desvanecido con acercamiento leve | 150 ms | 100 ms |
+| `collapse`: sección desplegable | desvanecido con desplazamiento corto | 200 ms | 150 ms |
+| Fondo oscuro | desvanecido | igual que su diálogo | igual que su diálogo |
+
+- **Una sola curva**, `--motion-ease: cubic-bezier(0.2, 0, 0, 1)`: arranca
+  rápido y termina suave.
+- **Tokens en `globals.css`.** Cada proyecto define `--motion-ease` y
+  `--motion-<tipo>-enter|exit` con los mismos valores, y las clases
+  `motion-fade`, `motion-zoom`, `motion-pop`, `motion-slide-left|right`,
+  `motion-collapse` y `motion-view`. Cambiar un tiempo es editar su variable en
+  los tres proyectos.
+- **Consola.** Sus componentes shadcn leen los mismos tokens con utilidades de
+  Tailwind (`duration-(--motion-dialog-enter)`, `ease-(--motion-ease)`).
+- **Inventario y Compras.** `AccessibleDialog` anima siempre: centrado con
+  acercamiento y `placement` izquierdo o derecho con deslizamiento.
+  `usePresence` mantiene montado el elemento hasta que termina su salida
+  (`animationend`), así que los tiempos no se repiten en JavaScript. Mientras
+  sale queda `inert` y `aria-hidden`.
+- **Movimiento reducido.** Con `prefers-reduced-motion: reduce` las
+  animaciones se anulan y los elementos se cierran al instante. Las pruebas
+  con jsdom se comportan igual.
+- **Diálogos montados por su padre** (por ejemplo, Editar acceso u Otorgar
+  acceso) animan su entrada; al cerrarse, el padre los desmonta sin salida.
+
 ## Qué conserva la consola
 
 La consola mantiene Panel, Administración y sus vistas actuales de Inventario y
