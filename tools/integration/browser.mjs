@@ -226,13 +226,14 @@ export async function verifyBrowser({
       path: path.join(artifacts, "purchases-real.png"),
       fullPage: true,
     });
+    // En Compras "Mi cuenta" lleva a la página completa del perfil.
     await purchases
-      .getByRole("button", { name: "Mi cuenta", exact: true })
+      .getByRole("link", { name: "Mi cuenta", exact: true })
       .click();
-    await expect(
-      purchases.getByRole("heading", { name: "Mi cuenta", exact: true }),
-    ).toBeVisible();
-    await purchases.getByRole("button", { name: /Seguridad/ }).click();
+    await expect(purchases).toHaveURL(/\/compras\/perfil$/);
+    await purchases
+      .getByRole("button", { name: "Cambiar contraseña", exact: true })
+      .click();
     await expect(
       purchases.getByLabel("Contraseña actual", { exact: true }),
     ).toBeVisible();
@@ -307,9 +308,12 @@ export async function verifyPasswordInBrowser({
     await purchases.getByLabel("Contraseña", { exact: true }).fill(password);
     await purchases.locator('form button[type="submit"]').click();
     await purchases
-      .getByRole("button", { name: "Mi cuenta", exact: true })
+      .getByRole("link", { name: "Mi cuenta", exact: true })
       .click();
-    await purchases.getByRole("button", { name: /Seguridad/ }).click();
+    await expect(purchases).toHaveURL(/\/compras\/perfil$/);
+    await purchases
+      .getByRole("button", { name: "Cambiar contraseña", exact: true })
+      .click();
     await purchases
       .getByLabel("Contraseña actual", { exact: true })
       .fill(password);
