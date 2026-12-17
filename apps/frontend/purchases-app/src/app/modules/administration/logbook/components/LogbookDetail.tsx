@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Maximize2, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { AccessibleDialog } from '@shared/components/ui/AccessibleDialog';
@@ -17,7 +18,11 @@ export function LogbookDetail({
   onSelect: (group: LogbookGroup) => void;
   onClose: () => void;
 }) {
-  const entry = group?.primary;
+  // Conserva la última operación mientras el panel corre su salida.
+  const [shown, setShown] = useState(group);
+  if (group && group !== shown) setShown(group);
+  const current = group ?? shown;
+  const entry = current?.primary;
   return (
     <AccessibleDialog
       open={group !== null}
@@ -28,8 +33,8 @@ export function LogbookDetail({
       placement="right"
       className={`${UI.panel} h-full w-full max-w-2xl overflow-y-auto rounded-none border-y-0 border-r-0 sm:rounded-l-2xl`}
     >
-      {group && entry && (
-        <div key={group.key} className="space-y-6">
+      {current && entry && (
+        <div key={current.key} className="space-y-6">
           <header className="flex items-start gap-3">
             <div className="min-w-0 flex-1">
               <p className={UI.eyebrow}>{entry.entity ?? entry.module}</p>
@@ -56,7 +61,7 @@ export function LogbookDetail({
           >
             <Maximize2 aria-hidden="true" /> Abrir en pantalla completa
           </Link>
-          <OperationContent group={group} onSelect={onSelect} />
+          <OperationContent group={current} onSelect={onSelect} />
         </div>
       )}
     </AccessibleDialog>

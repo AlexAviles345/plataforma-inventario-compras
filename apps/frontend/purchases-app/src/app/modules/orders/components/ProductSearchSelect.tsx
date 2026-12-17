@@ -1,5 +1,6 @@
 import { LoaderCircle, PackageSearch, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
+import { usePresence } from '@shared/hooks/usePresence';
 
 import { useProducts } from '../hooks/useProducts';
 import type { ProductCatalogItem } from '../types/orders.types';
@@ -37,6 +38,7 @@ export function ProductSearchSelect({
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [open, setOpen] = useState(false);
+  const list = usePresence(open);
   const productsQuery = useProducts(debouncedSearch, open && !disabled);
 
   // Un clic o toque fuera del buscador cierra la lista de resultados.
@@ -154,11 +156,16 @@ export function ProductSearchSelect({
         )}
       </div>
 
-      {open && (
+      {list.present && (
         <div
           id={listboxId}
           role="listbox"
-          className="absolute z-20 mt-2 max-h-72 w-full overflow-y-auto rounded-lg border border-line bg-canvas p-1 shadow-2xl"
+          data-state={list.state}
+          data-motion="popover"
+          onAnimationEnd={list.onAnimationEnd}
+          inert={!open}
+          aria-hidden={open ? undefined : true}
+          className="motion-pop absolute z-20 mt-2 origin-top max-h-72 w-full overflow-y-auto rounded-lg border border-line bg-canvas p-1 shadow-2xl"
         >
           {productsQuery.error && (
             <p role="alert" className="p-3 text-sm text-danger">

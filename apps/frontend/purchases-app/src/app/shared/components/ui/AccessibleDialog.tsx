@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { usePresence } from '@shared/hooks/usePresence';
 
 const FOCUSABLE_SELECTOR = [
   'button:not([disabled])',
@@ -12,10 +13,20 @@ const FOCUSABLE_SELECTOR = [
 
 type DialogPlacement = 'center' | 'left' | 'right';
 
+// El centrado «safe» evita que un diálogo más alto que la ventana quede
+// cortado arriba sin poder desplazarse hasta su inicio.
 const PLACEMENT_CLASSES: Record<DialogPlacement, string> = {
-  center: 'grid place-items-start p-4 sm:place-items-center',
+  center: 'grid place-items-start p-4 sm:place-items-center-safe',
   left: 'flex items-stretch justify-start',
   right: 'flex items-stretch justify-end',
+};
+
+// Especificación de movimiento (globals.css): los diálogos centrados aparecen
+// con acercamiento y los paneles laterales se deslizan desde su lado.
+const MOTION: Record<DialogPlacement, { kind: string; effect: string }> = {
+  center: { kind: 'dialog', effect: 'motion-zoom' },
+  left: { kind: 'panel', effect: 'motion-slide-left' },
+  right: { kind: 'panel', effect: 'motion-slide-right' },
 };
 
 export function AccessibleDialog({
@@ -40,6 +51,9 @@ export function AccessibleDialog({
   closeDisabled?: boolean;
 }) {
   const dialogRef = useRef<HTMLElement>(null);
+  // El diálogo sigue montado mientras corre su animación de salida.
+  const { present, state, onAnimationEnd } = usePresence(open);
+  const motion = MOTION[placement];
   const onCloseRef = useRef(onClose);
   useEffect(() => {
     onCloseRef.current = onClose;
@@ -95,21 +109,26 @@ export function AccessibleDialog({
     };
   }, [closeDisabled, open]);
 
-  if (!open) return null;
+  if (!present) return null;
   return createPortal(
     <>
       <div
         aria-hidden="true"
-        className="fixed inset-0 z-[80] bg-ink/55 backdrop-blur-[2px] dark:bg-black/65"
+        data-state={state}
+        data-motion={motion.kind}
+        className="motion-fade fixed inset-0 z-[80] bg-ink/55 backdrop-blur-[2px] dark:bg-black/65"
       />
       <div
-        className="fixed inset-0 z-[90]"
+        className={`fixed inset-0 z-[90] ${open ? '' : 'pointer-events-none'}`}
         onMouseDown={() => {
           if (closeOnBackdrop && !closeDisabled) onClose();
         }}
       />
       <div
         className={`pointer-events-none fixed inset-0 z-[100] overflow-y-auto overscroll-contain ${PLACEMENT_CLASSES[placement]}`}
+        // Mientras sale ya no forma parte de la página para nadie.
+        inert={!open}
+        aria-hidden={open ? undefined : true}
       >
         <section
           ref={dialogRef}
@@ -118,7 +137,10 @@ export function AccessibleDialog({
           aria-labelledby={labelledBy}
           aria-describedby={describedBy}
           tabIndex={-1}
-          className={`pointer-events-auto ${className}`}
+          data-state={state}
+          data-motion={motion.kind}
+          onAnimationEnd={onAnimationEnd}
+          className={`${open ? 'pointer-events-auto' : ''} ${motion.effect} ${className}`}
         >
           {children}
         </section>
