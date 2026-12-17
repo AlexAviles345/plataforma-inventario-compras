@@ -1,4 +1,4 @@
-import { AuthDomainError } from '../../../common/errors';
+import { AuthDomainError } from '../../../common/errors/errors';
 import {
   adminScopeViolations,
   emailViolations,

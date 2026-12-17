@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import type { Request } from 'express';
 import { DataSource } from 'typeorm';
-import { AuthDomainError, ErrorCode } from '../../../common/errors';
+import { AuthDomainError, ErrorCode } from '../../../common/errors/errors';
 import { setRequestActor } from '../../../common/request-context';
 import type { Principal } from './admin.guard';
 import { TokenService } from '../services/token.service';

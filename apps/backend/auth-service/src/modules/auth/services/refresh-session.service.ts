@@ -9,7 +9,7 @@ import { ConfigService } from '@nestjs/config';
 import { DataSource, type EntityManager } from 'typeorm';
 import type { Role, SystemCode } from '../../../common/access-matrix';
 import { LogbookAction, recordLogbookEvent } from '../../logbook/logbook';
-import { AuthDomainError, ErrorCode } from '../../../common/errors';
+import { AuthDomainError, ErrorCode } from '../../../common/errors/errors';
 import {
   TokenService,
   type IssuedSystemToken,

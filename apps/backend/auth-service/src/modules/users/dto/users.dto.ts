@@ -11,7 +11,7 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
-import { PaginationQueryDto } from '../../../common/api-response';
+import { PaginationQueryDto } from '../../../common/responses/api-response';
 import {
   ROLES,
   SYSTEM_CODES,

@@ -10,7 +10,7 @@ import {
   Matches,
   MaxLength,
 } from 'class-validator';
-import { PaginationQueryDto } from '../../../common/api-response';
+import { PaginationQueryDto } from '../../../common/responses/api-response';
 
 export const LOGBOOK_SOURCES = ['SYSTEM', 'JOB', 'DATABASE'] as const;
 export type LogbookSource = (typeof LOGBOOK_SOURCES)[number];

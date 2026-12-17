@@ -1,6 +1,6 @@
 import { ValidationPipe } from '@nestjs/common';
 import type { ValidationError } from 'class-validator';
-import { AuthDomainError, ErrorCode, type ErrorDetail } from './errors';
+import { AuthDomainError, ErrorCode, type ErrorDetail } from './errors/errors';
 
 const UNKNOWN_FIELD_CONSTRAINT = 'whitelistValidation';
 

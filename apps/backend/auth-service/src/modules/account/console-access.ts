@@ -1,5 +1,5 @@
 import type { DataSource } from 'typeorm';
-import { AuthDomainError, ErrorCode } from '../../common/errors';
+import { AuthDomainError, ErrorCode } from '../../common/errors/errors';
 import { UserEntity } from '../users/entities/user.entity';
 
 /** Solo quien entra a la consola tiene preferencias y avisos de consola. */

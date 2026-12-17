@@ -37,13 +37,13 @@ Este documento detalla el plan técnico secuencial para implementar el microserv
 **Objetivo:** Toda respuesta bajo `/api/auth/**` cumple el estándar de respuestas y propaga `X-Request-Id` antes de implementar cualquier endpoint de negocio.
 
 - `src/common/request-context.ts`: middleware registrado antes del body parser. Conserva el `X-Request-Id` entrante si es un UUID canónico, en caso contrario genera uno; lo devuelve en el header y lo expone con `AsyncLocalStorage` (`currentRequestId()`) para auditoría y outbox. Log estructurado por petición (`service`, `requestId`, `method`, `path` sin query, `status`, `durationMs`), desactivado en `NODE_ENV=test`.
-- `src/common/api-response.ts`: tipos de la envoltura exitosa, decoradores `@ResponseMessage()` y `@SkipEnvelope()`, `PaginatedResult` y `PaginationQueryDto` (`page` ≥ 1, `limit` entre 1 y 100, 20 por defecto).
-- `src/common/response-envelope.interceptor.ts`: interceptor global que envuelve una sola vez (`error: false`, `statusCode`, `message`, `data` nunca omitido, `meta` solo en colecciones paginadas). Health queda fuera de la envoltura.
-- `src/common/errors.ts`: catálogo de códigos y `AuthDomainError` (status, código, mensaje, `details`, headers como `Retry-After`).
-- `src/common/http-exception.filter.ts`: filtro global con `source: "auth"`, `timestamp` UTC y mensajes seguros; JSON malformado → `400 VALIDATION_ERROR`, rutas inexistentes → `404 RESOURCE_NOT_FOUND`, errores inesperados → `500 INTERNAL_ERROR` sin filtrar detalles internos.
+- `src/common/responses/api-response.ts`: tipos de la envoltura exitosa, decoradores `@ResponseMessage()` y `@SkipEnvelope()`, `PaginatedResult` y `PaginationQueryDto` (`page` ≥ 1, `limit` entre 1 y 100, 20 por defecto).
+- `src/common/responses/response-envelope.interceptor.ts`: interceptor global que envuelve una sola vez (`error: false`, `statusCode`, `message`, `data` nunca omitido, `meta` solo en colecciones paginadas). Health queda fuera de la envoltura.
+- `src/common/errors/errors.ts`: catálogo de códigos y `AuthDomainError` (status, código, mensaje, `details`, headers como `Retry-After`).
+- `src/common/errors/http-exception.filter.ts`: filtro global con `source: "auth"`, `timestamp` UTC y mensajes seguros; JSON malformado → `400 VALIDATION_ERROR`, rutas inexistentes → `404 RESOURCE_NOT_FOUND`, errores inesperados → `500 INTERNAL_ERROR` sin filtrar detalles internos.
 - `src/common/validation.ts`: `ValidationPipe` global (`whitelist`, `forbidNonWhitelisted`, `transform`) con `details[].field` en rutas JSON del cliente (`assignments[0].role`) y `UNKNOWN_FIELD` para campos no declarados.
 - OpenAPI declara `servers: [{"url":"/"}]`.
-- Pruebas: `src/common/common.spec.ts` y `test/foundation.e2e-spec.ts` (controlador de prueba montado sobre `AppModule`).
+- Pruebas: un `.spec.ts` junto a cada archivo de `src/common` y `test/foundation.e2e-spec.ts` (controlador de prueba montado sobre `AppModule`).
 
 ---
 
@@ -129,7 +129,7 @@ Este documento detalla el plan técnico secuencial para implementar el microserv
   - `PUT /users/{id}`: parcial con `expectedVersion`.
 - `src/modules/users/dto/users.dto.ts`: los DTO solo validan tipos y forma (`IS_STRING`, `IS_BOOLEAN`, `ARRAY_MAX_SIZE`, `UNKNOWN_FIELD`). Formato, política de contraseñas y matriz rol/sistema siguen en el dominio, con los mismos `details[].field`. Las respuestas nunca incluyen el hash.
 - `src/systems/` (**retirado**): `GET /systems` y `PUT /systems/{code}` se eliminaron después de esta fase junto con la pantalla de TTL del frontend. La vigencia de cada sistema queda en el valor sembrado por migración, acotado por `JWT_MAX_TTL_SECONDS`.
-- `src/common/openapi.ts`: `@ApiSuccess` describe la envoltura real (`data`, más `meta` en las listas paginadas) y `@ApiErrors` publica un ejemplo nombrado por cada código de error, agrupado por status.
+- `src/common/responses/openapi.ts`: `@ApiSuccess` describe la envoltura real (`data`, más `meta` en las listas paginadas) y `@ApiErrors` publica un ejemplo nombrado por cada código de error, agrupado por status.
 - Pruebas e2e HTTP (`test/admin.e2e-spec.ts`):
   - 401 y 403 en cada ruta;
   - creación con `Location` y auditoría del actor y del `X-Request-Id`;

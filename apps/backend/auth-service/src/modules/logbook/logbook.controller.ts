@@ -5,9 +5,16 @@ import {
   CurrentPrincipal,
   type Principal,
 } from '../auth/guards/admin.guard';
-import { PaginatedResult, ResponseMessage } from '../../common/api-response';
-import { AuthDomainError, ErrorCode } from '../../common/errors';
-import { ADMIN_AUTH_ERRORS, ApiErrors, ApiSuccess } from '../../common/openapi';
+import {
+  PaginatedResult,
+  ResponseMessage,
+} from '../../common/responses/api-response';
+import { AuthDomainError, ErrorCode } from '../../common/errors/errors';
+import {
+  ADMIN_AUTH_ERRORS,
+  ApiErrors,
+  ApiSuccess,
+} from '../../common/responses/openapi';
 import { ListLogbookQueryDto, LogbookEntryDto } from './dto/logbook.dto';
 import { LogbookService } from './logbook.service';
 

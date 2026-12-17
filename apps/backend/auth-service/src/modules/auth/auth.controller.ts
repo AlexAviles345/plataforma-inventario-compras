@@ -17,7 +17,7 @@ import {
   getSchemaPath,
   ApiExtraModels,
 } from '@nestjs/swagger';
-import { ResponseMessage } from '../../common/api-response';
+import { ResponseMessage } from '../../common/responses/api-response';
 import { AuthService } from './services/auth.service';
 import { IssuedTokenDto, LoginDto, SessionScopeDto } from './dto/login.dto';
 import type { Request, Response } from 'express';

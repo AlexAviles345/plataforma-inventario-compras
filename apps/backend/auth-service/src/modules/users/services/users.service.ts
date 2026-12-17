@@ -6,7 +6,7 @@ import {
   AuthDomainError,
   ErrorCode,
   type ErrorDetail,
-} from '../../../common/errors';
+} from '../../../common/errors/errors';
 import { currentRequestId } from '../../../common/request-context';
 import {
   describeTransaction,

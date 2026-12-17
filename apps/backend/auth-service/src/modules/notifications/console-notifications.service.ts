@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
-import { AuthDomainError, ErrorCode } from '../../common/errors';
+import { AuthDomainError, ErrorCode } from '../../common/errors/errors';
 import { ConsoleNotificationEntity } from './entities/console-notification.entity';
 import { assertConsoleAccess } from '../account/console-access';
 

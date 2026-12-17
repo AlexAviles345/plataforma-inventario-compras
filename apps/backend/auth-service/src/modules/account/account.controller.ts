@@ -15,7 +15,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import type { Response } from 'express';
-import { ResponseMessage } from '../../common/api-response';
+import { ResponseMessage } from '../../common/responses/api-response';
 import { THEMES } from './entities/console-preference.entity';
 import { UsersService } from '../users/services/users.service';
 import { AccountGuard } from '../auth/guards/account.guard';

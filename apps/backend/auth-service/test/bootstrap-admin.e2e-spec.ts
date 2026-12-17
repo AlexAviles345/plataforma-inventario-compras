@@ -10,7 +10,7 @@ import {
   BOOTSTRAP_GIVEN_NAMES_VAR,
   runBootstrapAdmin,
 } from '../src/cli/bootstrap-admin';
-import { AuthDomainError } from '../src/common/errors';
+import { AuthDomainError } from '../src/common/errors/errors';
 import { UsersService } from '../src/modules/users/services/users.service';
 
 const PASSWORD = 'Bootstrap-Seguro-2026';

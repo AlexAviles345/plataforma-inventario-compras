@@ -18,8 +18,8 @@ import {
   PaginatedResult,
   PaginationQueryDto,
   ResponseMessage,
-} from '../src/common/api-response';
-import { AuthDomainError } from '../src/common/errors';
+} from '../src/common/responses/api-response';
+import { AuthDomainError } from '../src/common/errors/errors';
 import { currentRequestId } from '../src/common/request-context';
 
 class ProbeLineDto {

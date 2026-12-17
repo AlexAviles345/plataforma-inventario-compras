@@ -12,7 +12,7 @@ import {
   ErrorCode,
   type ErrorDetail,
 } from './errors';
-import { currentRequestId } from './request-context';
+import { currentRequestId } from '../request-context';
 
 interface MappedError {
   statusCode: number;

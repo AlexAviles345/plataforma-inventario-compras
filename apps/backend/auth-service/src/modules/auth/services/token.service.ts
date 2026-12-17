@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import type { Role, SystemCode } from '../../../common/access-matrix';
-import { AuthDomainError, ErrorCode } from '../../../common/errors';
+import { AuthDomainError, ErrorCode } from '../../../common/errors/errors';
 import {
   isAccessTokenClaims,
   type AccessTokenClaims,

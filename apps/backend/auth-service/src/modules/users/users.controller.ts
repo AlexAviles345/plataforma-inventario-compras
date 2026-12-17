@@ -22,13 +22,16 @@ import {
   CurrentPrincipal,
   type Principal,
 } from '../auth/guards/admin.guard';
-import { PaginatedResult, ResponseMessage } from '../../common/api-response';
+import {
+  PaginatedResult,
+  ResponseMessage,
+} from '../../common/responses/api-response';
 import {
   ADMIN_AUTH_ERRORS,
   ApiErrors,
   ApiSuccess,
   type ErrorExample,
-} from '../../common/openapi';
+} from '../../common/responses/openapi';
 import {
   CreateUserDto,
   ListUsersQueryDto,

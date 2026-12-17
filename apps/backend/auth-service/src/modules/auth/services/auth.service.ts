@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { Injectable, type OnModuleInit } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import type { Role, SystemCode } from '../../../common/access-matrix';
-import { AuthDomainError, ErrorCode } from '../../../common/errors';
+import { AuthDomainError, ErrorCode } from '../../../common/errors/errors';
 import { setRequestActor } from '../../../common/request-context';
 import { LogbookAction, recordLogbookEvent } from '../../logbook/logbook';
 import { PasswordHasher } from '../../users/services/password-hasher';

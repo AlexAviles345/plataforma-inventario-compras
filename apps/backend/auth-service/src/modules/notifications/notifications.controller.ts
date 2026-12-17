@@ -17,7 +17,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import type { Response } from 'express';
-import { ResponseMessage } from '../../common/api-response';
+import { ResponseMessage } from '../../common/responses/api-response';
 import { AccountGuard } from '../auth/guards/account.guard';
 import { CurrentPrincipal, type Principal } from '../auth/guards/admin.guard';
 import { ConsoleNotificationsService } from './console-notifications.service';

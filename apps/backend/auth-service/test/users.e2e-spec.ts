@@ -4,7 +4,7 @@ import type { INestApplication } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import * as outboxModule from '../src/modules/outbox/outbox';
 import { AppModule } from '../src/app.module';
-import { AuthDomainError } from '../src/common/errors';
+import { AuthDomainError } from '../src/common/errors/errors';
 import {
   runWithRequestId,
   setRequestActor,

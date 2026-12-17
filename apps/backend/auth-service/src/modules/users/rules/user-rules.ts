@@ -9,7 +9,7 @@ import {
   AuthDomainError,
   ErrorCode,
   type ErrorDetail,
-} from '../../../common/errors';
+} from '../../../common/errors/errors';
 import { COMMON_PASSWORDS } from './common-passwords';
 
 /**

@@ -7,7 +7,7 @@ import {
 import type { Request } from 'express';
 import { DataSource } from 'typeorm';
 import type { Role, SystemCode } from '../../../common/access-matrix';
-import { AuthDomainError, ErrorCode } from '../../../common/errors';
+import { AuthDomainError, ErrorCode } from '../../../common/errors/errors';
 import { setRequestActor } from '../../../common/request-context';
 import { TokenService } from '../services/token.service';
 

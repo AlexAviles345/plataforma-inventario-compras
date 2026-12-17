@@ -48,7 +48,10 @@ El código se organiza por módulos de Nest en `src/modules`. Cada módulo reún
 src/
   main.ts, bootstrap.ts, app.module.ts, health.controller.ts
   config/      variables de entorno validadas
-  common/      respuesta estándar, errores, validación, OpenAPI y matriz de acceso
+  common/      piezas compartidas por todos los módulos:
+    errors/      ErrorCode, AuthDomainError y el filtro que los convierte en respuesta HTTP
+    responses/   formato estándar, paginación, su interceptor y su documentación OpenAPI
+    access-matrix.ts, request-context.ts, validation.ts
   database/    conexión, migraciones y migrate.ts
   cli/         bootstrap del primer administrador
   modules/
