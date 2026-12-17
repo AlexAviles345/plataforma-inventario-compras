@@ -124,14 +124,13 @@ export function AccountMenu() {
         onClose={close}
         closeDisabled={password.pending}
         closeOnBackdrop={view === 'profile' || !passwordTyped}
-        animated
         className={`w-full overflow-hidden rounded-3xl border border-line bg-surface text-ink shadow-2xl ${view === 'profile' ? 'max-w-lg lg:max-w-[52rem]' : 'max-w-lg'}`}
       >
         {view === 'profile' ? (
           // El foco inicial cae en el gafete y no en la X, para que al abrirlo
           // con el mouse no aparezca el anillo de foco; Tab sigue en orden.
           <div
-            className="dialog-view outline-none"
+            className="motion-view outline-none"
             tabIndex={-1}
             data-autofocus
           >
@@ -277,7 +276,7 @@ export function AccountMenu() {
           </div>
         ) : (
           <form
-            className="dialog-view"
+            className="motion-view"
             onSubmit={(event) => void password.submit(event)}
           >
             <div className="relative border-b border-line bg-brand-soft p-6 pr-14">

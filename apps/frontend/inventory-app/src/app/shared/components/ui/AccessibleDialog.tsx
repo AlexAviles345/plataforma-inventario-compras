@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { usePresence } from '@shared/hooks/usePresence';
 
 const FOCUSABLE_SELECTOR = [
   'button:not([disabled])',
@@ -12,15 +13,20 @@ const FOCUSABLE_SELECTOR = [
 
 type DialogPlacement = 'center' | 'left' | 'right';
 
-/** Duración de la animación de salida (`.dialog-panel[data-state='closed']`). */
-export const DIALOG_EXIT_MS = 180;
-
 // El centrado «safe» evita que un diálogo más alto que la ventana quede
 // cortado arriba sin poder desplazarse hasta su inicio.
 const PLACEMENT_CLASSES: Record<DialogPlacement, string> = {
   center: 'grid place-items-start p-4 sm:place-items-center-safe',
   left: 'flex items-stretch justify-start',
   right: 'flex items-stretch justify-end',
+};
+
+// Especificación de movimiento (globals.css): los diálogos centrados aparecen
+// con acercamiento y los paneles laterales se deslizan desde su lado.
+const MOTION: Record<DialogPlacement, { kind: string; effect: string }> = {
+  center: { kind: 'dialog', effect: 'motion-zoom' },
+  left: { kind: 'panel', effect: 'motion-slide-left' },
+  right: { kind: 'panel', effect: 'motion-slide-right' },
 };
 
 export function AccessibleDialog({
@@ -33,7 +39,6 @@ export function AccessibleDialog({
   placement = 'center',
   closeOnBackdrop = false,
   closeDisabled = false,
-  animated = false,
 }: {
   open: boolean;
   labelledBy: string;
@@ -44,22 +49,11 @@ export function AccessibleDialog({
   placement?: DialogPlacement;
   closeOnBackdrop?: boolean;
   closeDisabled?: boolean;
-  /** Entra y sale con una transición suave en lugar de aparecer de golpe. */
-  animated?: boolean;
 }) {
   const dialogRef = useRef<HTMLElement>(null);
-  // Con animación, el diálogo sigue montado mientras corre su salida.
-  const [present, setPresent] = useState(open);
-  const [previousOpen, setPreviousOpen] = useState(open);
-  if (open !== previousOpen) {
-    setPreviousOpen(open);
-    if (open || !animated) setPresent(open);
-  }
-  useEffect(() => {
-    if (open || !present) return;
-    const timer = window.setTimeout(() => setPresent(false), DIALOG_EXIT_MS);
-    return () => window.clearTimeout(timer);
-  }, [open, present]);
+  // El diálogo sigue montado mientras corre su animación de salida.
+  const { present, state, onAnimationEnd } = usePresence(open);
+  const motion = MOTION[placement];
   const onCloseRef = useRef(onClose);
   useEffect(() => {
     onCloseRef.current = onClose;
@@ -115,14 +109,14 @@ export function AccessibleDialog({
     };
   }, [closeDisabled, open]);
 
-  if (!open && !present) return null;
-  const state = open ? 'open' : 'closed';
+  if (!present) return null;
   return createPortal(
     <>
       <div
         aria-hidden="true"
-        data-state={animated ? state : undefined}
-        className={`fixed inset-0 z-[80] bg-ink/55 backdrop-blur-[2px] dark:bg-black/65 ${animated ? 'dialog-backdrop' : ''}`}
+        data-state={state}
+        data-motion={motion.kind}
+        className="motion-fade fixed inset-0 z-[80] bg-ink/55 backdrop-blur-[2px] dark:bg-black/65"
       />
       <div
         className={`fixed inset-0 z-[90] ${open ? '' : 'pointer-events-none'}`}
@@ -132,7 +126,9 @@ export function AccessibleDialog({
       />
       <div
         className={`pointer-events-none fixed inset-0 z-[100] overflow-y-auto overscroll-contain ${PLACEMENT_CLASSES[placement]}`}
+        // Mientras sale ya no forma parte de la página para nadie.
         inert={!open}
+        aria-hidden={open ? undefined : true}
       >
         <section
           ref={dialogRef}
@@ -141,8 +137,10 @@ export function AccessibleDialog({
           aria-labelledby={labelledBy}
           aria-describedby={describedBy}
           tabIndex={-1}
-          data-state={animated ? state : undefined}
-          className={`${open ? 'pointer-events-auto' : ''} ${animated ? 'dialog-panel' : ''} ${className}`}
+          data-state={state}
+          data-motion={motion.kind}
+          onAnimationEnd={onAnimationEnd}
+          className={`${open ? 'pointer-events-auto' : ''} ${motion.effect} ${className}`}
         >
           {children}
         </section>

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ChevronDown, Info, Layers } from 'lucide-react';
 import { ApiErrorPanel } from '@shared/components/data-display/ApiErrorPanel';
+import { usePresence } from '@shared/hooks/usePresence';
 import {
   fieldLabel,
   reconstructRecord,
@@ -16,6 +17,7 @@ import { LogbookValue } from './LogbookValue';
  */
 export function RecordSnapshot({ entry }: { entry: LogbookEntry }) {
   const [open, setOpen] = useState(false);
+  const content = usePresence(open);
   const history = useRecordHistory(entry.recordId ?? '', open);
   const snapshot = useMemo(
     () => history.data && reconstructRecord(history.data.entries, entry),
@@ -50,8 +52,13 @@ export function RecordSnapshot({ entry }: { entry: LogbookEntry }) {
         />
       </button>
 
-      {open && (
-        <div className="space-y-3 px-4 pb-4">
+      {content.present && (
+        <div
+          data-state={content.state}
+          data-motion="collapse"
+          onAnimationEnd={content.onAnimationEnd}
+          className="motion-collapse space-y-3 px-4 pb-4"
+        >
           {history.isLoading && (
             <p role="status" className="text-sm text-muted">
               Reconstruyendo el registro…

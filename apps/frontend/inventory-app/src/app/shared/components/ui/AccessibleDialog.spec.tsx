@@ -1,11 +1,16 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { AccessibleDialog } from './AccessibleDialog';
 
-function Harness({ animated = false }: { animated?: boolean }) {
+// jsdom no define AnimationEvent, así que React escucha el nombre con prefijo.
+function endAnimation(element: Element) {
+  fireEvent(element, new Event('webkitAnimationEnd', { bubbles: true }));
+}
+
+function Harness() {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -17,7 +22,6 @@ function Harness({ animated = false }: { animated?: boolean }) {
         labelledBy="test-title"
         onClose={() => setOpen(false)}
         className="dialog"
-        animated={animated}
       >
         <h1 id="test-title">Confirmación</h1>
         <button type="button" data-autofocus onClick={() => setOpen(false)}>
@@ -30,18 +34,44 @@ function Harness({ animated = false }: { animated?: boolean }) {
 }
 
 describe('diálogo accesible', () => {
-  it('con animación conserva el diálogo durante su salida y luego lo quita', async () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('conserva el diálogo durante su animación de salida y luego lo quita', async () => {
+    // Navegador que anima y sin preferencia de movimiento reducido.
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({ matches: false }) as MediaQueryList),
+    );
     const user = userEvent.setup();
-    render(<Harness animated />);
+    render(<Harness />);
 
     await user.click(screen.getByRole('button', { name: 'Abrir' }));
     const dialog = screen.getByRole('dialog');
     expect(dialog).toHaveAttribute('data-state', 'open');
+    expect(dialog).toHaveAttribute('data-motion', 'dialog');
 
     await user.keyboard('{Escape}');
     expect(dialog).toHaveAttribute('data-state', 'closed');
-    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+    expect(dialog).toBeInTheDocument();
+
+    endAnimation(dialog);
+    expect(dialog).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Abrir' })).toHaveFocus();
+  });
+
+  it('sin animaciones quita el diálogo en cuanto se cierra', async () => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({ matches: true }) as MediaQueryList),
+    );
+    const user = userEvent.setup();
+    render(<Harness />);
+
+    await user.click(screen.getByRole('button', { name: 'Abrir' }));
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('atrapa el foco, cierra con Escape y devuelve el foco al disparador', async () => {

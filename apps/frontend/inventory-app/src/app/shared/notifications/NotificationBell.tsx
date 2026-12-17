@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Bell, CheckCheck, Loader2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { usePresence } from '@shared/hooks/usePresence';
 
 import { formatNotificationTime } from './notification-time';
 import type { AppNotification } from './notifications.service';
@@ -21,6 +22,7 @@ function badgeLabel(count: number): string {
  */
 export function NotificationBell() {
   const [open, setOpen] = useState(false);
+  const panel = usePresence(open);
   const { unreadCount, announcement } = useNotificationSummary();
   const container = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -72,11 +74,16 @@ export function NotificationBell() {
       <p role="status" className="sr-only">
         {announcement}
       </p>
-      {open && (
+      {panel.present && (
         <section
           id={panelId}
           aria-label="Avisos"
-          className="absolute top-full right-0 z-50 mt-2 w-[min(24rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl"
+          data-state={panel.state}
+          data-motion="popover"
+          onAnimationEnd={panel.onAnimationEnd}
+          inert={!open}
+          aria-hidden={open ? undefined : true}
+          className="motion-pop absolute top-full right-0 z-50 mt-2 origin-top-right w-[min(24rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl"
         >
           <NotificationsPanel
             unreadCount={unreadCount}
