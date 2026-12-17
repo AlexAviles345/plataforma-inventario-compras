@@ -101,6 +101,29 @@ jobs:
     defaults:
       run:
         working-directory: apps/backend/purchases-service
+    # La bitácora usa triggers de PostgreSQL; sin este servicio Django caería a
+    # SQLite y sus migraciones no se podrían aplicar.
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_DB: purchases_db
+          POSTGRES_USER: purchases_user
+          POSTGRES_PASSWORD: purchases_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U purchases_user -d purchases_db"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DB_ENGINE: postgresql
+      DB_HOST: 127.0.0.1
+      DB_PORT: '5432'
+      DB_NAME: purchases_db
+      DB_USER: purchases_user
+      DB_PASSWORD: purchases_password
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5

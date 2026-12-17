@@ -49,8 +49,8 @@ class OutboxPublisherKafkaTests extends IntegrationTest {
         assertThat(jdbc.sql("SELECT COUNT(*) FROM outbox_events WHERE status = 'PUBLISHED' AND published_at IS NOT NULL")
                 .query(Long.class).single()).isEqualTo(4);
 
-        List<ConsumerRecord<String, String>> records = consume(4);
-        assertThat(records).extracting(ConsumerRecord::key).containsOnly(id);
+        List<ConsumerRecord<String, String>> records = consume(id, 4);
+        assertThat(records).hasSize(4);
         List<Long> versions = new ArrayList<>();
         for (ConsumerRecord<String, String> record : records) {
             JsonNode event = jsonMapper.readTree(record.value());
@@ -74,7 +74,11 @@ class OutboxPublisherKafkaTests extends IntegrationTest {
         return jsonMapper.readTree(response).get("data").get("id").stringValue();
     }
 
-    private List<ConsumerRecord<String, String>> consume(int expected) {
+    /**
+     * Lee el tópico desde el inicio y conserva solo los eventos de este producto: el
+     * contenedor de Kafka es compartido y otras pruebas publican en el mismo tópico.
+     */
+    private List<ConsumerRecord<String, String>> consume(String key, int expected) {
         Map<String, Object> config = Map.of(
                 ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, KafkaTestcontainer.KAFKA.getBootstrapServers(),
                 ConsumerConfig.GROUP_ID_CONFIG, "inventory-test-" + UUID.randomUUID(),
@@ -86,7 +90,9 @@ class OutboxPublisherKafkaTests extends IntegrationTest {
             consumer.subscribe(List.of(TOPIC));
             long deadline = System.currentTimeMillis() + 30_000;
             while (records.size() < expected && System.currentTimeMillis() < deadline) {
-                consumer.poll(Duration.ofMillis(500)).forEach(records::add);
+                for (ConsumerRecord<String, String> record : consumer.poll(Duration.ofMillis(500))) {
+                    if (key.equals(record.key())) records.add(record);
+                }
             }
         }
         return records;

@@ -19,6 +19,8 @@ class ApiError extends Error {
     );
     this.status = response.status;
     this.code = body.code;
+    const retryAfter = Number(response.headers?.get?.("retry-after"));
+    this.retryAfter = Number.isFinite(retryAfter) ? retryAfter : null;
   }
 }
 
@@ -309,10 +311,25 @@ export async function seedPlatform({
   }
   // Sin `system` la sesión es de la consola y exige su acceso explícito.
   async function login(email, password, system) {
-    const { data } = await api("/api/auth/login", {
-      method: "POST",
-      data: { email, password, ...(system ? { system } : {}) },
-    });
+    let data;
+    // El login está limitado por IP. Si el límite se alcanza (por ejemplo, al
+    // repetir el seed), se espera lo que indique Retry-After en vez de fallar.
+    for (let attempt = 1; !data; attempt++) {
+      try {
+        ({ data } = await api("/api/auth/login", {
+          method: "POST",
+          data: { email, password, ...(system ? { system } : {}) },
+        }));
+      } catch (error) {
+        if (!(error instanceof ApiError) || error.status !== 429 || attempt > 5)
+          throw error;
+        const seconds = Math.min(Math.max(error.retryAfter ?? 60, 1), 120);
+        console.log(
+          `Límite de inicios de sesión alcanzado; se reintentará en ${seconds} s.`,
+        );
+        await new Promise((resolve) => setTimeout(resolve, seconds * 1000));
+      }
+    }
     const claims = (token) =>
       JSON.parse(Buffer.from(token.split(".")[1], "base64url"));
     return Object.fromEntries([

@@ -572,7 +572,8 @@ try {
   );
   assert.equal(
     authSql(
-      `SELECT count(*) FROM auth_audit_log WHERE target_key = '${user.id}' AND details->>'selfService' = 'true'`,
+      // Cambio propio: el registro afectado y quien lo hizo son el mismo usuario.
+      `SELECT count(*) FROM logbook WHERE action = 'PASSWORD_CHANGED' AND affected_table = 'users' AND record_id = '${user.id}' AND user_application = '${user.id}'`,
     ),
     "1",
   );
