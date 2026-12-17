@@ -3,13 +3,16 @@ import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import { DataSource } from 'typeorm';
 import { AppModule } from '../src/app.module';
-import { OutboxPublisher } from '../src/outbox/outbox-publisher';
+import { OutboxPublisher } from '../src/modules/outbox/outbox-publisher';
 import {
   OUTBOX_TRANSPORT,
   type OutboxMessage,
   type OutboxTransport,
-} from '../src/outbox/outbox-transport';
-import { UsersService, type UserView } from '../src/users/users.service';
+} from '../src/modules/outbox/transports/outbox-transport';
+import {
+  UsersService,
+  type UserView,
+} from '../src/modules/users/services/users.service';
 
 /** Broker simulado: registra envíos y permite forzar fallos o pausas. */
 class FakeTransport implements OutboxTransport {

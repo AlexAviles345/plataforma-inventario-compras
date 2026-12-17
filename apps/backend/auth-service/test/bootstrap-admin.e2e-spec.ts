@@ -11,7 +11,7 @@ import {
   runBootstrapAdmin,
 } from '../src/cli/bootstrap-admin';
 import { AuthDomainError } from '../src/common/errors';
-import { UsersService } from '../src/users/users.service';
+import { UsersService } from '../src/modules/users/services/users.service';
 
 const PASSWORD = 'Bootstrap-Seguro-2026';
 const ADMIN = {

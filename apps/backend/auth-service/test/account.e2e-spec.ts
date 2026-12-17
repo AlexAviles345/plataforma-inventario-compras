@@ -5,8 +5,8 @@ import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { AppModule } from '../src/app.module';
 import { createAuthApplication } from '../src/bootstrap';
-import { UsersService } from '../src/users/users.service';
-import { PasswordHasher } from '../src/users/password-hasher';
+import { UsersService } from '../src/modules/users/services/users.service';
+import { PasswordHasher } from '../src/modules/users/services/password-hasher';
 
 function gate() {
   let release!: () => void;

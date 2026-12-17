@@ -3,9 +3,9 @@ import type { Server } from 'node:http';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { AppModule } from '../src/app.module';
-import { RefreshSessionService } from '../src/auth/refresh-session.service';
+import { RefreshSessionService } from '../src/modules/auth/services/refresh-session.service';
 import { createAuthApplication } from '../src/bootstrap';
-import { UsersService } from '../src/users/users.service';
+import { UsersService } from '../src/modules/users/services/users.service';
 
 const PASSWORD = 'Sesion-Segura-2026';
 

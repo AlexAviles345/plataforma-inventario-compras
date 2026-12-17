@@ -5,9 +5,9 @@ import { Test } from '@nestjs/testing';
 import type { KafkaJS } from '@confluentinc/kafka-javascript';
 import { DataSource } from 'typeorm';
 import { AppModule } from '../src/app.module';
-import { KafkaTransport } from '../src/outbox/kafka-transport';
-import { OutboxPublisher } from '../src/outbox/outbox-publisher';
-import { UsersService } from '../src/users/users.service';
+import { KafkaTransport } from '../src/modules/outbox/transports/kafka-transport';
+import { OutboxPublisher } from '../src/modules/outbox/outbox-publisher';
+import { UsersService } from '../src/modules/users/services/users.service';
 
 /**
  * Integración con un broker real (tópico creado por init-topics.sh). Requiere

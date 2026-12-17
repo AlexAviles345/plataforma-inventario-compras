@@ -3,7 +3,7 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from '../app.module';
 import { AuthDomainError } from '../common/errors';
 import { runWithRequestId } from '../common/request-context';
-import { UsersService } from '../users/users.service';
+import { UsersService } from '../modules/users/services/users.service';
 import { PromptCancelledError, readNewPassword } from './password-prompt';
 
 export const BOOTSTRAP_EMAIL_VAR = 'BOOTSTRAP_ADMIN_EMAIL';

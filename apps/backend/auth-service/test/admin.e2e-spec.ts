@@ -5,7 +5,10 @@ import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { AppModule } from '../src/app.module';
 import { createAuthApplication } from '../src/bootstrap';
-import { UsersService, type UserView } from '../src/users/users.service';
+import {
+  UsersService,
+  type UserView,
+} from '../src/modules/users/services/users.service';
 
 const PASSWORD = 'Admin-Seguro-2026';
 

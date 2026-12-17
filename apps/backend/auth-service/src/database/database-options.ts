@@ -1,11 +1,11 @@
 import type { PostgresDataSourceOptions } from 'typeorm/driver/postgres/PostgresDataSourceOptions';
-import { ConsoleNotificationEntity } from './entities/console-notification.entity';
-import { ConsolePreferenceEntity } from './entities/console-preference.entity';
-import { OutboxEventEntity } from './entities/outbox-event.entity';
-import { RefreshSessionEntity } from './entities/refresh-session.entity';
-import { SystemEntity } from './entities/system.entity';
-import { UserSystemEntity } from './entities/user-system.entity';
-import { UserEntity } from './entities/user.entity';
+import { ConsoleNotificationEntity } from '../modules/notifications/entities/console-notification.entity';
+import { ConsolePreferenceEntity } from '../modules/account/entities/console-preference.entity';
+import { OutboxEventEntity } from '../modules/outbox/entities/outbox-event.entity';
+import { RefreshSessionEntity } from '../modules/auth/entities/refresh-session.entity';
+import { SystemEntity } from '../modules/users/entities/system.entity';
+import { UserSystemEntity } from '../modules/users/entities/user-system.entity';
+import { UserEntity } from '../modules/users/entities/user.entity';
 import { CreateUsers1794614400001 } from './migrations/1794614400001-CreateUsers';
 import { CreateSystems1794614400002 } from './migrations/1794614400002-CreateSystems';
 import { CreateUserSystems1794614400003 } from './migrations/1794614400003-CreateUserSystems';
@@ -17,7 +17,7 @@ import { CreateConsolePreferences1794614400008 } from './migrations/179461440000
 import { CreateConsoleNotifications1794614400009 } from './migrations/1794614400009-CreateConsoleNotifications';
 import { SplitUserPersonName1794614400010 } from './migrations/1794614400010-SplitUserPersonName';
 import { CreateLogbook1794614400011 } from './migrations/1794614400011-CreateLogbook';
-import { LogbookSubscriber } from '../logbook/logbook';
+import { LogbookSubscriber } from '../modules/logbook/logbook';
 
 /** Listas explícitas: no dependen de globs ni de si se ejecuta .ts o .js. */
 export const ENTITIES = [

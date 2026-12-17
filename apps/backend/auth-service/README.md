@@ -40,6 +40,29 @@ copy .env.example .env
 
 En producción `DB_HOST`, `DB_NAME`, `DB_USER` y `DB_PASSWORD` son obligatorios y no tienen valores por defecto. `JWT_SECRET` es obligatorio en todos los entornos y rechaza los valores de ejemplo: copia en `.env` el mismo `JWT_SECRET` de `apps/backend/api-gateway/.env`. `migrate.js` solo valida las variables de PostgreSQL.
 
+## Estructura del código
+
+El código se organiza por módulos de Nest en `src/modules`. Cada módulo reúne su controlador, sus servicios y, cuando los tiene, sus `dto/` y `entities/`. Las pruebas unitarias (`*.spec.ts`) están junto al archivo que prueban; las e2e, en `test/`.
+
+```text
+src/
+  main.ts, bootstrap.ts, app.module.ts, health.controller.ts
+  config/      variables de entorno validadas
+  common/      respuesta estándar, errores, validación, OpenAPI y matriz de acceso
+  database/    conexión, migraciones y migrate.ts
+  cli/         bootstrap del primer administrador
+  modules/
+    auth/           login, tokens y sesiones: services/, utils/, guards/, dto/, entities/
+    account/        «Mi cuenta» y preferencias de la consola
+    notifications/  avisos de la consola y su flujo SSE
+    users/          usuarios y asignaciones: services/, rules/, dto/, entities/
+    logbook/        consulta de la bitácora y contexto para sus triggers
+    outbox/         publicación en Kafka: transports/, events/ (con sus schemas), entities/
+    admin/          une los controladores protegidos por AdminGuard
+```
+
+`database/` y `cli/` quedan fuera de `modules` porque Docker, la CI y los scripts de producción ejecutan `dist/database/migrate.js` y `dist/cli/bootstrap-admin.js`. Las migraciones siguen juntas porque son la historia de toda la base.
+
 ## Base de datos y migraciones
 
 Desde la raíz del repositorio, levantar PostgreSQL:
@@ -56,7 +79,7 @@ npm run migration:show    :: termina con código 1 si hay pendientes
 npm run migration:revert  :: revierte la última
 ```
 
-En la imagen Docker se ejecutan con `node dist/database/migrate.js run`. Cada constraint, índice y llave tiene nombre explícito y coincide con las entidades de `src/database/entities`; una prueba e2e verifica que no haya diferencias.
+En la imagen Docker se ejecutan con `node dist/database/migrate.js run`. Cada constraint, índice y llave tiene nombre explícito y coincide con las entidades de la carpeta `entities/` de cada módulo; una prueba e2e verifica que no haya diferencias.
 
 ## Primer administrador (bootstrap)
 
@@ -94,13 +117,13 @@ curl -X POST http://localhost:3001/api/auth/login -H "Content-Type: application/
 
 ## Usuarios y eventos
 
-`UsersService` (`src/users`) crea y actualiza usuarios. Cada cambio se guarda en una sola transacción junto con sus asignaciones, el incremento de `version` y, si cambia el snapshot público, el evento `UserCreated`/`UserUpdated` en `outbox_events`. El evento se valida con `ajv` contra `src/events/schemas/`, copia de `contracts/events/`; una prueba unitaria falla si las copias dejan de coincidir con el original, así que al cambiar un contrato hay que copiar de nuevo ambos archivos.
+`UsersService` (`src/modules/users`) crea y actualiza usuarios. Cada cambio se guarda en una sola transacción junto con sus asignaciones, el incremento de `version` y, si cambia el snapshot público, el evento `UserCreated`/`UserUpdated` en `outbox_events`. El evento se valida con `ajv` contra `src/modules/outbox/events/schemas/`, copia de `contracts/events/`; una prueba unitaria falla si las copias dejan de coincidir con el original, así que al cambiar un contrato hay que copiar de nuevo ambos archivos.
 
 Las contraseñas se guardan con Argon2id y nunca aparecen en respuestas, eventos, bitácora ni logs.
 
 ### Bitácora (`logbook`)
 
-Cada alta, cambio o baja en `users`, `user_systems` y `systems` la registra un trigger de PostgreSQL, venga de la aplicación o de un cliente SQL. Al iniciar cada transacción, `LogbookSubscriber` (`src/logbook`) pasa a la base el contexto de la petición con `set_config('logbook.*', ..., true)`: persona, rol (`SISTEMA:ROL`), IP (que el Gateway reenvía en `X-Client-Ip`), user agent y `request_id`. `describeTransaction` nombra la operación de negocio (`USER_CREATED`, `USER_UPDATED`, `PASSWORD_CHANGED`, `BOOTSTRAP_ADMIN`) y su descripción.
+Cada alta, cambio o baja en `users`, `user_systems` y `systems` la registra un trigger de PostgreSQL, venga de la aplicación o de un cliente SQL. Al iniciar cada transacción, `LogbookSubscriber` (`src/modules/logbook`) pasa a la base el contexto de la petición con `set_config('logbook.*', ..., true)`: persona, rol (`SISTEMA:ROL`), IP (que el Gateway reenvía en `X-Client-Ip`), user agent y `request_id`. `describeTransaction` nombra la operación de negocio (`USER_CREATED`, `USER_UPDATED`, `PASSWORD_CHANGED`, `BOOTSTRAP_ADMIN`) y su descripción.
 
 El trigger decide el origen (`source`):
 
@@ -116,7 +139,7 @@ La tabla solo admite inserciones. Solo se guardan las columnas que cambiaron, y 
 
 ## Publicación en Kafka
 
-El servicio publica `outbox_events` en `auth.users.events` (`src/outbox/`). La key es el UUID del usuario y el valor es el evento JSON completo.
+El servicio publica `outbox_events` en `auth.users.events` (`src/modules/outbox/`). La key es el UUID del usuario y el valor es el evento JSON completo.
 
 - **Orden:** cada ronda reclama solo el evento no publicado de menor versión de cada usuario. Hay como máximo un envío en curso por usuario, y la versión siguiente espera a que la anterior quede `PUBLISHED`. Varias réplicas pueden convivir: el reclamo es un `UPDATE` condicional con lease de 60 s.
 - **Entrega:** el productor es idempotente con `acks=all`. Un evento queda `PUBLISHED` solo tras el acknowledgement. Si el proceso cae antes de marcarlo, el lease vence y se reenvía el mismo `eventId`; los consumidores lo deduplican.

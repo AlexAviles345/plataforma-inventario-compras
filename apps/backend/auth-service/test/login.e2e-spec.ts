@@ -9,15 +9,15 @@ import {
   AdminGuard,
   CurrentPrincipal,
   type Principal,
-} from '../src/auth/admin.guard';
-import { AuthModule } from '../src/auth/auth.module';
+} from '../src/modules/auth/guards/admin.guard';
+import { AuthModule } from '../src/modules/auth/auth.module';
 import { createAuthApplication } from '../src/bootstrap';
-import { PasswordHasher } from '../src/users/password-hasher';
+import { PasswordHasher } from '../src/modules/users/services/password-hasher';
 import {
   UsersService,
   type CreateUserInput,
   type UserView,
-} from '../src/users/users.service';
+} from '../src/modules/users/services/users.service';
 
 /** Ruta administrativa de prueba hasta que existan las de la fase 5. */
 @Controller('probe-admin')

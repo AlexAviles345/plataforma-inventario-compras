@@ -2,20 +2,23 @@ import { randomUUID } from 'node:crypto';
 import { Test } from '@nestjs/testing';
 import type { INestApplication } from '@nestjs/common';
 import { DataSource } from 'typeorm';
-import * as outboxModule from '../src/events/outbox';
+import * as outboxModule from '../src/modules/outbox/outbox';
 import { AppModule } from '../src/app.module';
 import { AuthDomainError } from '../src/common/errors';
 import {
   runWithRequestId,
   setRequestActor,
 } from '../src/common/request-context';
-import { assertValidUserEvent, type UserEvent } from '../src/events/user-event';
-import { PasswordHasher } from '../src/users/password-hasher';
+import {
+  assertValidUserEvent,
+  type UserEvent,
+} from '../src/modules/outbox/events/user-event';
+import { PasswordHasher } from '../src/modules/users/services/password-hasher';
 import {
   UsersService,
   type CreateUserInput,
   type UserView,
-} from '../src/users/users.service';
+} from '../src/modules/users/services/users.service';
 
 const ACTOR = { actorUserId: randomUUID() };
 const PASSWORD = 'Inventario-Seguro-2026';

@@ -299,7 +299,7 @@ en "`/api/auth/*` restante" del Gateway, que ya exige un JWT válido.
 - La ruta es `/api/auth/me` y no `/api/auth/users/me`, para no chocar con
   `GET /api/auth/users/{id}` ni con sus permisos `ADMIN`.
 
-**Implementación.** `AccountController` y `AccountGuard` en `auth-service/src/auth` reutilizan el
+**Implementación.** `AccountController` (`auth-service/src/modules/account`) y `AccountGuard` (`src/modules/auth/guards`) reutilizan el
 servicio de usuarios para leer el perfil del `sub` del token.
 
 ### E7. `PUT /api/auth/me/password`
