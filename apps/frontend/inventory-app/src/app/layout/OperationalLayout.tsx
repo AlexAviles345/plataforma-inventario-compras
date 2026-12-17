@@ -6,9 +6,11 @@ import {
   Package,
   PackagePlus,
   ScanLine,
+  ScrollText,
   Search,
   TriangleAlert,
   UsersRound,
+  type LucideIcon,
 } from 'lucide-react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 
@@ -19,14 +21,24 @@ import { AccessibleDialog } from '@/app/shared/AccessibleDialog';
 import { AccountMenu } from '@/app/shared/AccountMenu';
 import { filtersState } from '@/app/shared/useHistoryParams';
 
-const navigation = [
+interface NavItem {
+  to: string;
+  label: string;
+  icon: LucideIcon;
+  /** Activa solo con la ruta exacta (por defecto). */
+  end?: boolean;
+}
+
+const navigation: NavItem[] = [
   { to: '/', label: 'Resumen', icon: LayoutDashboard },
   { to: '/productos', label: 'Catálogo', icon: Package },
   { to: '/productos/nuevo', label: 'Alta de producto', icon: PackagePlus },
   { to: '/reabastecer', label: 'Por reabastecer', icon: TriangleAlert },
 ];
-const adminNavigation = [
+const adminNavigation: NavItem[] = [
   { to: '/usuarios', label: 'Usuarios', icon: UsersRound },
+  // Sin coincidencia exacta: sigue activa en la pantalla de una operación.
+  { to: '/bitacora', label: 'Bitácora', icon: ScrollText, end: false },
 ];
 
 export function OperationalLayout() {
@@ -103,11 +115,11 @@ export function OperationalLayout() {
               className="flex min-w-0 snap-x gap-1 overflow-x-auto pb-1 xl:pb-0"
             >
               {[...navigation, ...(isAdmin ? adminNavigation : [])].map(
-                ({ to, label, icon: Icon }) => (
+                ({ to, label, icon: Icon, end = true }) => (
                   <NavLink
                     key={to}
                     to={to}
-                    end
+                    end={end}
                     className={({ isActive }) =>
                       `warehouse-tab snap-start ${isActive ? 'warehouse-tab-active' : ''}`
                     }

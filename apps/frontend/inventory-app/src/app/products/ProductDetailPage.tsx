@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { ApiError } from '@/app/api/error';
+import { LogbookLink } from '@/app/logbook/LogbookLink';
 import { AccessibleDialog } from '@/app/shared/AccessibleDialog';
 import { MutationError, PageState } from '@/app/shared/PageState';
 import { productKeys, useProduct } from './queries';
@@ -111,6 +112,7 @@ export function ProductDetailPage() {
           <History aria-hidden="true" className="size-4" />
           Historial de existencias
         </Link>
+        <LogbookLink recordId={product.id} />
         <button
           className="secondary"
           onClick={() => setConfirm(true)}

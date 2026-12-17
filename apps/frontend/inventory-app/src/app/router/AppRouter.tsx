@@ -36,6 +36,16 @@ const UsersPage = lazy(() =>
     default: module.UsersPage,
   })),
 );
+const LogbookPage = lazy(() =>
+  import('@/app/logbook/LogbookPage').then((module) => ({
+    default: module.LogbookPage,
+  })),
+);
+const LogbookOperationPage = lazy(() =>
+  import('@/app/logbook/LogbookOperationPage').then((module) => ({
+    default: module.LogbookOperationPage,
+  })),
+);
 const HistoryPage = lazy(() =>
   import('@/app/products/HistoryPage').then((module) => ({
     default: module.HistoryPage,
@@ -81,6 +91,11 @@ export function AppRouter() {
                 element={<ProductsPage replenishment />}
               />
               <Route path="/usuarios" element={<UsersPage />} />
+              <Route path="/bitacora" element={<LogbookPage />} />
+              <Route
+                path="/bitacora/:entryId"
+                element={<LogbookOperationPage />}
+              />
               <Route
                 path="*"
                 element={
