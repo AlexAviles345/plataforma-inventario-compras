@@ -3,6 +3,7 @@ import { ChevronDown, Info, Layers } from 'lucide-react';
 
 import { ApiErrorAlert } from '@shared/components/data-display/ApiErrorAlert';
 import { Skeleton } from '@shared/components/ui/skeleton';
+import { usePresence } from '@shared/hooks/usePresence';
 import { cn } from '@shared/utils/cn';
 
 import { useRecordHistory } from '../hooks/useLogbook';
@@ -23,6 +24,7 @@ export function LogbookRecordSnapshot({
   entry: LogbookEntry;
 }) {
   const [open, setOpen] = useState(false);
+  const content = usePresence(open);
   const history = useRecordHistory(system, entry.recordId ?? '', open);
   const snapshot = useMemo(
     () => history.data && reconstructRecord(history.data.entries, entry),
@@ -60,8 +62,13 @@ export function LogbookRecordSnapshot({
         />
       </button>
 
-      {open && (
-        <div className="space-y-3 px-4 pb-4">
+      {content.present && (
+        <div
+          data-state={content.state}
+          data-motion="collapse"
+          onAnimationEnd={content.onAnimationEnd}
+          className="motion-collapse space-y-3 px-4 pb-4"
+        >
           {history.isLoading && (
             <div className="space-y-2" aria-label="Reconstruyendo el registro">
               {[0, 1, 2].map((item) => (

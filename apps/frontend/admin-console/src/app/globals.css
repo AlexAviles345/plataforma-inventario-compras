@@ -99,3 +99,150 @@
     font: inherit;
   }
 }
+
+/* Movimiento común de la plataforma. Las tres apps definen los mismos tokens
+   con los mismos valores (docs/frontends/README.md, «Movimiento común»): cambiar un
+   tiempo es editar su variable. `data-motion` elige los tiempos del tipo de
+   elemento y la clase `motion-*`, el efecto; `data-state` (open | closed)
+   decide si entra o sale. Los componentes desmontan al terminar la salida
+   (animationend), así que no repiten estos tiempos en JavaScript. */
+:root {
+  --motion-ease: cubic-bezier(0.2, 0, 0, 1);
+  --motion-dialog-enter: 200ms;
+  --motion-dialog-exit: 150ms;
+  --motion-panel-enter: 250ms;
+  --motion-panel-exit: 200ms;
+  --motion-popover-enter: 150ms;
+  --motion-popover-exit: 100ms;
+  --motion-collapse-enter: 200ms;
+  --motion-collapse-exit: 150ms;
+}
+[data-motion='dialog'] {
+  --motion-enter: var(--motion-dialog-enter);
+  --motion-exit: var(--motion-dialog-exit);
+}
+[data-motion='panel'] {
+  --motion-enter: var(--motion-panel-enter);
+  --motion-exit: var(--motion-panel-exit);
+}
+[data-motion='popover'] {
+  --motion-enter: var(--motion-popover-enter);
+  --motion-exit: var(--motion-popover-exit);
+}
+[data-motion='collapse'] {
+  --motion-enter: var(--motion-collapse-enter);
+  --motion-exit: var(--motion-collapse-exit);
+}
+@keyframes motion-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes motion-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes motion-zoom-in {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+@keyframes motion-zoom-out {
+  to {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+@keyframes motion-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-0.5rem) scale(0.95);
+  }
+}
+@keyframes motion-slide-in-right {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes motion-slide-out-right {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes motion-slide-in-left {
+  from {
+    transform: translateX(-100%);
+  }
+}
+@keyframes motion-slide-out-left {
+  to {
+    transform: translateX(-100%);
+  }
+}
+@keyframes motion-collapse-in {
+  from {
+    opacity: 0;
+    transform: translateY(-0.375rem);
+  }
+}
+@keyframes motion-collapse-out {
+  to {
+    opacity: 0;
+    transform: translateY(-0.375rem);
+  }
+}
+.motion-fade[data-state='open'] {
+  animation: motion-fade-in var(--motion-enter) var(--motion-ease);
+}
+.motion-fade[data-state='closed'] {
+  animation: motion-fade-out var(--motion-exit) var(--motion-ease) forwards;
+}
+.motion-zoom[data-state='open'] {
+  animation: motion-zoom-in var(--motion-enter) var(--motion-ease);
+}
+.motion-zoom[data-state='closed'] {
+  animation: motion-zoom-out var(--motion-exit) var(--motion-ease) forwards;
+}
+.motion-pop[data-state='open'] {
+  animation: motion-pop-in var(--motion-enter) var(--motion-ease);
+}
+.motion-pop[data-state='closed'] {
+  animation: motion-zoom-out var(--motion-exit) var(--motion-ease) forwards;
+}
+.motion-slide-right[data-state='open'] {
+  animation: motion-slide-in-right var(--motion-enter) var(--motion-ease);
+}
+.motion-slide-right[data-state='closed'] {
+  animation: motion-slide-out-right var(--motion-exit) var(--motion-ease)
+    forwards;
+}
+.motion-slide-left[data-state='open'] {
+  animation: motion-slide-in-left var(--motion-enter) var(--motion-ease);
+}
+.motion-slide-left[data-state='closed'] {
+  animation: motion-slide-out-left var(--motion-exit) var(--motion-ease)
+    forwards;
+}
+.motion-collapse[data-state='open'] {
+  animation: motion-collapse-in var(--motion-enter) var(--motion-ease);
+}
+.motion-collapse[data-state='closed'] {
+  animation: motion-collapse-out var(--motion-exit) var(--motion-ease) forwards;
+}
+/* Cambio de vista dentro de un diálogo abierto. */
+.motion-view {
+  animation: motion-fade-in var(--motion-dialog-enter) var(--motion-ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
