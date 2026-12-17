@@ -12,5 +12,152 @@
         "notes": "Excepción temporal: TypeORM 1.1.2 aún depende de tinyglobby y picomatch sin versión corregida. Auth registra entidades y migraciones mediante listas explícitas de clases, sin globs configurables ni patrones controlados por clientes. Revisar al publicarse el parche upstream.",
       },
     },
+    {
+      "GHSA-25mm-r35j-6hgm": {
+        "active": true,
+        "expiry": "2027-01-15T23:59:59-06:00",
+        "notes": "Excepción temporal: tar solo llega a producción mediante @confluentinc/kafka-javascript y @mapbox/node-pre-gyp 2.0.3, que lo usan al construir la imagen para desempaquetar el binario oficial de librdkafka; Auth nunca extrae archivos en ejecución. La corrección exige tar 8, que rompe node-pre-gyp (extract needs input or file), así que tar queda en 7.5.24 mediante overrides. scripts/audit-tar-scope.mjs hace fallar la auditoría si tar entra por otra dependencia. Revisar al publicarse un node-pre-gyp compatible con tar 8.",
+      },
+    },
+    {
+      "GHSA-343g-5v7x-x325": {
+        "active": true,
+        "expiry": "2027-01-15T23:59:59-06:00",
+        "notes": "Excepción temporal: tar solo llega a producción mediante @confluentinc/kafka-javascript y @mapbox/node-pre-gyp 2.0.3, que lo usan al construir la imagen para desempaquetar el binario oficial de librdkafka; Auth nunca extrae archivos en ejecución. La corrección exige tar 8, que rompe node-pre-gyp (extract needs input or file), así que tar queda en 7.5.24 mediante overrides. scripts/audit-tar-scope.mjs hace fallar la auditoría si tar entra por otra dependencia. Revisar al publicarse un node-pre-gyp compatible con tar 8.",
+      },
+    },
+    {
+      "GHSA-3wwj-8j6r-q339": {
+        "active": true,
+        "expiry": "2027-01-15T23:59:59-06:00",
+        "notes": "Excepción temporal: tar solo llega a producción mediante @confluentinc/kafka-javascript y @mapbox/node-pre-gyp 2.0.3, que lo usan al construir la imagen para desempaquetar el binario oficial de librdkafka; Auth nunca extrae archivos en ejecución. La corrección exige tar 8, que rompe node-pre-gyp (extract needs input or file), así que tar queda en 7.5.24 mediante overrides. scripts/audit-tar-scope.mjs hace fallar la auditoría si tar entra por otra dependencia. Revisar al publicarse un node-pre-gyp compatible con tar 8.",
+      },
+    },
+    {
+      "GHSA-4pf9-5fpx-xmr6": {
+        "active": true,
+        "expiry": "2027-01-15T23:59:59-06:00",
+        "notes": "Excepción temporal: tar solo llega a producción mediante @confluentinc/kafka-javascript y @mapbox/node-pre-gyp 2.0.3, que lo usan al construir la imagen para desempaquetar el binario oficial de librdkafka; Auth nunca extrae archivos en ejecución. La corrección exige tar 8, que rompe node-pre-gyp (extract needs input or file), así que tar queda en 7.5.24 mediante overrides. scripts/audit-tar-scope.mjs hace fallar la auditoría si tar entra por otra dependencia. Revisar al publicarse un node-pre-gyp compatible con tar 8.",
+      },
+    },
+    {
+      "GHSA-5qxq-cgm8-6j7r": {
+        "active": true,
+        "expiry": "2027-01-15T23:59:59-06:00",
+        "notes": "Excepción temporal: tar solo llega a producción mediante @confluentinc/kafka-javascript y @mapbox/node-pre-gyp 2.0.3, que lo usan al construir la imagen para desempaquetar el binario oficial de librdkafka; Auth nunca extrae archivos en ejecución. La corrección exige tar 8, que rompe node-pre-gyp (extract needs input or file), así que tar queda en 7.5.24 mediante overrides. scripts/audit-tar-scope.mjs hace fallar la auditoría si tar entra por otra dependencia. Revisar al publicarse un node-pre-gyp compatible con tar 8.",
+      },
+    },
+    {
+      "GHSA-6wwr-g865-f46r": {
+        "active": true,
+        "expiry": "2027-01-15T23:59:59-06:00",
+        "notes": "Excepción temporal: tar solo llega a producción mediante @confluentinc/kafka-javascript y @mapbox/node-pre-gyp 2.0.3, que lo usan al construir la imagen para desempaquetar el binario oficial de librdkafka; Auth nunca extrae archivos en ejecución. La corrección exige tar 8, que rompe node-pre-gyp (extract needs input or file), así que tar queda en 7.5.24 mediante overrides. scripts/audit-tar-scope.mjs hace fallar la auditoría si tar entra por otra dependencia. Revisar al publicarse un node-pre-gyp compatible con tar 8.",
+      },
+    },
+    {
+      "GHSA-72fp-85cc-g945": {
+        "active": true,
+        "expiry": "2027-01-15T23:59:59-06:00",
+        "notes": "Excepción temporal: tar solo llega a producción mediante @confluentinc/kafka-javascript y @mapbox/node-pre-gyp 2.0.3, que lo usan al construir la imagen para desempaquetar el binario oficial de librdkafka; Auth nunca extrae archivos en ejecución. La corrección exige tar 8, que rompe node-pre-gyp (extract needs input or file), así que tar queda en 7.5.24 mediante overrides. scripts/audit-tar-scope.mjs hace fallar la auditoría si tar entra por otra dependencia. Revisar al publicarse un node-pre-gyp compatible con tar 8.",
+      },
+    },
+    {
+      "GHSA-7c32-79xj-j3jp": {
+        "active": true,
+        "expiry": "2027-01-15T23:59:59-06:00",
+        "notes": "Excepción temporal: tar solo llega a producción mediante @confluentinc/kafka-javascript y @mapbox/node-pre-gyp 2.0.3, que lo usan al construir la imagen para desempaquetar el binario oficial de librdkafka; Auth nunca extrae archivos en ejecución. La corrección exige tar 8, que rompe node-pre-gyp (extract needs input or file), así que tar queda en 7.5.24 mediante overrides. scripts/audit-tar-scope.mjs hace fallar la auditoría si tar entra por otra dependencia. Revisar al publicarse un node-pre-gyp compatible con tar 8.",
+      },
+    },
+    {
+      "GHSA-9239-v992-p74f": {
+        "active": true,
+        "expiry": "2027-01-15T23:59:59-06:00",
+        "notes": "Excepción temporal: tar solo llega a producción mediante @confluentinc/kafka-javascript y @mapbox/node-pre-gyp 2.0.3, que lo usan al construir la imagen para desempaquetar el binario oficial de librdkafka; Auth nunca extrae archivos en ejecución. La corrección exige tar 8, que rompe node-pre-gyp (extract needs input or file), así que tar queda en 7.5.24 mediante overrides. scripts/audit-tar-scope.mjs hace fallar la auditoría si tar entra por otra dependencia. Revisar al publicarse un node-pre-gyp compatible con tar 8.",
+      },
+    },
+    {
+      "GHSA-98v3-7xjr-fg83": {
+        "active": true,
+        "expiry": "2027-01-15T23:59:59-06:00",
+        "notes": "Excepción temporal: tar solo llega a producción mediante @confluentinc/kafka-javascript y @mapbox/node-pre-gyp 2.0.3, que lo usan al construir la imagen para desempaquetar el binario oficial de librdkafka; Auth nunca extrae archivos en ejecución. La corrección exige tar 8, que rompe node-pre-gyp (extract needs input or file), así que tar queda en 7.5.24 mediante overrides. scripts/audit-tar-scope.mjs hace fallar la auditoría si tar entra por otra dependencia. Revisar al publicarse un node-pre-gyp compatible con tar 8.",
+      },
+    },
+    {
+      "GHSA-9hmx-4f52-v64x": {
+        "active": true,
+        "expiry": "2027-01-15T23:59:59-06:00",
+        "notes": "Excepción temporal: tar solo llega a producción mediante @confluentinc/kafka-javascript y @mapbox/node-pre-gyp 2.0.3, que lo usan al construir la imagen para desempaquetar el binario oficial de librdkafka; Auth nunca extrae archivos en ejecución. La corrección exige tar 8, que rompe node-pre-gyp (extract needs input or file), así que tar queda en 7.5.24 mediante overrides. scripts/audit-tar-scope.mjs hace fallar la auditoría si tar entra por otra dependencia. Revisar al publicarse un node-pre-gyp compatible con tar 8.",
+      },
+    },
+    {
+      "GHSA-ffhw-4r4q-5cwv": {
+        "active": true,
+        "expiry": "2027-01-15T23:59:59-06:00",
+        "notes": "Excepción temporal: tar solo llega a producción mediante @confluentinc/kafka-javascript y @mapbox/node-pre-gyp 2.0.3, que lo usan al construir la imagen para desempaquetar el binario oficial de librdkafka; Auth nunca extrae archivos en ejecución. La corrección exige tar 8, que rompe node-pre-gyp (extract needs input or file), así que tar queda en 7.5.24 mediante overrides. scripts/audit-tar-scope.mjs hace fallar la auditoría si tar entra por otra dependencia. Revisar al publicarse un node-pre-gyp compatible con tar 8.",
+      },
+    },
+    {
+      "GHSA-gvrf-jx37-rjv5": {
+        "active": true,
+        "expiry": "2027-01-15T23:59:59-06:00",
+        "notes": "Excepción temporal: tar solo llega a producción mediante @confluentinc/kafka-javascript y @mapbox/node-pre-gyp 2.0.3, que lo usan al construir la imagen para desempaquetar el binario oficial de librdkafka; Auth nunca extrae archivos en ejecución. La corrección exige tar 8, que rompe node-pre-gyp (extract needs input or file), así que tar queda en 7.5.24 mediante overrides. scripts/audit-tar-scope.mjs hace fallar la auditoría si tar entra por otra dependencia. Revisar al publicarse un node-pre-gyp compatible con tar 8.",
+      },
+    },
+    {
+      "GHSA-hqgx-p3r3-2cfg": {
+        "active": true,
+        "expiry": "2027-01-15T23:59:59-06:00",
+        "notes": "Excepción temporal: tar solo llega a producción mediante @confluentinc/kafka-javascript y @mapbox/node-pre-gyp 2.0.3, que lo usan al construir la imagen para desempaquetar el binario oficial de librdkafka; Auth nunca extrae archivos en ejecución. La corrección exige tar 8, que rompe node-pre-gyp (extract needs input or file), así que tar queda en 7.5.24 mediante overrides. scripts/audit-tar-scope.mjs hace fallar la auditoría si tar entra por otra dependencia. Revisar al publicarse un node-pre-gyp compatible con tar 8.",
+      },
+    },
+    {
+      "GHSA-jmj2-9c5q-vw73": {
+        "active": true,
+        "expiry": "2027-01-15T23:59:59-06:00",
+        "notes": "Excepción temporal: tar solo llega a producción mediante @confluentinc/kafka-javascript y @mapbox/node-pre-gyp 2.0.3, que lo usan al construir la imagen para desempaquetar el binario oficial de librdkafka; Auth nunca extrae archivos en ejecución. La corrección exige tar 8, que rompe node-pre-gyp (extract needs input or file), así que tar queda en 7.5.24 mediante overrides. scripts/audit-tar-scope.mjs hace fallar la auditoría si tar entra por otra dependencia. Revisar al publicarse un node-pre-gyp compatible con tar 8.",
+      },
+    },
+    {
+      "GHSA-mhqm-9wj8-w7r4": {
+        "active": true,
+        "expiry": "2027-01-15T23:59:59-06:00",
+        "notes": "Excepción temporal: tar solo llega a producción mediante @confluentinc/kafka-javascript y @mapbox/node-pre-gyp 2.0.3, que lo usan al construir la imagen para desempaquetar el binario oficial de librdkafka; Auth nunca extrae archivos en ejecución. La corrección exige tar 8, que rompe node-pre-gyp (extract needs input or file), así que tar queda en 7.5.24 mediante overrides. scripts/audit-tar-scope.mjs hace fallar la auditoría si tar entra por otra dependencia. Revisar al publicarse un node-pre-gyp compatible con tar 8.",
+      },
+    },
+    {
+      "GHSA-mpg7-vg3p-wc3m": {
+        "active": true,
+        "expiry": "2027-01-15T23:59:59-06:00",
+        "notes": "Excepción temporal: tar solo llega a producción mediante @confluentinc/kafka-javascript y @mapbox/node-pre-gyp 2.0.3, que lo usan al construir la imagen para desempaquetar el binario oficial de librdkafka; Auth nunca extrae archivos en ejecución. La corrección exige tar 8, que rompe node-pre-gyp (extract needs input or file), así que tar queda en 7.5.24 mediante overrides. scripts/audit-tar-scope.mjs hace fallar la auditoría si tar entra por otra dependencia. Revisar al publicarse un node-pre-gyp compatible con tar 8.",
+      },
+    },
+    {
+      "GHSA-qv2w-fc3h-pm27": {
+        "active": true,
+        "expiry": "2027-01-15T23:59:59-06:00",
+        "notes": "Excepción temporal: tar solo llega a producción mediante @confluentinc/kafka-javascript y @mapbox/node-pre-gyp 2.0.3, que lo usan al construir la imagen para desempaquetar el binario oficial de librdkafka; Auth nunca extrae archivos en ejecución. La corrección exige tar 8, que rompe node-pre-gyp (extract needs input or file), así que tar queda en 7.5.24 mediante overrides. scripts/audit-tar-scope.mjs hace fallar la auditoría si tar entra por otra dependencia. Revisar al publicarse un node-pre-gyp compatible con tar 8.",
+      },
+    },
+    {
+      "GHSA-rgjp-p5j7-w36x": {
+        "active": true,
+        "expiry": "2027-01-15T23:59:59-06:00",
+        "notes": "Excepción temporal: tar solo llega a producción mediante @confluentinc/kafka-javascript y @mapbox/node-pre-gyp 2.0.3, que lo usan al construir la imagen para desempaquetar el binario oficial de librdkafka; Auth nunca extrae archivos en ejecución. La corrección exige tar 8, que rompe node-pre-gyp (extract needs input or file), así que tar queda en 7.5.24 mediante overrides. scripts/audit-tar-scope.mjs hace fallar la auditoría si tar entra por otra dependencia. Revisar al publicarse un node-pre-gyp compatible con tar 8.",
+      },
+    },
+    {
+      "GHSA-wpwg-r92p-fjjh": {
+        "active": true,
+        "expiry": "2027-01-15T23:59:59-06:00",
+        "notes": "Excepción temporal: tar solo llega a producción mediante @confluentinc/kafka-javascript y @mapbox/node-pre-gyp 2.0.3, que lo usan al construir la imagen para desempaquetar el binario oficial de librdkafka; Auth nunca extrae archivos en ejecución. La corrección exige tar 8, que rompe node-pre-gyp (extract needs input or file), así que tar queda en 7.5.24 mediante overrides. scripts/audit-tar-scope.mjs hace fallar la auditoría si tar entra por otra dependencia. Revisar al publicarse un node-pre-gyp compatible con tar 8.",
+      },
+    },
+    {
+      "GHSA-xm6h-2993-3ch9": {
+        "active": true,
+        "expiry": "2027-01-15T23:59:59-06:00",
+        "notes": "Excepción temporal: tar solo llega a producción mediante @confluentinc/kafka-javascript y @mapbox/node-pre-gyp 2.0.3, que lo usan al construir la imagen para desempaquetar el binario oficial de librdkafka; Auth nunca extrae archivos en ejecución. La corrección exige tar 8, que rompe node-pre-gyp (extract needs input or file), así que tar queda en 7.5.24 mediante overrides. scripts/audit-tar-scope.mjs hace fallar la auditoría si tar entra por otra dependencia. Revisar al publicarse un node-pre-gyp compatible con tar 8.",
+      },
+    },
   ],
 }

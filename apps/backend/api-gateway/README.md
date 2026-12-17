@@ -32,7 +32,7 @@ En producción define NODE_ENV=production y DOCS_ENABLED=false; un ingress termi
 - `GET /health/live`, `GET /health/ready`: salud del propio Gateway.
 - Desarrollo: [Swagger](http://localhost:3000/docs), con esquemas `GET /api/{auth,inventory,purchases}/openapi.json`, públicos solo cuando DOCS_ENABLED=true.
 
-El Gateway conserva `Cookie`, `X-CSRF-Token` y `Set-Cookie` sin interpretar el refresh token. CORS admite credenciales exclusivamente para `CORS_ORIGINS`; nunca combina cookies con un origen comodín. Se conserva el cuerpo en streaming y se limita a MAX_BODY_BYTES (1 MiB por defecto), incluido chunked. PROXY_TIMEOUT_MS limita la operación completa (10 s). Errores propios en JSON: 401 token, 403 sistema, 413 tamaño, 429 rate limit, 502 upstream inaccesible y 504 plazo agotado.
+El Gateway conserva `Cookie`, `X-CSRF-Token` y `Set-Cookie` sin interpretar el refresh token. CORS admite credenciales exclusivamente para `CORS_ORIGINS`; nunca combina cookies con un origen comodín. Se conserva el cuerpo en streaming y se limita a MAX_BODY_BYTES (1 MiB por defecto), incluido chunked. PROXY_TIMEOUT_MS limita la operación completa (10 s), salvo en las respuestas `text/event-stream` (avisos en tiempo real): ahí solo cubre la espera de la respuesta, el flujo queda abierto y el Gateway agrega `X-Accel-Buffering: no` y `Cache-Control: no-store`. Errores propios en JSON: 401 token, 403 sistema, 413 tamaño, 429 rate limit, 502 upstream inaccesible y 504 plazo agotado.
 
 No se confía en cabeceras de identidad ni IP enviadas por clientes. Por defecto
 `TRUSTED_PROXY_IPS` está vacío. Detrás de Nginx puede contener exclusivamente sus

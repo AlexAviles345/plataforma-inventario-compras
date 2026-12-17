@@ -2,7 +2,7 @@ package com.techdistribution.inventory.health;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.techdistribution.inventory.projection.DlqIncidents;
+import com.techdistribution.inventory.modules.projection.dlq.DlqIncidents;
 import java.util.Map;
 import java.util.function.LongSupplier;
 import org.junit.jupiter.api.Test;

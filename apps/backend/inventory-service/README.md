@@ -40,6 +40,29 @@ falta, es el valor de ejemplo o mide menos de 32 bytes.
 | `USERS_CONSUMER_ENABLED` | true | Consumidor de usuarios de Auth |
 | `USERS_CONSUMER_AUTO_OFFSET_RESET` | earliest | Solo para un grupo nuevo (bootstrap) |
 
+## Estructura del código
+
+El código vive en `com.techdistribution.inventory`. Lo que usan todas las funcionalidades queda en la raíz; cada funcionalidad es un paquete dentro de `modules`. Las pruebas repiten los mismos paquetes en `src/test/java`.
+
+```text
+com.techdistribution.inventory
+  InventoryServiceApplication   arranque y comandos (snapshots, incidentes de DLQ)
+  common/       api/ (respuesta estándar, errores, paginación) y web/ (manejador de errores, requestId)
+  config/       OpenAPI y configuración web
+  security/     validación del JWT y actor autenticado
+  health/       /health/live y /health/ready
+  modules/
+    product/        ProductController, ProductService y ProductApiDocs
+                    dto/, entity/ y repository/
+    projection/     proyección de usuarios de Auth
+                    consumer/ (Kafka), event/ (validación del evento) y dlq/ (incidentes)
+    outbox/         eventos de producto y su publicación en Kafka; entity/ y repository/
+    notification/   avisos y su flujo SSE
+    preference/     preferencias del usuario
+    logbook/        consulta de la bitácora y contexto para sus triggers
+    snapshot/       exportación e importación de snapshots
+```
+
 ## Migraciones
 
 Flyway aplica `src/main/resources/db/migration` automáticamente al arrancar; no hay
@@ -54,6 +77,7 @@ archivo `V<n>__descripcion.sql` nuevo. Hibernate no genera ni valida el esquema
 | V3 | `outbox_events` (eventos pendientes de publicar) |
 | V4 | `inbox_events`, `user_projections` (consumidor de usuarios de Auth) |
 | V5 | `dlq_incidents` (mensajes enviados a la DLQ pendientes de atender) |
+| V6 | `user_preferences` (tema de la aplicación de Inventario por usuario) |
 
 ## Endpoints
 
@@ -76,6 +100,13 @@ el proyectado sigue siendo válido hasta que venza.
 | GET | `/api/inventory/products/{id}/stock-adjustments?page&limit` | Historial paginado de existencias, motivo, actor (`null` si no está proyectado) y requestId; fecha/versión descendentes |
 | POST | `/api/inventory/products` | 201; `{sku, name, unit?, stockOnHand}`; 409 `SKU_ALREADY_EXISTS` |
 | PUT | `/api/inventory/products/{id}` | `{expectedVersion, sku, name, stockOnHand, active, reason?}`; 409 `VERSION_CONFLICT` |
+| GET | `/api/inventory/logbook?page&limit&from&to&source&success&action&module&table&recordId&userId&requestId&operationOf&search` | Bitácora del servicio, solo `ADMIN`; más reciente primero (ver abajo) |
+| GET | `/api/inventory/me/preferences` | Tema propio en Inventario (`light`, `dark` o `system`); `system` y `updatedAt: null` si no hay nada guardado |
+| PUT | `/api/inventory/me/preferences` | `{theme}`; crea o reemplaza la preferencia; 400 `VALIDATION_ERROR` (`INVALID_THEME`, `UNKNOWN_FIELD`) |
+| GET | `/api/inventory/me/notifications?cursor&limit` | Avisos propios, más recientes primero (`items`, `nextCursor`, `unreadCount`); `limit` 1–50 (20 por defecto); 400 `INVALID_CURSOR` si el cursor no es un aviso propio |
+| POST | `/api/inventory/me/notifications/{id}/read` | Marca un aviso propio como leído y devuelve `{unreadCount}`; 404 si no es propio |
+| POST | `/api/inventory/me/notifications/read-all` | Marca todos como leídos |
+| GET | `/api/inventory/me/notifications/stream` | Server-Sent Events con `{unreadCount, latest}`; revisión cada 3 s, latido cada 9 s y cierre a los 5 min |
 
 Reglas: el SKU se guarda en mayúsculas y es único; un cambio de `stockOnHand`
 exige `reason` (1–500 caracteres) y queda en `stock_adjustments`; `active:false`
@@ -88,6 +119,36 @@ consulta desde `user_projections`; son `null` si el autor aún no está proyecta
 coincidencia exacta normalizada. `sort` admite `name`, `stockOnHand`,
 `-stockOnHand`, `updatedAt` y `-updatedAt`, con desempate estable por nombre e id.
 Los parámetros desconocidos o repetidos se rechazan con 400.
+
+### Bitácora (`logbook`)
+
+Cada alta, cambio o baja en `products` y `stock_adjustments` la registran triggers
+de MySQL (migración `V9`), venga de la aplicación o de un cliente SQL. Antes de
+escribir, `ProductService` llama a `Logbook.describe`, que guarda en variables de
+sesión (`@logbook_*`) la persona, el rol (`INVENTORY:ROL`), la IP (que el Gateway
+reenvía en `X-Client-Ip`), el user agent, el `requestId` y la acción de negocio con
+su descripción (`PRODUCT_CREATED`, `PRODUCT_UPDATED`, `STOCK_ADJUSTED`,
+`PRODUCT_DEACTIVATED`, `PRODUCT_REACTIVATED`). Al terminar la transacción se
+borran, porque la conexión vuelve al pool.
+
+El procedimiento `logbook_capture` decide el origen (`source`): `SYSTEM` si el
+cambio llega con el usuario de base de la aplicación (el que ejecutó la migración)
+y contexto de petición; `JOB` sin petición; `DATABASE` en cualquier otro caso,
+con el usuario y el host de la conexión e ignorando el contexto declarado. En
+las actualizaciones solo guarda las columnas que cambiaron, y una actualización
+sin cambios no deja fila. MySQL no expone el id de la transacción sin el
+privilegio `PROCESS`: la base genera un UUID en la primera fila de cada
+transacción. Las filas `DATABASE` de una misma sesión comparten ese id.
+
+Los conflictos (409: versión o SKU repetido) no cambian filas. El controlador los
+inserta como `PRODUCT_CREATE_FAILED` o `PRODUCT_UPDATE_FAILED`, con
+`is_successful = false`, después del rollback. La tabla solo admite inserciones.
+Los ajustes usan `record_id` = `producto:ajuste`, así que `recordId` con el id de
+un producto trae también sus ajustes.
+
+Con el binlog activo, MySQL solo deja crear triggers a un usuario sin `SUPER` si
+el servidor arranca con `--log-bin-trust-function-creators=1`. Así lo hacen los
+Compose de `environments/` y Testcontainers.
 
 Swagger en desarrollo: <http://localhost:8081/docs> y
 `GET /api/inventory/openapi.json` (con su `/swagger-config`; son las únicas rutas de

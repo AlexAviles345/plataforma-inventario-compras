@@ -1,17 +1,16 @@
-import { useState } from 'react';
-import { Users } from 'lucide-react';
-import { useSearchParams } from 'react-router-dom';
+import { UserPlus, Users } from 'lucide-react';
+import { Link } from 'react-router-dom';
 
 import { ApiErrorAlert } from '@shared/components/data-display/ApiErrorAlert';
 import { PaginationControls } from '@shared/components/data-display/PaginationControls';
+import { Button } from '@shared/components/ui/button';
+import { useHistoryParams } from '@shared/hooks/useHistoryParams';
 import { Skeleton } from '@shared/components/ui/skeleton';
 
-import { UserCreateDialog } from './components/UserCreateDialog';
-import { UserEditSheet } from './components/UserEditSheet';
 import { UsersSummaryCards } from './components/UsersSummaryCards';
 import { UsersTable } from './components/UsersTable';
 import { useAdminUsersList } from './hooks/useAdminUsersList';
-import type { AdminUser } from './types/users-admin.types';
+import { USER_CREATE_PATH } from './users-routes';
 
 function positiveInteger(value: string | null, fallback: number): number {
   const parsed = Number(value);
@@ -19,8 +18,7 @@ function positiveInteger(value: string | null, fallback: number): number {
 }
 
 export function UsersPage() {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const [selectedUser, setSelectedUser] = useState<AdminUser>();
+  const [searchParams, setSearchParams] = useHistoryParams();
   const filters = {
     page: positiveInteger(searchParams.get('page'), 1),
     limit: Math.min(positiveInteger(searchParams.get('limit'), 20), 100),
@@ -45,7 +43,11 @@ export function UsersPage() {
             Crea cuentas, asigna permisos por área y administra su estado.
           </p>
         </div>
-        <UserCreateDialog />
+        <Button asChild size="lg">
+          <Link to={USER_CREATE_PATH}>
+            <UserPlus /> Nuevo usuario
+          </Link>
+        </Button>
       </header>
 
       {usersQuery.isLoading && (
@@ -68,10 +70,7 @@ export function UsersPage() {
             total={usersQuery.data.meta.total}
           />
           {usersQuery.data.users.length ? (
-            <UsersTable
-              users={usersQuery.data.users}
-              onEdit={setSelectedUser}
-            />
+            <UsersTable users={usersQuery.data.users} />
           ) : (
             <div className="rounded-xl border border-dashed bg-card py-16 text-center">
               <Users className="mx-auto size-9 text-muted-foreground" />
@@ -87,14 +86,6 @@ export function UsersPage() {
           />
         </>
       )}
-
-      <UserEditSheet
-        user={selectedUser}
-        open={Boolean(selectedUser)}
-        onOpenChange={(open) => {
-          if (!open) setSelectedUser(undefined);
-        }}
-      />
     </div>
   );
 }

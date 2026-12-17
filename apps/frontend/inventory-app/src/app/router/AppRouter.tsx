@@ -1,38 +1,53 @@
 import { lazy, Suspense } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import { PwaStatus } from '@/app/PwaStatus';
-import { OperationalLayout } from '@/app/layout/OperationalLayout';
-import { InventoryGuard } from '@/app/session/InventoryGuard';
-import { SessionBootstrap } from '@/app/session/SessionBootstrap';
-import { LoginPage } from '@/app/auth/LoginPage';
-import { NoAccessPage } from '@/app/auth/NoAccessPage';
+import { OperationalLayout } from '@modules/layout';
+import { InventoryGuard } from './InventoryGuard';
+import { SessionBootstrap } from './SessionBootstrap';
+import { LoginPage } from '@auth/login/page';
+import { NoAccessPage } from '@shared/components/layout/NoAccessPage';
 const DashboardPage = lazy(() =>
-  import('@/app/products/DashboardPage').then((module) => ({
+  import('@modules/dashboard/page').then((module) => ({
     default: module.DashboardPage,
   })),
 );
 const ProductsPage = lazy(() =>
-  import('@/app/products/ProductsPage').then((module) => ({
+  import('@modules/products/page').then((module) => ({
     default: module.ProductsPage,
   })),
 );
 const ProductFormPage = lazy(() =>
-  import('@/app/products/ProductFormPage').then((module) => ({
+  import('@modules/products/form/page').then((module) => ({
     default: module.ProductFormPage,
   })),
 );
 const ProductDetailPage = lazy(() =>
-  import('@/app/products/ProductDetailPage').then((module) => ({
+  import('@modules/products/detail/page').then((module) => ({
     default: module.ProductDetailPage,
   })),
 );
 const AdjustmentPage = lazy(() =>
-  import('@/app/products/AdjustmentPage').then((module) => ({
+  import('@modules/products/adjustment/page').then((module) => ({
     default: module.AdjustmentPage,
   })),
 );
+const UsersPage = lazy(() =>
+  import('@modules/administration/users/page').then((module) => ({
+    default: module.UsersPage,
+  })),
+);
+const LogbookPage = lazy(() =>
+  import('@modules/administration/logbook/page').then((module) => ({
+    default: module.LogbookPage,
+  })),
+);
+const LogbookOperationPage = lazy(() =>
+  import('@modules/administration/logbook/operation/page').then((module) => ({
+    default: module.LogbookOperationPage,
+  })),
+);
 const HistoryPage = lazy(() =>
-  import('@/app/products/HistoryPage').then((module) => ({
+  import('@modules/products/history/page').then((module) => ({
     default: module.HistoryPage,
   })),
 );
@@ -74,6 +89,12 @@ export function AppRouter() {
               <Route
                 path="/reabastecer"
                 element={<ProductsPage replenishment />}
+              />
+              <Route path="/usuarios" element={<UsersPage />} />
+              <Route path="/bitacora" element={<LogbookPage />} />
+              <Route
+                path="/bitacora/:entryId"
+                element={<LogbookOperationPage />}
               />
               <Route
                 path="*"

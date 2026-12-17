@@ -249,7 +249,9 @@ try {
       "-e",
       "BOOTSTRAP_ADMIN_EMAIL=integration-admin@example.com",
       "-e",
-      "BOOTSTRAP_ADMIN_DISPLAY_NAME=Integration Admin",
+      "BOOTSTRAP_ADMIN_GIVEN_NAMES=Integration",
+      "-e",
+      "BOOTSTRAP_ADMIN_FIRST_SURNAME=Admin",
       "-e",
       "OUTBOX_PUBLISHER_ENABLED=false",
       "auth",
@@ -264,8 +266,7 @@ try {
       data: { email: "integration-admin@example.com", password },
     }),
   );
-  const adminId = (await http("/api-1/me", { token: admin.INVENTORY })).data
-    .id;
+  const adminId = (await http("/api-1/me", { token: admin.INVENTORY })).data.id;
   const suffix = randomUUID().slice(0, 8);
   const email = `integration-${suffix}@example.com`;
   const user = (
@@ -275,12 +276,15 @@ try {
       expected: 201,
       data: {
         email,
-        displayName: "Integration Operator",
+        givenNames: "Integration",
+        firstSurname: "Operator",
         password,
         assignments: [
           { system: "INVENTORY", role: "INVENTORY_MANAGER" },
           { system: "PURCHASES", role: "PURCHASES_AGENT" },
         ],
+        // El login sin sistema (consola) entrega los tokens de ambos sistemas.
+        consoleAccess: true,
       },
     })
   ).data;
@@ -299,8 +303,7 @@ try {
     expected: 403,
   });
   assert.equal(
-    (await http("/api-1/me", { token: operator.PURCHASES })).data
-      .displayName,
+    (await http("/api-1/me", { token: operator.PURCHASES })).data.fullName,
     "Integration Operator",
   );
   passed("Bootstrap, login, perfil operativo y aislamiento de tokens");
@@ -483,7 +486,7 @@ try {
       token: admin.INVENTORY,
       data: {
         expectedVersion: user.version,
-        displayName: "Usuario actualizado sin Kafka",
+        givenNames: "Usuario actualizado sin Kafka",
       },
     })
   ).data;
@@ -505,12 +508,9 @@ try {
   await eventually(
     "Outboxes y proyecciones tras reiniciar Kafka",
     async () => {
-      const catalog = await http(
-        `/api-3/products?search=INT-${suffix}`,
-        {
-          token: operator.PURCHASES,
-        },
-      );
+      const catalog = await http(`/api-3/products?search=INT-${suffix}`, {
+        token: operator.PURCHASES,
+      });
       return (
         catalog.data[0]?.entityVersion === product.version &&
         purchasesSql(

@@ -3,9 +3,9 @@ import type { Server } from 'node:http';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { AppModule } from '../src/app.module';
-import { RefreshSessionService } from '../src/auth/refresh-session.service';
+import { RefreshSessionService } from '../src/modules/auth/services/refresh-session.service';
 import { createAuthApplication } from '../src/bootstrap';
-import { UsersService } from '../src/users/users.service';
+import { UsersService } from '../src/modules/users/services/users.service';
 
 const PASSWORD = 'Sesion-Segura-2026';
 
@@ -59,7 +59,8 @@ describe('Refresh sessions (HTTP)', () => {
     await users.createUser(
       {
         email: 'sesion@techdistribution.com',
-        displayName: 'Usuario de sesión',
+        givenNames: 'Usuario de sesión',
+        firstSurname: 'Prueba',
         password: PASSWORD,
         assignments: [
           { system: 'INVENTORY', role: 'INVENTORY_MANAGER' },
@@ -72,7 +73,7 @@ describe('Refresh sessions (HTTP)', () => {
 
   afterEach(async () => {
     await dataSource.query(
-      'TRUNCATE users, user_systems, auth_audit_log, outbox_events CASCADE',
+      'TRUNCATE users, user_systems, logbook, outbox_events CASCADE',
     );
   });
 
@@ -123,6 +124,39 @@ describe('Refresh sessions (HTTP)', () => {
       'PURCHASES',
     ).expect(200);
     expect(body<TokenData>(purchaseResponse).data.tokens).toHaveLength(1);
+  });
+
+  it('exige acceso explícito a la consola para iniciar y renovar su sesión', async () => {
+    const consoleLogin = () =>
+      request(server).post('/api/auth/login').send({
+        email: 'sesion@techdistribution.com',
+        password: PASSWORD,
+      });
+    const denied = await consoleLogin().expect(401);
+    expect(body(denied).code).toBe('INVALID_CREDENTIALS');
+
+    await dataSource.query(
+      `UPDATE users SET console_access = true WHERE email = 'sesion@techdistribution.com'`,
+    );
+    const consoleCookies = setCookies(await consoleLogin().expect(200));
+    const appCookies = setCookies(await login('INVENTORY').expect(200));
+    const consoleRefresh = cookie(consoleCookies, 'td_refresh_console');
+    const consoleCsrf = cookie(consoleCookies, 'td_csrf_console');
+
+    await dataSource.query(
+      `UPDATE users SET console_access = false WHERE email = 'sesion@techdistribution.com'`,
+    );
+    await request(server)
+      .post('/api/auth/refresh')
+      .set('Cookie', [consoleRefresh, consoleCsrf])
+      .set('X-CSRF-Token', cookieValue(consoleCsrf))
+      .send({})
+      .expect(401);
+    // La sesión de la app del sistema no depende del acceso a la consola.
+    await refresh(
+      cookie(appCookies, 'td_refresh_inventory'),
+      cookie(appCookies, 'td_csrf_inventory'),
+    ).expect(200);
   });
 
   it('purges only families whose absolute expiry passed the grace period', async () => {
@@ -261,14 +295,14 @@ describe('Refresh sessions (HTTP)', () => {
          FROM refresh_sessions`,
     );
     expect(active).toBe('0');
-    const [audit] = await dataSource.query<
-      { action: string; details: Record<string, unknown> }[]
+    const [entry] = await dataSource.query<
+      { is_successful: boolean; new_data: Record<string, unknown> }[]
     >(
-      `SELECT action, details FROM auth_audit_log
+      `SELECT is_successful, new_data FROM logbook
         WHERE action = 'REFRESH_TOKEN_REUSE'`,
     );
-    expect(audit.action).toBe('REFRESH_TOKEN_REUSE');
-    expect(JSON.stringify(audit.details)).not.toContain(
+    expect(entry.is_successful).toBe(false);
+    expect(JSON.stringify(entry.new_data)).not.toContain(
       cookieValue(oldRefresh),
     );
   });

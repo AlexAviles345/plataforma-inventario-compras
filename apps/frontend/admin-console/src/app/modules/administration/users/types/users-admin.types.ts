@@ -6,11 +6,23 @@ export interface UserSystemAssignment {
   role: UserRole;
 }
 
-export interface AdminUser {
+/** Datos de la persona; los opcionales son null cuando no se capturaron. */
+export interface PersonData {
+  givenNames: string;
+  firstSurname: string;
+  secondSurname: string | null;
+  phone: string | null;
+  jobTitle: string | null;
+  employeeNumber: string | null;
+}
+
+export interface AdminUser extends PersonData {
   id: string;
   email: string;
-  displayName: string;
+  /** Nombre(s) y apellidos; lo calcula Auth. */
+  fullName: string;
   active: boolean;
+  consoleAccess: boolean;
   assignments: UserSystemAssignment[];
   version: number;
   createdAt: string;
@@ -27,18 +39,18 @@ export interface PaginatedAdminUsers {
   meta: PaginationMeta;
 }
 
-export interface CreateAdminUserInput {
+export interface CreateAdminUserInput extends PersonData {
   email: string;
-  displayName: string;
   password: string;
   assignments: UserSystemAssignment[];
+  consoleAccess: boolean;
 }
 
-export interface UpdateAdminUserInput {
+export interface UpdateAdminUserInput extends PersonData {
   email: string;
-  displayName: string;
   password?: string;
   active: boolean;
+  consoleAccess: boolean;
   assignments: UserSystemAssignment[];
   expectedVersion: number;
 }

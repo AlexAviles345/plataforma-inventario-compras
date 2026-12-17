@@ -1,7 +1,7 @@
 package com.techdistribution.inventory;
 
-import com.techdistribution.inventory.projection.DlqIncidentCommand;
-import com.techdistribution.inventory.snapshot.SnapshotCommand;
+import com.techdistribution.inventory.modules.projection.dlq.DlqIncidentCommand;
+import com.techdistribution.inventory.modules.snapshot.SnapshotCommand;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.ConfigurationPropertiesScan;

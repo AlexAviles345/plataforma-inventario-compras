@@ -1,7 +1,7 @@
 {
   "id": "/front-1/",
-  "name": "TechDistribution — Inventario y Compras",
-  "short_name": "TechDistribution",
+  "name": "TechDistribution Administración",
+  "short_name": "TD Administración",
   "lang": "es",
   "start_url": "/front-1/",
   "scope": "/front-1/",
@@ -20,9 +20,21 @@
       "type": "image/png"
     },
     {
+      "src": "/front-1/icons/app.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
       "src": "/front-1/icons/maskable.png",
       "sizes": "512x512",
       "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/front-1/icons/maskable.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
       "purpose": "maskable"
     }
   ]

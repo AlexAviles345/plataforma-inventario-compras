@@ -5,9 +5,9 @@ import { NestFactory, Reflector } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module';
-import { AuthExceptionFilter } from './common/http-exception.filter';
+import { AuthExceptionFilter } from './common/errors/http-exception.filter';
 import { createRequestContextMiddleware } from './common/request-context';
-import { ResponseEnvelopeInterceptor } from './common/response-envelope.interceptor';
+import { ResponseEnvelopeInterceptor } from './common/responses/response-envelope.interceptor';
 import { createValidationPipe } from './common/validation';
 
 const SESSION_ROUTES = [

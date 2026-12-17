@@ -221,6 +221,90 @@ Cambios que esto exige en las herramientas:
 | CI ([GitHub Actions y futuro Jenkins](../infrastructure/jenkins-github.md)) | Job, instalación, formato, lint, tipos, Vitest, Playwright e imagen independientes por proyecto |
 | `CORS_ORIGINS` del Gateway | Sin cambio: todo es mismo origen |
 
+### 6. Filtros fuera de la URL
+
+Los filtros, búsquedas y la paginación de los listados se guardan en el estado
+del historial (`history.state`) con el hook `useHistoryParams` de cada proyecto,
+que se usa igual que `useSearchParams`.
+
+- **Por qué.** Algunos filtros llevan datos personales (el nombre o correo de una
+  persona en la bitácora, el texto buscado). En la URL quedarían en el historial
+  y el autocompletado del navegador.
+- **Qué se conserva.** Recargar y atrás/adelante en la misma pestaña mantienen
+  los filtros. Al vencer la sesión, viajan en el estado hacia el inicio de
+  sesión y regresan con `returnTo`.
+- **Qué se pierde.** Abrir el listado filtrado en otra pestaña o compartirlo.
+- **Enlaces internos.** Abren una pantalla ya filtrada con `state` (por ejemplo,
+  `logbookLink` o `filtersState`), nunca con `?filtro=`. Una URL anterior que
+  todavía traiga filtros se respeta y la barra se limpia al cargar.
+- **Identificadores de detalle.** Siguen en la ruta (`/ordenes/<id>`): no dan
+  acceso por sí mismos, el backend valida token y rol, y lo requieren las
+  notificaciones, abrir en otra pestaña y el regreso tras iniciar sesión.
+
+### 7. Estructura interna común
+
+Los tres proyectos organizan `src/app` igual que la consola:
+
+```text
+src/app/
+  auth/login/        page.tsx y, en la consola, sus components, hooks, schemas…
+  router/            AppRouter, guardas y arranque de sesión
+  modules/
+    layout.tsx       layout operativo
+    <funcionalidad>/ page.tsx, <ruta>/page.tsx (detail, form, operation…)
+                     components/ hooks/ services/ types/ schemas/ utils/
+    administration/  users y logbook, exclusivos del ADMIN
+  shared/
+    components/      data-display/, layout/, ui/
+    config/          api-endpoints.ts, query-client.config.ts…
+    hooks/  notifications/  services/  stores/  types/  utils/
+```
+
+- **Una pantalla por `page.tsx`** en la carpeta de su ruta, con su `.spec` al lado.
+- **Una consulta de React Query por archivo** en `hooks/`, más un archivo de claves.
+- **Solo los servicios hablan con el Gateway.** Las rutas propias de un módulo
+  son constantes de su servicio; las compartidas (sesión, «mi cuenta»,
+  preferencias, avisos) están en `shared/config/api-endpoints.ts`.
+- **Alias:** `@shared`, `@modules`, `@auth` y `@/` (raíz de `src`).
+- **Copias por proyecto.** `logbook`, `users`, `notifications` y `shared` de
+  Inventario y Compras tienen la misma estructura y los mismos archivos; difieren
+  en su configuración (`*.config.ts`), en textos y estilos propios de cada
+  sistema y en los datos de sus pruebas.
+
+### 8. Movimiento común
+
+Las tres aplicaciones animan igual cada tipo de elemento. La identidad propia de
+cada una está en su color, iconografía y textos, no en el movimiento: quien pasa
+de una a otra encuentra los mismos patrones.
+
+| Tipo (`data-motion`) | Efecto | Entrada | Salida |
+| --- | --- | --- | --- |
+| `dialog`: diálogo centrado | desvanecido con acercamiento | 200 ms | 150 ms |
+| `panel`: panel lateral y menú móvil | deslizamiento desde su lado | 250 ms | 200 ms |
+| `popover`: menú, popover, lista desplegable y aviso | desvanecido con acercamiento leve | 150 ms | 100 ms |
+| `collapse`: sección desplegable | desvanecido con desplazamiento corto | 200 ms | 150 ms |
+| Fondo oscuro | desvanecido | igual que su diálogo | igual que su diálogo |
+
+- **Una sola curva**, `--motion-ease: cubic-bezier(0.2, 0, 0, 1)`: arranca
+  rápido y termina suave.
+- **Tokens en `globals.css`.** Cada proyecto define `--motion-ease` y
+  `--motion-<tipo>-enter|exit` con los mismos valores, y las clases
+  `motion-fade`, `motion-zoom`, `motion-pop`, `motion-slide-left|right`,
+  `motion-collapse` y `motion-view`. Cambiar un tiempo es editar su variable en
+  los tres proyectos.
+- **Consola.** Sus componentes shadcn leen los mismos tokens con utilidades de
+  Tailwind (`duration-(--motion-dialog-enter)`, `ease-(--motion-ease)`).
+- **Inventario y Compras.** `AccessibleDialog` anima siempre: centrado con
+  acercamiento y `placement` izquierdo o derecho con deslizamiento.
+  `usePresence` mantiene montado el elemento hasta que termina su salida
+  (`animationend`), así que los tiempos no se repiten en JavaScript. Mientras
+  sale queda `inert` y `aria-hidden`.
+- **Movimiento reducido.** Con `prefers-reduced-motion: reduce` las
+  animaciones se anulan y los elementos se cierran al instante. Las pruebas
+  con jsdom se comportan igual.
+- **Diálogos montados por su padre** (por ejemplo, Editar acceso u Otorgar
+  acceso) animan su entrada; al cerrarse, el padre los desmonta sin salida.
+
 ## Qué conserva la consola
 
 La consola mantiene Panel, Administración y sus vistas actuales de Inventario y

@@ -5,8 +5,8 @@ import { HttpResponse, http } from 'msw';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 
-import { AppRouter } from '@/app/router/AppRouter';
-import { useSessionStore } from '@/app/session/store';
+import { AppRouter } from './AppRouter';
+import { useSessionStore } from '@shared/stores/auth-session.store';
 import { mockApiServer } from '@/test/server';
 import { createAccessToken } from '@/test/token-fixture';
 

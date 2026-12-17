@@ -1,6 +1,7 @@
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 
 import { AuthLayout } from '@auth/layout';
+import { returnState } from '@shared/hooks/useHistoryParams';
 
 import { DevelopmentTokenAccess } from './components/DevelopmentTokenAccess';
 import { LoginFormCard } from './components/LoginFormCard';
@@ -13,12 +14,16 @@ function safeReturnPath(value: string | null): string {
 
 export function LoginPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
   const developmentTokenAccessEnabled =
     import.meta.env.DEV &&
     import.meta.env.VITE_ENABLE_DEV_TOKEN_ACCESS === 'true';
   const onAuthenticated = () => {
-    navigate(safeReturnPath(searchParams.get('returnTo')), { replace: true });
+    navigate(safeReturnPath(searchParams.get('returnTo')), {
+      replace: true,
+      state: returnState(location.state),
+    });
   };
 
   return (

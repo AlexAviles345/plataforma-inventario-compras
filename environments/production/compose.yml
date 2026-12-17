@@ -26,6 +26,9 @@ x-purchases-environment: &id001
   DB_PASSWORD: ${PURCHASES_DB_PASSWORD:?Configura PURCHASES_DB_PASSWORD}
   KAFKA_BOOTSTRAP_SERVERS: kafka:29092
   WEB_CONCURRENCY: "1"
+  # Con un solo proceso, cada flujo SSE de avisos ocupa uno de estos hilos.
+  GUNICORN_THREADS: "16"
+  NOTIFICATION_STREAMS_PER_WORKER: "8"
 x-purchases-runtime:
   image: ${IMAGE_PREFIX:-techdistribution}/purchases:${IMAGE_TAG:?Configura IMAGE_TAG}
   pull_policy: never
@@ -98,6 +101,9 @@ services:
     command:
       - --innodb-buffer-pool-size=128M
       - --performance-schema=OFF
+      # La bitácora usa triggers; con binlog activo, MySQL solo deja crearlos a un
+      # usuario sin SUPER si se confía en sus creadores.
+      - --log-bin-trust-function-creators=1
     healthcheck:
       test:
         - CMD-SHELL
@@ -176,7 +182,9 @@ services:
       NODE_OPTIONS: --max-old-space-size=256
       OUTBOX_PUBLISHER_ENABLED: "false"
       BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:?Configura BOOTSTRAP_ADMIN_EMAIL}
-      BOOTSTRAP_ADMIN_DISPLAY_NAME: ${BOOTSTRAP_ADMIN_DISPLAY_NAME:-Administrador}
+      BOOTSTRAP_ADMIN_GIVEN_NAMES: ${BOOTSTRAP_ADMIN_GIVEN_NAMES:-Administrador}
+      BOOTSTRAP_ADMIN_FIRST_SURNAME: ${BOOTSTRAP_ADMIN_FIRST_SURNAME:-Principal}
+      BOOTSTRAP_ADMIN_SECOND_SURNAME: ${BOOTSTRAP_ADMIN_SECOND_SURNAME:-}
       BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:?Configura BOOTSTRAP_ADMIN_PASSWORD}
     entrypoint: []
     command:

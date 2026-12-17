@@ -23,8 +23,20 @@ permanece en `td_refresh_purchases` (`HttpOnly`), el CSRF en
 pestañas de Compras mediante `techdistribution-session-purchases`.
 
 La Fase 3A incluye el layout operativo, el resumen de estadísticas y el listado
-de órdenes con paginación y filtros persistidos en la URL. El filtro por
+de órdenes con paginación y filtros guardados en el estado del historial, fuera de la URL. El filtro por
 solicitante únicamente se muestra y se envía para sesiones `ADMIN`.
+
+El módulo Usuarios (solo ADMIN de Compras) lista quién tiene acceso a Compras,
+da acceso a una cuenta existente buscándola por correo o crea una nueva, cambia
+su rol o le retira el acceso. Nombre, contraseña y estado solo se editan en
+cuentas que usan únicamente Compras; las demás se administran desde la consola.
+
+El módulo Bitácora (solo ADMIN de Compras) lista las operaciones de Compras
+con filtros por periodo, resultado, origen, acción y texto, guardados fuera de
+la URL. El detalle muestra los cambios, el estado completo del registro
+reconstruido a esa fecha y su historial; cada operación tiene una vista
+dedicada en `/bitacora/<id>`. El detalle de una orden ofrece «Ver en bitácora»
+solo a ese rol.
 
 La Fase 3B incorpora la creación y edición de borradores, el selector de la
 proyección `GET /api-3/products`, importes exactos con `decimal.js`,

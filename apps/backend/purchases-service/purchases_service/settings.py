@@ -201,8 +201,11 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "rest_framework",
     "drf_spectacular",
-    "orders",
-    "projections",
+    "apps.orders",
+    "apps.projections",
+    "apps.preferences",
+    "apps.notifications",
+    "apps.logbook",
 ]
 
 MIDDLEWARE = [

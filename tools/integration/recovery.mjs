@@ -236,7 +236,8 @@ print(len(a.describe_consumer_groups([g])[g].result(timeout=15).members))`).trim
       expected: 201,
       data: {
         email: `disabled-${suffix}@example.com`,
-        displayName: "Desactivar integración",
+        givenNames: "Desactivar",
+        firstSurname: "Integración",
         password: "Disabled-Segura-2026",
         assignments: [{ system: "PURCHASES", role: "PURCHASES_AGENT" }],
       },
@@ -244,7 +245,11 @@ print(len(a.describe_consumer_groups([g])[g].result(timeout=15).members))`).trim
   ).data;
   const login = await http("/api-1/login", {
     method: "POST",
-    data: { email: disabled.email, password: "Disabled-Segura-2026" },
+    data: {
+      email: disabled.email,
+      password: "Disabled-Segura-2026",
+      system: "PURCHASES",
+    },
   });
   await http(`/api-1/users/${disabled.id}`, {
     method: "PUT",
@@ -264,7 +269,11 @@ print(len(a.describe_consumer_groups([g])[g].result(timeout=15).members))`).trim
   });
   await http("/api-1/login", {
     method: "POST",
-    data: { email: disabled.email, password: "Disabled-Segura-2026" },
+    data: {
+      email: disabled.email,
+      password: "Disabled-Segura-2026",
+      system: "PURCHASES",
+    },
     expected: 401,
   });
   assert.equal(

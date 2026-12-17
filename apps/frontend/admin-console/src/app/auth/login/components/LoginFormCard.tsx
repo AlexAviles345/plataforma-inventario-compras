@@ -18,6 +18,7 @@ import {
 } from '@shared/components/ui/card';
 import { Input } from '@shared/components/ui/input';
 import { Label } from '@shared/components/ui/label';
+import { GatewayApiError } from '@shared/services/gateway-api-error';
 
 import { useLoginForm } from '../hooks/useLoginForm';
 
@@ -38,6 +39,13 @@ function LoginError({ error }: { error: unknown }) {
       className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive"
     >
       <p className="font-medium">{message}</p>
+      {error instanceof GatewayApiError &&
+        error.code === 'INVALID_CREDENTIALS' && (
+          <p className="mt-1 text-xs">
+            Esta consola requiere un acceso explícito. Si trabajas en Inventario
+            o Compras, entra desde la app de tu sistema.
+          </p>
+        )}
     </div>
   );
 }

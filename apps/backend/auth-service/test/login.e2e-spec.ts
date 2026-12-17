@@ -9,15 +9,15 @@ import {
   AdminGuard,
   CurrentPrincipal,
   type Principal,
-} from '../src/auth/admin.guard';
-import { AuthModule } from '../src/auth/auth.module';
+} from '../src/modules/auth/guards/admin.guard';
+import { AuthModule } from '../src/modules/auth/auth.module';
 import { createAuthApplication } from '../src/bootstrap';
-import { PasswordHasher } from '../src/users/password-hasher';
+import { PasswordHasher } from '../src/modules/users/services/password-hasher';
 import {
   UsersService,
   type CreateUserInput,
   type UserView,
-} from '../src/users/users.service';
+} from '../src/modules/users/services/users.service';
 
 /** Ruta administrativa de prueba hasta que existan las de la fase 5. */
 @Controller('probe-admin')
@@ -86,7 +86,8 @@ describe('Login and admin authorization (HTTP)', () => {
     users.createUser(
       {
         email: 'usuario@techdistribution.com',
-        displayName: 'Usuario',
+        givenNames: 'Usuario',
+        firstSurname: 'Prueba',
         password: PASSWORD,
         assignments: [],
         ...overrides,
@@ -148,6 +149,7 @@ describe('Login and admin authorization (HTTP)', () => {
         { system: 'INVENTORY', role: 'ADMIN' },
         { system: 'PURCHASES', role: 'ADMIN' },
       ],
+      consoleAccess: true,
     });
     manager = await createUser({
       email: 'gestor@techdistribution.com',
@@ -158,7 +160,7 @@ describe('Login and admin authorization (HTTP)', () => {
   afterEach(async () => {
     jest.restoreAllMocks();
     await dataSource.query(
-      'TRUNCATE users, user_systems, auth_audit_log, outbox_events CASCADE',
+      'TRUNCATE users, user_systems, logbook, outbox_events CASCADE',
     );
     await dataSource.query('UPDATE systems SET access_token_ttl_seconds = 900');
   });
@@ -249,6 +251,15 @@ describe('Login and admin authorization (HTTP)', () => {
         ]),
       );
 
+      // Sin acceso a la consola el login sin sistema falla como cualquier otro.
+      await login({
+        email: 'gestor@techdistribution.com',
+        password: PASSWORD,
+      }).expect(401);
+      await dataSource.query(
+        `UPDATE users SET console_access = true WHERE id = $1`,
+        [manager.id],
+      );
       const managerResponse = await login({
         email: 'gestor@techdistribution.com',
         password: PASSWORD,
@@ -325,6 +336,70 @@ describe('Login and admin authorization (HTTP)', () => {
       }
     });
 
+    it('records every attempt and its real cause in the logbook', async () => {
+      const attempts: [Record<string, unknown>, number][] = [
+        [{ email: manager.email, password: 'Incorrecta-123' }, 401],
+        [{ email: 'nadie@techdistribution.com', password: PASSWORD }, 401],
+        [
+          { email: manager.email, password: PASSWORD, system: 'PURCHASES' },
+          401,
+        ],
+        [
+          { email: manager.email, password: PASSWORD, system: 'INVENTORY' },
+          200,
+        ],
+      ];
+      for (const [payload, status] of attempts)
+        expect((await login({ system: 'INVENTORY', ...payload })).status).toBe(
+          status,
+        );
+
+      const rows = await dataSource.query<Record<string, unknown>[]>(
+        `SELECT action, is_successful, error_message, user_application,
+                user_role, new_data
+           FROM logbook WHERE module = 'Sesiones' ORDER BY id`,
+      );
+      expect(rows).toEqual([
+        {
+          action: 'LOGIN_FAILED',
+          is_successful: false,
+          error_message: 'Contraseña incorrecta',
+          user_application: manager.id,
+          user_role: null,
+          new_data: { email: manager.email, system: 'INVENTORY' },
+        },
+        {
+          action: 'LOGIN_FAILED',
+          is_successful: false,
+          error_message: 'Correo no registrado',
+          user_application: null,
+          user_role: null,
+          new_data: {
+            email: 'nadie@techdistribution.com',
+            system: 'INVENTORY',
+          },
+        },
+        {
+          action: 'LOGIN_FAILED',
+          is_successful: false,
+          error_message: 'Sin acceso a PURCHASES',
+          user_application: manager.id,
+          user_role: null,
+          new_data: { email: manager.email, system: 'PURCHASES' },
+        },
+        {
+          action: 'LOGIN_SUCCEEDED',
+          is_successful: true,
+          error_message: null,
+          user_application: manager.id,
+          user_role: 'INVENTORY:INVENTORY_MANAGER',
+          new_data: { system: 'INVENTORY' },
+        },
+      ]);
+      // La contraseña intentada nunca llega a la bitácora.
+      expect(JSON.stringify(rows)).not.toContain('Incorrecta-123');
+    });
+
     it('runs one Argon2 verification even when the user does not exist', async () => {
       const verify = jest.spyOn(PasswordHasher.prototype, 'verify');
       await login({
@@ -370,6 +445,8 @@ describe('Login and admin authorization (HTTP)', () => {
           email: 'admin@techdistribution.com',
           role: 'ADMIN',
           system,
+          adminSystems: ['INVENTORY', 'PURCHASES'],
+          consoleAccess: true,
         });
       }
     });

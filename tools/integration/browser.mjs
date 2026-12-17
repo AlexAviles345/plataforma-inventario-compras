@@ -105,9 +105,18 @@ export async function verifyBrowser({
     // Recorrer la recuperación visible una vez; un fallo persistente no se acepta.
     if (await retry.isVisible()) await retry.click();
     await expect(summary).toBeVisible();
-    await expect(
-      inventory.getByRole("button", { name: "Mi cuenta", exact: true }),
-    ).toContainText("Integration Operator");
+    // El botón muestra el rol de esta app; el nombre real del perfil de Auth
+    // aparece dentro del diálogo "Mi cuenta".
+    const inventoryAccount = inventory.getByRole("button", {
+      name: "Mi cuenta",
+      exact: true,
+    });
+    await expect(inventoryAccount).toContainText("Gestor de inventario");
+    await inventoryAccount.click();
+    await expect(inventory.getByRole("dialog")).toContainText(
+      "Integration Operator",
+    );
+    await inventory.keyboard.press("Escape");
     await inventory.goto(base + "/front-2/productos");
     const skuResponse = inventory.waitForResponse((response) => {
       const url = new URL(response.url());
@@ -142,13 +151,15 @@ export async function verifyBrowser({
     await purchases.getByLabel("Correo electrónico").fill(email);
     await purchases.getByLabel("Contraseña", { exact: true }).fill(password);
     await purchases.locator('form button[type="submit"]').click();
+    // Navegar antes de que termine el login cancela la petición y deja la app
+    // sin sesión; la app sale de /login solo cuando el login se confirmó.
+    await purchases.waitForURL((url) => !url.pathname.endsWith("/login"));
     await purchases.goto(base + "/front-3/ordenes/nueva");
     await expect(
       purchases.getByLabel("Proveedor", { exact: true }),
     ).toBeVisible();
     const suggestions = purchases.waitForResponse(
-      (response) =>
-        new URL(response.url()).pathname === "/api-3/suppliers",
+      (response) => new URL(response.url()).pathname === "/api-3/suppliers",
     );
     await purchases
       .getByLabel("Proveedor", { exact: true })
@@ -233,9 +244,15 @@ export async function verifyBrowser({
       .fill("integration-admin@example.com");
     await admin.getByLabel("Contraseña", { exact: true }).fill(password);
     await admin.locator('form button[type="submit"]').click();
-    await expect(
-      admin.getByRole("button", { name: "Mi cuenta", exact: true }),
-    ).toContainText("Integration Admin");
+    const adminAccount = admin.getByRole("button", {
+      name: "Mi cuenta",
+      exact: true,
+    });
+    await expect(adminAccount).toContainText("Administrador");
+    await adminAccount.click();
+    await expect(admin.getByRole("dialog")).toContainText("Integration Admin");
+    await admin.keyboard.press("Escape");
+    await expect(admin.getByRole("dialog")).toHaveCount(0);
     await admin.screenshot({
       path: path.join(artifacts, "admin-real.png"),
       fullPage: true,

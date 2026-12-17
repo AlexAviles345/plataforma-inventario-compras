@@ -100,6 +100,9 @@ const DASHBOARD_LISTS = new Set([
   '/api-1/users',
   '/api-2/products',
   '/api-3/orders',
+  '/api-1/logbook',
+  '/api-2/logbook',
+  '/api-3/logbook',
 ]);
 
 /**
@@ -118,7 +121,15 @@ async function mockDashboardData(page: Page): Promise<string[]> {
           data: {
             id: 'fixture',
             email: 'usuario@techdistribution.test',
-            displayName: 'Usuario de prueba',
+            givenNames: 'Usuario',
+            firstSurname: 'de prueba',
+            secondSurname: null,
+            fullName: 'Usuario de prueba',
+            phone: null,
+            jobTitle: null,
+            employeeNumber: null,
+            consoleAccess: true,
+            createdAt: '2026-12-01T10:00:00.000Z',
             assignments: [],
           },
         },
@@ -140,6 +151,39 @@ async function mockDashboardData(page: Page): Promise<string[]> {
         }),
       });
 
+    if (
+      route.request().method() === 'GET' &&
+      url.pathname === '/api-1/me/preferences'
+    ) {
+      await ok({ theme: 'system', updatedAt: null });
+      return;
+    }
+    if (
+      route.request().method() === 'GET' &&
+      url.pathname === '/api-1/me/notifications'
+    ) {
+      await ok({
+        items: [
+          {
+            id: '00000000-0000-4000-8000-0000000000a1',
+            type: 'ACCESS_CHANGED',
+            title: 'Te dieron acceso a la consola',
+            body: 'Ahora tienes: Inventario · Administrador.',
+            link: null,
+            createdAt: new Date().toISOString(),
+            readAt: null,
+          },
+        ],
+        nextCursor: null,
+        unreadCount: 1,
+      });
+      return;
+    }
+    if (url.pathname === '/api-1/me/notifications/stream') {
+      // Sin flujo en vivo la campana consulta cada cierto tiempo.
+      await route.fulfill({ status: 503, body: '' });
+      return;
+    }
     if (route.request().method() === 'GET' && url.pathname in DASHBOARD_STATS) {
       await ok(DASHBOARD_STATS[url.pathname]);
       return;
@@ -184,20 +228,31 @@ test('un administrador inicia sesión una vez y ve todas sus secciones autorizad
   await expect(
     page.getByRole('link', { name: 'Usuarios', exact: true }),
   ).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Bitácora' })).toBeVisible();
+  const bell = page.getByRole('button', { name: 'Avisos, 1 sin leer' });
+  await bell.click();
+  await expect(page.getByText('Te dieron acceso a la consola')).toBeVisible();
+  await page.keyboard.press('Escape');
   const accountTrigger = page.getByRole('button', { name: 'Mi cuenta' });
   await expect(accountTrigger).toContainText('Administrador');
   await accountTrigger.click();
   const accountDialog = page.getByRole('dialog');
   await expect(
-    accountDialog.getByRole('heading', { name: 'Mi cuenta' }),
+    accountDialog.getByRole('heading', { name: 'Usuario de prueba' }),
   ).toBeVisible();
+  await expect(accountDialog.getByText('Datos de la persona')).toBeVisible();
   await expect(accountDialog.getByLabel('Contraseña actual')).toHaveCount(0);
-  await accountDialog.getByRole('button', { name: /Seguridad/ }).click();
+  await accountDialog.getByRole('tab', { name: 'Seguridad' }).click();
   await expect(accountDialog.getByLabel('Contraseña actual')).toBeVisible();
-  await accountDialog
-    .getByRole('button', { name: 'Volver a mi perfil' })
-    .click();
-  await page.keyboard.press('Escape');
+  // Con una contraseña a medio escribir, un clic fuera no descarta el cambio.
+  await accountDialog.getByLabel('Contraseña actual').fill('secret');
+  await page.mouse.click(5, 5);
+  await expect(accountDialog.getByLabel('Contraseña actual')).toHaveValue(
+    'secret',
+  );
+  await accountDialog.getByRole('tab', { name: 'Perfil' }).click();
+  // En el perfil, un clic fuera cierra el panel.
+  await page.mouse.click(5, 5);
   await expect(accountDialog).toHaveCount(0);
   await expect(page.locator('header a[href="/front-2/"]')).toHaveCount(0);
   await expect(page.locator('header a[href="/front-3/"]')).toHaveCount(0);

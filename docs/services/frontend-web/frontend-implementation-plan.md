@@ -34,7 +34,7 @@ Este documento detalla la arquitectura modular mejorada, las decisiones tecnoló
 
 ### 1.3 Estado de Servidor, Caché y Comunicación con el API Gateway
 
-- **TanStack Query v5 (React Query):** gestión de caché, estados de carga, paginación sincronizada con URL (`page`, `limit`), invalidación selectiva tras mutaciones y política automática de reintentos ante `409 PROJECTION_NOT_READY` respetando el header `Retry-After` (`2s`).
+- **TanStack Query v5 (React Query):** gestión de caché, estados de carga, paginación guardada en el estado del historial (`page`, `limit`), invalidación selectiva tras mutaciones y política automática de reintentos ante `409 PROJECTION_NOT_READY` respetando el header `Retry-After` (`2s`).
 - **Cliente HTTP (`Axios` o `ky` tipado) con Interceptores:**
   1. **Interceptor de Autenticación:** inyecta `Authorization: Bearer <accessToken>` seleccionando el token del sistema requerido por el módulo (`INVENTORY` o `PURCHASES`).
   2. **Interceptor de Idempotencia:** adjunta `Idempotency-Key: <uuid>` en `POST /api/purchases/orders`, `submit` y `cancel`, reutilizando la misma clave si se reintenta la misma operación por fallo de red.
@@ -98,8 +98,10 @@ apps/frontend/admin-console/
 │   │   │   ├── administration/                         # Dominio Auth (exclusivo rol ADMIN)
 │   │   │   │   ├── users/                              # Gestión de usuarios y asignaciones { system, role }
 │   │   │   │   │   ├── components/
-│   │   │   │   │   │   ├── UserCreateDialog.tsx
-│   │   │   │   │   │   ├── UserEditSheet.tsx           # Edición con expectedVersion y active toggle
+│   │   │   │   │   │   ├── UserAccountFields.tsx       # Correo, nombre y contraseña (alta y edición)
+│   │   │   │   │   │   ├── UserEditForm.tsx            # Edición con expectedVersion y active toggle
+│   │   │   │   │   │   ├── UserEditConfirmDialog.tsx   # Resumen de cambios antes de guardar
+│   │   │   │   │   │   ├── UserFormLayout.tsx          # Encabezado, secciones y barra de acciones
 │   │   │   │   │   │   ├── UserSystemAssignmentsField.tsx
 │   │   │   │   │   │   └── UsersTable.tsx
 │   │   │   │   │   ├── config/
@@ -257,6 +259,8 @@ apps/frontend/admin-console/
 - **Evidencia de cierre:**
   - Scaffold de React/Vite con puerto fijo `5173`, alias de TypeScript/Vite y proxy `/api` configurable mediante `API_PROXY_TARGET`.
   - Dieciséis primitivas `shadcn/ui`, tema claro/oscuro y tokens semánticos compartidos.
+  - El tema de la consola (Claro, Oscuro o Según el sistema) se elige en "Mi cuenta", se guarda en la cuenta (`GET`/`PUT /api/auth/me/preferences`) y se aplica al iniciar sesión en cualquier equipo; durante la sesión se recuerda con la clave `techdistribution.console.theme`, distinta de las de Inventario y Compras, y se borra al cerrarla. El inicio de sesión siempre se ve en claro.
+  - La campana del encabezado muestra los avisos de la consola (`/api/auth/me/notifications`, E9) con carga progresiva, marcar como leído y conteo en vivo por SSE; un aviso nuevo aparece como toast.
   - Contratos de éxito/error/paginación y catálogo transversal de códigos de error.
   - Utilidades de dinero exacto con `decimal.js`, validación `numeric(18,2)` y fechas ISO 8601 UTC.
   - Scripts reproducibles `dev`, `build`, `typecheck`, `lint`, `format` y `format:check`.
@@ -317,7 +321,7 @@ apps/frontend/admin-console/
      - Panel deslizable (`Sheet`) que consulta `GET /api/purchases/orders/{id}/history` y representa en una línea de tiempo cada versión confirmada (`CREATED`, `UPDATED`, `SUBMITTED`, `CANCELLED`), actor, `requestId` y resumen de cambios.
 
 - **Evidencia de cierre:**
-  - Listado TanStack Table paginado con filtros sincronizados en URL, filtro administrativo por solicitante y tarjetas de resumen.
+  - Listado TanStack Table paginado con filtros en el estado del historial (no en la URL), filtro administrativo por solicitante y tarjetas de resumen.
   - Alta y edición maestro-detalle de 1 a 100 líneas con Zod, UUID únicos, cantidades enteras y cálculo monetario exacto con `decimal.js`.
   - Borrador recuperable en `sessionStorage`, clave idempotente conservada ante resultados inciertos y rotación ante conflicto.
   - Detalle que preserva snapshots históricos y compara separadamente nombre, SKU, unidad, estado y stock del catálogo actual.
@@ -345,7 +349,7 @@ La captura manual por UUID fue sustituida en la Fase 4 por un selector buscable 
      - Provee un selector buscable de productos activos para facilitar la captura de líneas en órdenes cuando el usuario cuenta con acceso al catálogo o caché local.
 
 - **Evidencia de cierre:**
-  - Catálogo TanStack Table paginado con búsqueda, filtro de estado, tarjetas de resumen y parámetros sincronizados en URL.
+  - Catálogo TanStack Table paginado con búsqueda, filtro de estado, tarjetas de resumen y parámetros en el estado del historial (no en la URL).
   - Alta validada con React Hook Form + Zod, normalización de SKU y mapeo de errores de campo emitidos por el Gateway.
   - Edición con `expectedVersion`, conflicto concurrente explícito, motivo obligatorio para ajustes de stock y advertencia de desactivación lógica.
   - Consumo encapsulado en `products.service.ts` de las rutas `GET`, `POST` y `PUT` del catálogo usando exclusivamente el token `INVENTORY` y el Gateway.
@@ -362,16 +366,17 @@ La captura manual por UUID fue sustituida en la Fase 4 por un selector buscable 
 **Objetivo:** Implementar las pantallas exclusivas para el rol `ADMIN` conectadas a `/api/auth/users` y `/api/auth/systems`.
 
 - **Entregables:**
-  1. **Gestión de Usuarios y Asignaciones (`users/page.tsx`, `UserCreateDialog.tsx`, `UserEditSheet.tsx`):**
-     - Creación de usuarios (`POST /api/auth/users`) con `email`, `displayName`, contraseña inicial y matriz de asignaciones `{ system, role }` (máximo una por sistema: `INVENTORY` con `ADMIN | INVENTORY_MANAGER` y `PURCHASES` con `ADMIN | PURCHASES_AGENT`).
+  1. **Gestión de Usuarios y Asignaciones (`users/page.tsx`, `users/new/page.tsx`, `users/edit/page.tsx`):**
+     - Creación de usuarios (`POST /api/auth/users`) con `email`, nombre(s) y apellidos, teléfono, puesto y número de empleado opcionales, contraseña inicial y matriz de asignaciones `{ system, role }` (máximo una por sistema: `INVENTORY` con `ADMIN | INVENTORY_MANAGER` y `PURCHASES` con `ADMIN | PURCHASES_AGENT`).
      - Actualización (`PUT /api/auth/users/{id}`) con `expectedVersion`, edición de asignaciones y desactivación (`active: false`), mostrando el error de protección si se intenta desactivar al último administrador activo.
+     - Alta y edición en páginas completas (`/administration/users/new` y `/administration/users/:userId/edit`); la edición carga el usuario con `GET /api/auth/users/{id}` y pide confirmación con el resumen de cambios antes de guardar.
   2. **Configuración de Sistemas y Vigencia JWT — retirada:** la pantalla y los endpoints `/api/auth/systems` se eliminaron después de la fase. La vigencia de cada sistema queda en el valor sembrado por migración, acotado por `JWT_MAX_TTL_SECONDS`.
 
 - **Evidencia de cierre:**
-  - Ruta `/administration/users` protegida por rol `ADMIN` y cargada de forma diferida.
+  - Rutas `/administration/users`, `/administration/users/new` y `/administration/users/:userId/edit` protegidas por rol `ADMIN` y cargadas de forma diferida.
   - Formularios React Hook Form + Zod para creación y actualización de usuarios, normalización de correo, contraseña inicial no persistida y matriz válida de un rol por sistema.
   - Actualización de usuario con `expectedVersion`, desactivación lógica, aviso de protección del último administrador y manejo normalizado de errores del Gateway.
-  - Catálogo paginado de usuarios con metadatos del servidor, parámetros de página en URL y refresco automático tras crear o actualizar.
+  - Catálogo paginado de usuarios con metadatos del servidor, parámetros de página en el estado del historial (no en la URL) y refresco automático tras crear o actualizar.
 
 Las operaciones de catálogo, alta y actualización pueden validarse extremo a extremo contra Auth.
 

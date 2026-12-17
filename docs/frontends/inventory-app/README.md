@@ -71,6 +71,20 @@ el catálogo. E2 permite mostrar el nombre y consultar las asignaciones actuales
 "Mi cuenta" también permite cambiar la contraseña central y cerrar las sesiones
 de las tres aplicaciones.
 
+En "Mi cuenta" también se elige el tema: Claro, Oscuro o Según el sistema. Se
+guarda en la cuenta con `GET`/`PUT /api/inventory/me/preferences`, así que se
+aplica al iniciar sesión en otro equipo y no cambia el tema de Compras ni de la
+consola. Mientras dura la sesión se recuerda con la clave
+`techdistribution.inventory.theme` y `public/theme-init.js` lo aplica antes del
+primer pintado (la CSP no permite scripts en línea). Al cerrar sesión se borra.
+El inicio de sesión y "sin acceso" siempre se ven en claro.
+
+La campana del encabezado muestra los avisos de Inventario ([E9](../new-endpoints.md#e9-avisos-apiauthinventorypurchasesmenotifications)):
+existencias bajas o agotadas de un producto que ajustó otra persona y cambios en
+el propio acceso. El panel carga 20 avisos y trae más al llegar al final; abrir
+un aviso lo marca como leído y lleva al producto. El conteo se actualiza en vivo
+por SSE y, si el flujo no está disponible, cada 30 s.
+
 ## Reglas de negocio que la app respeta
 
 - **Control optimista.** Toda edición y ajuste envía la `version` leída como
@@ -137,7 +151,7 @@ de las tres aplicaciones.
 | --- | --- | --- |
 | Historial E3 | Implementada | Endpoint, OpenAPI y pruebas HTTP sobre MySQL real en `ProductApiTests` |
 | Base independiente y sesión | Implementada | Lockfile propio, tokens en memoria, Web Lock y canal de logout contractuales |
-| Catálogo y resumen | Implementada | TanStack Query/Table, filtros en URL, búsquedas y estadísticas |
+| Catálogo y resumen | Implementada | TanStack Query/Table, filtros en el estado del historial (no en la URL), búsquedas y estadísticas |
 | Operaciones de producto | Implementada | Zod/RHF, errores por campo, control optimista y confirmación de desactivación |
 | Ajustes e historial | Implementada | Existencia absoluta, motivo obligatorio, protección de rangos y auditoría paginada |
 | Resiliencia y accesibilidad | Implementada | Reintentos acotados, offline sin cola, foco, etiquetas y objetivos táctiles |

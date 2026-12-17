@@ -6,7 +6,7 @@ import {
 } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { DataSource } from 'typeorm';
-import { SkipEnvelope } from './common/api-response';
+import { SkipEnvelope } from './common/responses/api-response';
 
 interface HealthResponse {
   status: 'ok' | 'ready' | 'unavailable';

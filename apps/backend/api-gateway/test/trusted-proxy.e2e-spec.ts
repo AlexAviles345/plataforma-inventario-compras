@@ -48,9 +48,9 @@ describe('Authentication quotas behind a trusted proxy', () => {
         .send({});
     for (let index = 0; index < 10; index++) {
       const response = await login('198.51.100.1').expect(200);
-      expect(
-        (response.body as Record<string, unknown>)['x-forwarded-for'],
-      ).toBeUndefined();
+      const headers = response.body as Record<string, unknown>;
+      expect(headers['x-forwarded-for']).toBeUndefined();
+      expect(headers['x-client-ip']).toBe('198.51.100.1');
     }
     await login('198.51.100.1').expect(429);
     await login('198.51.100.2').expect(200);

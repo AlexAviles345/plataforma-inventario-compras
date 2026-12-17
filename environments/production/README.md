@@ -165,6 +165,12 @@ npm run prod:down
 ```
 
 `prod:down` conserva los volúmenes. No uses `down --volumes` sobre datos reales.
+
+MySQL arranca con `--log-bin-trust-function-creators=1` porque la migración `V9`
+de Inventory crea los triggers de la bitácora con `inventory_user`, sin `SUPER`.
+En un servidor ya desplegado, el siguiente despliegue recrea `mysql-inventory`
+con esa opción antes de que Inventory migre. Si prefieres no reiniciar MySQL,
+ejecuta una vez como root `SET PERSIST log_bin_trust_function_creators = 1;`.
 Antes de una actualización, respalda y prueba la restauración de las tres bases
 y revisa la compatibilidad de las migraciones con un rollback. No basta con
 volver a una imagen anterior si una migración cambió los datos o el esquema.

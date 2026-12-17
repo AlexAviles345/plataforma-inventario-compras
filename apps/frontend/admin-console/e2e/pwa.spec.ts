@@ -36,7 +36,7 @@ test('abre una ruta sin red, conserva solo recursos públicos y permite reintent
   expect(resources.some((path) => path.endsWith('.js'))).toBe(true);
   expect(
     resources.every((path) =>
-      /^\/front-1\/(assets\/.*\.(js|css)|icons\/.*\.png|offline\.html)$/.test(
+      /^\/front-1\/(assets\/.*\.(js|css)|icons\/.*\.(png|svg)|offline\.html)$/.test(
         path,
       ),
     ),

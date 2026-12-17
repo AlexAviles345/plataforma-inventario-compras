@@ -2,7 +2,7 @@ package com.techdistribution.inventory.security;
 
 import com.techdistribution.inventory.common.api.ApiException;
 import com.techdistribution.inventory.common.web.ErrorResponseWriter;
-import com.techdistribution.inventory.projection.UserAccessVerifier;
+import com.techdistribution.inventory.modules.projection.UserAccessVerifier;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;

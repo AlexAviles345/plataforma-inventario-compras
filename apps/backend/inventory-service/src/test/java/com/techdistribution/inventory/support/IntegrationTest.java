@@ -44,6 +44,10 @@ public abstract class IntegrationTest {
         jdbc.sql("DELETE FROM inbox_events").update();
         jdbc.sql("DELETE FROM user_projections").update();
         jdbc.sql("DELETE FROM dlq_incidents").update();
+        jdbc.sql("DELETE FROM user_preferences").update();
+        jdbc.sql("DELETE FROM notifications").update();
+        // Los DELETE anteriores dejan filas en la bitácora; solo TRUNCATE la vacía.
+        jdbc.sql("TRUNCATE TABLE logbook").update();
         projectUser(Tokens.MANAGER_ID, true, "[{\"system\":\"INVENTORY\",\"role\":\"INVENTORY_MANAGER\"}]");
     }
 
@@ -53,9 +57,9 @@ public abstract class IntegrationTest {
                 .param("id", userId.toString())
                 .update();
         jdbc.sql("""
-                INSERT INTO user_projections (user_id, email, display_name, active, assignments, entity_version,
-                                              source_event_id, source_event_at, projected_at)
-                VALUES (UUID_TO_BIN(:id), 'gestor@techdistribution.test', 'Gestor', :active, :assignments, 1,
+                INSERT INTO user_projections (user_id, email, given_names, first_surname, active, assignments,
+                                              entity_version, source_event_id, source_event_at, projected_at)
+                VALUES (UUID_TO_BIN(:id), 'gestor@techdistribution.test', 'Gestor', 'Pérez', :active, :assignments, 1,
                         UUID_TO_BIN(:eventId), UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))
                 """)
                 .param("id", userId.toString())

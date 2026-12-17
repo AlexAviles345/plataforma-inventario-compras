@@ -37,7 +37,15 @@ async function mockApi(context: BrowserContext) {
           data: {
             id: 'fixture',
             email: 'usuario@techdistribution.test',
-            displayName: 'Usuario de prueba',
+            givenNames: 'Usuario',
+            firstSurname: 'de prueba',
+            secondSurname: null,
+            fullName: 'Usuario de prueba',
+            phone: null,
+            jobTitle: null,
+            employeeNumber: null,
+            consoleAccess: false,
+            createdAt: '2026-12-01T10:00:00.000Z',
             assignments: [],
           },
         },
@@ -48,11 +56,34 @@ async function mockApi(context: BrowserContext) {
     const request = route.request();
     const url = new URL(request.url());
     const path = url.pathname;
+    if (path === '/api-2/me/notifications/stream') {
+      // Sin flujo en vivo la campana consulta cada cierto tiempo.
+      await route.fulfill({ status: 503, body: '' });
+      return;
+    }
     let data: unknown;
     if (path === '/api-1/login') {
       expect(request.postDataJSON().system).toBe('INVENTORY');
       data = { accessToken: token(), tokenType: 'Bearer', expiresIn: 900 };
     } else if (path === '/api-1/logout') data = null;
+    else if (path === '/api-2/me/notifications')
+      data = {
+        items: [
+          {
+            id: '00000000-0000-4000-8000-0000000000b1',
+            type: 'LOW_STOCK',
+            title: 'Existencias bajas',
+            body: 'Mouse (MOU-1) bajó a 3 unidades.',
+            link: '/productos',
+            createdAt: new Date().toISOString(),
+            readAt: null,
+          },
+        ],
+        nextCursor: null,
+        unreadCount: 1,
+      };
+    else if (path === '/api-2/me/preferences')
+      data = { theme: 'dark', updatedAt: '2026-12-14T10:00:00.000000Z' };
     else if (path.endsWith('/stats'))
       data = {
         totalProducts: 1,
@@ -124,20 +155,26 @@ test('gestor registra, edita, ajusta, consulta historial y desactiva con version
   await page
     .getByLabel('Correo electrónico')
     .fill('gestor@techdistribution.test');
-  await page.getByLabel('Contraseña').fill('secret');
+  await page.getByLabel('Contraseña', { exact: true }).fill('secret');
   await page.getByRole('button', { name: 'Continuar' }).click();
   await expect(
     page.getByRole('heading', { name: 'Resumen de Inventario' }),
   ).toBeVisible();
+  await page.getByRole('button', { name: 'Avisos, 1 sin leer' }).click();
+  await expect(
+    page.getByRole('region', { name: 'Avisos' }).getByText('Existencias bajas'),
+  ).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('region', { name: 'Avisos' })).toHaveCount(0);
   const accountTrigger = page.getByRole('button', { name: 'Mi cuenta' });
   await expect(accountTrigger).toContainText('Gestor de inventario');
   await accountTrigger.click();
   const accountDialog = page.getByRole('dialog');
   await expect(
-    accountDialog.getByRole('heading', { name: 'Mi cuenta' }),
+    accountDialog.getByRole('heading', { name: 'Usuario de prueba' }),
   ).toBeVisible();
   await expect(
-    accountDialog.getByRole('heading', { name: 'Tu acceso en Inventario' }),
+    accountDialog.getByRole('heading', { name: 'Datos de contacto' }),
   ).toBeVisible();
   await expect(accountDialog.getByText('Gestor de inventario')).toBeVisible();
   await expect(accountDialog.getByText(/Compras/)).toHaveCount(0);
@@ -154,10 +191,18 @@ test('gestor registra, edita, ajusta, consulta historial y desactiva con version
   ).toBe('100');
   await accountDialog.getByRole('button', { name: /Seguridad/ }).click();
   await expect(accountDialog.getByLabel('Contraseña actual')).toBeVisible();
+  // Con una contraseña a medio escribir, un clic fuera no descarta el cambio.
+  await accountDialog.getByLabel('Contraseña actual').fill('secret');
+  await page.mouse.click(5, 5);
+  await expect(accountDialog.getByLabel('Contraseña actual')).toHaveValue(
+    'secret',
+  );
   await accountDialog
     .getByRole('button', { name: 'Volver a mi perfil' })
     .click();
-  await accountDialog.getByRole('button', { name: 'Cerrar mi cuenta' }).click();
+  // En el perfil, un clic fuera cierra el gafete.
+  await page.mouse.click(5, 5);
+  await expect(accountDialog).toHaveCount(0);
   await page.getByRole('link', { name: 'Alta de producto' }).click();
   await page.getByLabel('SKU', { exact: true }).fill('LAP-1');
   await page.getByLabel('Nombre', { exact: true }).fill('Laptop');
@@ -190,6 +235,7 @@ test('gestor registra, edita, ajusta, consulta historial y desactiva con version
   await page.getByRole('button', { name: 'Desactivar producto' }).click();
   await page.getByRole('button', { name: 'Confirmar', exact: true }).click();
   await expect(page.getByText('Inactivo', { exact: true })).toBeVisible();
+  await expect(page.locator('html')).toHaveClass(/dark/);
   await page
     .getByRole('button', { name: 'Cerrar sesión', exact: true })
     .click();
@@ -200,6 +246,9 @@ test('gestor registra, edita, ajusta, consulta historial y desactiva con version
   await expect(
     page.getByRole('heading', { name: 'Inicia sesión' }),
   ).toBeVisible();
+  // Al cerrar sesión se olvida el tema y el inicio de sesión queda en claro.
+  await expect(page.locator('html')).not.toHaveClass(/dark/);
+  expect(await page.evaluate(() => localStorage.length)).toBe(0);
   expect(writes[3]).toMatchObject({ active: false, expectedVersion: 3 });
 });
 
@@ -244,7 +293,7 @@ test('un cambio de rol lleva al login con el mensaje del servidor', async ({
   await page
     .getByLabel('Correo electrónico')
     .fill('gestor@techdistribution.test');
-  await page.getByLabel('Contraseña').fill('secret');
+  await page.getByLabel('Contraseña', { exact: true }).fill('secret');
   await page.getByRole('button', { name: 'Continuar' }).click();
   await expect(
     page.getByRole('heading', { name: 'Resumen de Inventario' }),
@@ -280,15 +329,20 @@ test('catálogo funciona en teléfono y conserva filtros al navegar', async ({
   await page
     .getByLabel('Correo electrónico')
     .fill('gestor@techdistribution.test');
-  await page.getByLabel('Contraseña').fill('secret');
+  await page.getByLabel('Contraseña', { exact: true }).fill('secret');
   await page.getByRole('button', { name: 'Continuar' }).click();
   await page.getByRole('link', { name: 'Catálogo', exact: true }).click();
   await page.getByLabel('Buscar por nombre o SKU').fill('LAP');
   await page.getByLabel('Estado', { exact: true }).selectOption('true');
-  await expect(page).toHaveURL(/search=LAP.*active=true/);
   await expect(
     page.getByRole('table', { name: 'Catálogo de productos' }),
   ).toContainText('Laptop');
+  // Los filtros quedan en el estado del historial, no en la dirección.
+  await expect(page).toHaveURL(/\/productos$/);
+  const historyState = await page.evaluate(() =>
+    JSON.stringify(window.history.state),
+  );
+  expect(historyState).toMatch(/search=LAP.*active=true/);
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,

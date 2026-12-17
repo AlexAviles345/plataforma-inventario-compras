@@ -14,6 +14,7 @@ services:
     command:
       - --innodb-buffer-pool-size=192M
       - --performance-schema=OFF
+      - --log-bin-trust-function-creators=1
     healthcheck:
       test:
         - CMD-SHELL

@@ -87,7 +87,10 @@ test('las tres aplicaciones conservan sesiones y logout independientes', async (
           data: {
             id: 'fixture',
             email: 'usuario@techdistribution.test',
-            displayName: 'Usuario de prueba',
+            givenNames: 'Usuario',
+            firstSurname: 'de prueba',
+            secondSurname: null,
+            fullName: 'Usuario de prueba',
             assignments: [],
           },
         },

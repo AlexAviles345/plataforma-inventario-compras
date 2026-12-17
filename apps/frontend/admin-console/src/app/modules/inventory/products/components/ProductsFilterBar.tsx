@@ -35,7 +35,7 @@ export function ProductsFilterBar({
       onSubmit={submit}
       className="grid gap-4 rounded-xl border bg-card p-4 md:grid-cols-[1fr_14rem_auto] md:items-end"
     >
-      <div className="space-y-2">
+      <div className="grid gap-2">
         <Label htmlFor="productSearch">Buscar producto</Label>
         <Input
           id="productSearch"
@@ -44,7 +44,9 @@ export function ProductsFilterBar({
           placeholder="SKU o nombre"
         />
       </div>
-      <div className="space-y-2">
+      {/* gap y no space-y: dentro de un form, Select agrega un <select> oculto
+          al final y space-y dejaría margen bajo el selector visible. */}
+      <div className="grid gap-2">
         <Label>Estado</Label>
         <Select
           value={active === undefined ? 'ALL' : String(active)}

@@ -12,6 +12,10 @@ services:
       - 127.0.0.1:3306:3306
     volumes:
       - inventory_mysql_data:/var/lib/mysql
+    # La bitácora usa triggers; con binlog activo, MySQL solo deja crearlos a un
+    # usuario sin SUPER si se confía en sus creadores.
+    command:
+      - --log-bin-trust-function-creators=1
     healthcheck:
       test:
         - CMD-SHELL

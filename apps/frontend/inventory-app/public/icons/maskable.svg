@@ -1,5 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="#245b43"/>
-  <path d="m256 132 114 61v126l-114 61-114-61V193zM142 193l114 61 114-61M256 254v126" fill="none" stroke="#f4f3ed" stroke-width="22" stroke-linejoin="round"/>
-  <path d="m199 163 114 61v52" fill="none" stroke="#efbd58" stroke-width="22"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="TechDistribution Inventario">
+  <rect width="64" height="64" fill="#245b43"/>
+  <g transform="translate(7 7) scale(.78)">
+    <path d="m32 9 14 8-14 8-14-8z" fill="#efb83f"/>
+    <path d="m18 19 11 6v14l-11-6z" fill="#f8faf7"/>
+    <path d="m46 19-11 6v14l11-6z" fill="#dfe9e1"/>
+    <path d="m16 36 12 7-12 7-8-5V41zM48 36l8 5v4l-8 5-12-7z" fill="#f8faf7"/>
+    <path d="m32 27 3-2v14l-3 2-3-2V25z" fill="#fff"/>
+  </g>
 </svg>

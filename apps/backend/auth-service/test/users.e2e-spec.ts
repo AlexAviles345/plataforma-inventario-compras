@@ -2,17 +2,23 @@ import { randomUUID } from 'node:crypto';
 import { Test } from '@nestjs/testing';
 import type { INestApplication } from '@nestjs/common';
 import { DataSource } from 'typeorm';
-import * as auditLog from '../src/audit/audit-log';
+import * as outboxModule from '../src/modules/outbox/outbox';
 import { AppModule } from '../src/app.module';
-import { AuthDomainError } from '../src/common/errors';
-import { runWithRequestId } from '../src/common/request-context';
-import { assertValidUserEvent, type UserEvent } from '../src/events/user-event';
-import { PasswordHasher } from '../src/users/password-hasher';
+import { AuthDomainError } from '../src/common/errors/errors';
+import {
+  runWithRequestId,
+  setRequestActor,
+} from '../src/common/request-context';
+import {
+  assertValidUserEvent,
+  type UserEvent,
+} from '../src/modules/outbox/events/user-event';
+import { PasswordHasher } from '../src/modules/users/services/password-hasher';
 import {
   UsersService,
   type CreateUserInput,
   type UserView,
-} from '../src/users/users.service';
+} from '../src/modules/users/services/users.service';
 
 const ACTOR = { actorUserId: randomUUID() };
 const PASSWORD = 'Inventario-Seguro-2026';
@@ -27,14 +33,15 @@ interface OutboxRow {
   payload: UserEvent;
 }
 
-interface AuditRow {
-  actor_user_id: string | null;
+interface LogbookRow {
+  source: string;
   action: string;
-  target_type: string;
-  target_key: string;
-  target_version: string;
-  request_id: string;
-  details: Record<string, unknown>;
+  operation: string;
+  record_id: string;
+  request_id: string | null;
+  user_application: string | null;
+  previous_data: Record<string, unknown> | null;
+  new_data: Record<string, unknown> | null;
 }
 
 describe('UsersService (PostgreSQL)', () => {
@@ -47,7 +54,8 @@ describe('UsersService (PostgreSQL)', () => {
     overrides: Partial<CreateUserInput> = {},
   ): CreateUserInput => ({
     email: 'inventario@techdistribution.com',
-    displayName: 'Gestor de inventario',
+    givenNames: 'Gestor',
+    firstSurname: 'Inventario',
     password: PASSWORD,
     assignments: [{ system: 'INVENTORY', role: 'INVENTORY_MANAGER' }],
     ...overrides,
@@ -57,7 +65,6 @@ describe('UsersService (PostgreSQL)', () => {
     users.createUser(
       input({
         email,
-        displayName: email,
         assignments: [{ system: 'INVENTORY', role: 'ADMIN' }],
       }),
       ACTOR,
@@ -67,9 +74,10 @@ describe('UsersService (PostgreSQL)', () => {
     dataSource.query<OutboxRow[]>(
       'SELECT * FROM outbox_events ORDER BY aggregate_id, entity_version',
     );
+  /** Bitácora de la tabla de usuarios, en orden de registro. */
   const audit = () =>
-    dataSource.query<AuditRow[]>(
-      'SELECT * FROM auth_audit_log ORDER BY created_at, target_version',
+    dataSource.query<LogbookRow[]>(
+      "SELECT * FROM logbook WHERE affected_table = 'users' ORDER BY id",
     );
   const count = async (table: string) => {
     const [{ total }] = await dataSource.query<{ total: number }[]>(
@@ -106,7 +114,7 @@ describe('UsersService (PostgreSQL)', () => {
   afterEach(async () => {
     jest.restoreAllMocks();
     await dataSource.query(
-      'TRUNCATE users, user_systems, auth_audit_log, outbox_events CASCADE',
+      'TRUNCATE users, user_systems, logbook, outbox_events CASCADE',
     );
   });
 
@@ -115,25 +123,33 @@ describe('UsersService (PostgreSQL)', () => {
   });
 
   describe('createUser', () => {
-    it('stores user, assignments, audit and UserCreated in one transaction', async () => {
+    it('stores user, assignments, logbook and UserCreated in one transaction', async () => {
       const requestId = randomUUID();
-      const view = await runWithRequestId(requestId, () =>
-        users.createUser(
+      const view = await runWithRequestId(requestId, () => {
+        setRequestActor({
+          userId: ACTOR.actorUserId,
+          role: 'ADMIN',
+          system: 'INVENTORY',
+        });
+        return users.createUser(
           input({
             email: '  Inventario@TechDistribution.com ',
-            displayName: '  Gestor de inventario ',
+            givenNames: '  Gestor ',
             assignments: [
               { system: 'PURCHASES', role: 'ADMIN' },
               { system: 'INVENTORY', role: 'INVENTORY_MANAGER' },
             ],
           }),
           ACTOR,
-        ),
-      );
+        );
+      });
 
       expect(view).toMatchObject({
         email: 'inventario@techdistribution.com',
-        displayName: 'Gestor de inventario',
+        givenNames: 'Gestor',
+        firstSurname: 'Inventario',
+        secondSurname: null,
+        fullName: 'Gestor Inventario',
         active: true,
         version: 1,
         assignments: [
@@ -160,7 +176,9 @@ describe('UsersService (PostgreSQL)', () => {
         data: {
           userId: view.id,
           email: view.email,
-          displayName: view.displayName,
+          givenNames: view.givenNames,
+          firstSurname: view.firstSurname,
+          secondSurname: null,
           active: true,
           assignments: view.assignments,
         },
@@ -168,13 +186,14 @@ describe('UsersService (PostgreSQL)', () => {
 
       const [entry] = await audit();
       expect(entry).toMatchObject({
-        actor_user_id: ACTOR.actorUserId,
+        source: 'JOB',
         action: 'USER_CREATED',
-        target_type: 'USER',
-        target_key: view.id,
-        target_version: '1',
+        operation: 'INSERT',
+        record_id: view.id,
         request_id: requestId,
+        user_application: ACTOR.actorUserId,
       });
+      expect(entry.new_data?.password_hash).toBe('[protegido]');
     });
 
     it('stores an Argon2id hash that never leaves the database row', async () => {
@@ -220,7 +239,8 @@ describe('UsersService (PostgreSQL)', () => {
         users.createUser(
           input({
             email: 'no-es-email',
-            displayName: '   ',
+            givenNames: '   ',
+            employeeNumber: 'EMP 1',
             password: 'password',
             assignments: [{ system: 'INVENTORY', role: 'PURCHASES_AGENT' }],
           }),
@@ -231,16 +251,17 @@ describe('UsersService (PostgreSQL)', () => {
       );
       expect(error.details.map((detail) => detail.field)).toEqual([
         'email',
-        'displayName',
+        'givenNames',
+        'employeeNumber',
         'password',
         'assignments[0].role',
       ]);
       expect(await count('users')).toBe(0);
     });
 
-    it('rolls back the user when the audit or outbox write fails', async () => {
+    it('rolls back the user and its logbook rows when the outbox write fails', async () => {
       jest
-        .spyOn(auditLog, 'recordAudit')
+        .spyOn(outboxModule, 'enqueueUserEvent')
         .mockRejectedValueOnce(new Error('fallo simulado'));
       await expect(users.createUser(input(), ACTOR)).rejects.toThrow(
         'fallo simulado',
@@ -248,6 +269,7 @@ describe('UsersService (PostgreSQL)', () => {
       expect(await count('users')).toBe(0);
       expect(await count('user_systems')).toBe(0);
       expect(await count('outbox_events')).toBe(0);
+      expect(await count('logbook')).toBe(0);
     });
   });
 
@@ -265,11 +287,12 @@ describe('UsersService (PostgreSQL)', () => {
     it('applies public changes, bumps the version and publishes UserUpdated', async () => {
       const updated = await users.updateUser(
         user.id,
-        { expectedVersion: 1, displayName: ' Nuevo nombre ' },
+        { expectedVersion: 1, secondSurname: ' De la   Cruz ' },
         ACTOR,
       );
       expect(updated).toMatchObject({
-        displayName: 'Nuevo nombre',
+        secondSurname: 'De la Cruz',
+        fullName: 'Gestor Inventario De la Cruz',
         version: 2,
       });
       expect(updated.updatedAt.getTime()).toBeGreaterThanOrEqual(
@@ -281,11 +304,18 @@ describe('UsersService (PostgreSQL)', () => {
         ['UserCreated', '1'],
         ['UserUpdated', '2'],
       ]);
-      expect(events[1].payload.data.displayName).toBe('Nuevo nombre');
+      expect(events[1].payload.data.secondSurname).toBe('De la Cruz');
       expect((await audit()).at(-1)).toMatchObject({
         action: 'USER_UPDATED',
-        target_version: '2',
-        details: { changes: ['displayName'] },
+        operation: 'UPDATE',
+        previous_data: expect.objectContaining({
+          second_surname: null,
+          version: 1,
+        }) as unknown,
+        new_data: expect.objectContaining({
+          second_surname: 'De la Cruz',
+          version: 2,
+        }) as unknown,
       });
     });
 
@@ -326,7 +356,10 @@ describe('UsersService (PostgreSQL)', () => {
       );
       expect(result.version).toBe(1);
       expect(await eventsFor(user.id)).toHaveLength(1);
-      expect(await count('auth_audit_log')).toBe(2);
+      const updates = await dataSource.query<{ total: number }[]>(
+        "SELECT count(*)::int AS total FROM logbook WHERE operation = 'UPDATE'",
+      );
+      expect(updates[0].total).toBe(0);
     });
 
     it('changes the password without publishing an event', async () => {
@@ -338,8 +371,11 @@ describe('UsersService (PostgreSQL)', () => {
       expect(result.version).toBe(2);
       expect(await eventsFor(user.id)).toHaveLength(1);
       expect((await audit()).at(-1)).toMatchObject({
-        target_version: '2',
-        details: { changes: ['password'] },
+        action: 'USER_UPDATED',
+        new_data: expect.objectContaining({
+          password_hash: '[protegido]',
+          version: 2,
+        }) as unknown,
       });
       const [{ password_hash: hash }] = await dataSource.query<
         { password_hash: string }[]
@@ -446,7 +482,7 @@ describe('UsersService (PostgreSQL)', () => {
       await expectDomainError(
         users.updateUser(
           selfAdmin.id,
-          { expectedVersion: 1, displayName: 'Intento propio' },
+          { expectedVersion: 1, givenNames: 'Intento propio' },
           { actorUserId: selfAdmin.id },
         ),
         403,
@@ -561,12 +597,12 @@ describe('UsersService (PostgreSQL)', () => {
       const results = await Promise.allSettled([
         users.updateUser(
           user.id,
-          { expectedVersion: 1, displayName: 'A' },
+          { expectedVersion: 1, givenNames: 'A' },
           ACTOR,
         ),
         users.updateUser(
           user.id,
-          { expectedVersion: 1, displayName: 'B' },
+          { expectedVersion: 1, givenNames: 'B' },
           ACTOR,
         ),
       ]);

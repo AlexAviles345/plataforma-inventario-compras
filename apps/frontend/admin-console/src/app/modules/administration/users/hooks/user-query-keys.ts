@@ -6,4 +6,5 @@ export const userQueryKeys = {
   lists: () => [...userQueryKeys.all, 'list'] as const,
   list: (filters: AdminUsersListFilters) =>
     [...userQueryKeys.lists(), filters] as const,
+  detail: (userId: string) => [...userQueryKeys.all, 'detail', userId] as const,
 };
