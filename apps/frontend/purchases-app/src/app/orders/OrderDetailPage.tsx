@@ -11,6 +11,7 @@ import {
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 
+import { LogbookLink } from '@/app/logbook/LogbookLink';
 import { OrderHistoryPanel } from '@/app/orders/OrderHistoryPanel';
 import {
   CancelOrderDialog,
@@ -253,6 +254,7 @@ export function OrderDetailPage() {
           >
             <History className="size-4" /> Historial
           </button>
+          <LogbookLink recordId={order.id} />
           {order.status === 'DRAFT' && (
             <>
               <Link

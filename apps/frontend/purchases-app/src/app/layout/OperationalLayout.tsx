@@ -2,6 +2,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  ScrollText,
   ShoppingBag,
   ShoppingCart,
   UsersRound,
@@ -23,6 +24,7 @@ const navigation = [
 ];
 const adminNavigation = [
   { to: '/usuarios', label: 'Usuarios', icon: UsersRound, end: false },
+  { to: '/bitacora', label: 'Bitácora', icon: ScrollText, end: false },
 ];
 
 function Navigation({ onNavigate }: { onNavigate?: () => void }) {

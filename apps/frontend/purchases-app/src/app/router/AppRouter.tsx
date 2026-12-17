@@ -31,6 +31,16 @@ const UsersPage = lazy(() =>
     default: module.UsersPage,
   })),
 );
+const LogbookPage = lazy(() =>
+  import('@/app/logbook/LogbookPage').then((module) => ({
+    default: module.LogbookPage,
+  })),
+);
+const LogbookOperationPage = lazy(() =>
+  import('@/app/logbook/LogbookOperationPage').then((module) => ({
+    default: module.LogbookOperationPage,
+  })),
+);
 const ProfilePage = lazy(() =>
   import('@/app/profile/ProfilePage').then((module) => ({
     default: module.ProfilePage,
@@ -70,6 +80,11 @@ export function AppRouter() {
                 <Route path="/ordenes/nueva" element={<OrderFormPage />} />
                 <Route path="/ordenes/:orderId" element={<OrderDetailPage />} />
                 <Route path="/usuarios" element={<UsersPage />} />
+                <Route path="/bitacora" element={<LogbookPage />} />
+                <Route
+                  path="/bitacora/:entryId"
+                  element={<LogbookOperationPage />}
+                />
                 <Route path="/perfil" element={<ProfilePage />} />
                 <Route
                   path="/ordenes/:orderId/editar"
