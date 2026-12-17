@@ -9,6 +9,8 @@ Este documento detalla el plan técnico secuencial para implementar el microserv
 - [Estándar de access tokens y sesiones](../../standards/jwt-and-sessions.md)
 - [Reglas comunes de implementación](../../standards/guidelines.md)
 
+> **Registro histórico.** Las fases describen lo que se construyó en su momento. Después, la auditoría de la tabla `auth_audit_log` se reemplazó por la bitácora (`logbook`), que registran triggers de PostgreSQL, y el código se reorganizó por módulos en `src/modules/`. Las rutas de este documento ya siguen esa estructura; el comportamiento vigente de la bitácora está en el [README de Auth](../../../apps/backend/auth-service/README.md#bitácora-logbook).
+
 ---
 
 ## Decisiones acordadas
@@ -52,7 +54,7 @@ Este documento detalla el plan técnico secuencial para implementar el microserv
 **Objetivo:** Materializar el esquema de Auth con migraciones versionadas.
 
 - Conexión a `postgres-auth` con `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` y `DB_POOL_MAX` (misma convención que Purchases): valores de `docker-compose` por defecto fuera de producción, obligatorias en producción. Documentadas en `.env.example`.
-- `src/database/migrations/`: seis migraciones SQL escritas a mano con nombres explícitos de restricciones: `users`, `systems` (seed `INVENTORY` y `PURCHASES` con TTL 900), `user_systems` (combinaciones rol/sistema válidas, una asignación por sistema, FKs `RESTRICT`), `auth_audit_log` (append-only mediante trigger), `outbox_events` (estados, lease y `published_at` coherentes por `CHECK`) y `refresh_sessions` (familias de refresh con hashes, añadida con la sesión renovable).
+- `src/database/migrations/`: seis migraciones iniciales escritas a mano con nombres explícitos de restricciones: `users`, `systems` (seed `INVENTORY` y `PURCHASES` con TTL 900), `user_systems` (combinaciones rol/sistema válidas, una asignación por sistema, FKs `RESTRICT`), `auth_audit_log` (append-only mediante trigger), `outbox_events` (estados, lease y `published_at` coherentes por `CHECK`) y `refresh_sessions` (familias de refresh con hashes, añadida con la sesión renovable). Hoy son once: las posteriores agregan el acceso a la consola, sus preferencias y avisos, el nombre separado en nombre(s) y apellidos, y la bitácora, que elimina `auth_audit_log`.
 - `src/modules/*/entities/` (antes `src/database/entities/`): entidades con los mismos nombres de restricciones e índices; `password_hash` no se selecciona por defecto. Una prueba e2e verifica que entidades y migraciones no difieran.
 - `npm run migration:run | migration:show | migration:revert` (`show` termina con código 1 si hay pendientes); `tools/dev.mjs` aplica las migraciones de Auth antes de arrancar.
 - `/health/ready` ejecuta `SELECT 1` con timeout de 2 s y responde `503` si la base no está disponible.
@@ -62,14 +64,14 @@ Este documento detalla el plan técnico secuencial para implementar el microserv
 
 **Objetivo:** Casos de uso de usuarios y asignaciones con evento y auditoría en la misma transacción.
 
-- `src/modules/users/rules/user-rules.ts`: email con trim + lowercase y el mismo formato `email` que valida `ajv`; nombre(s), primer y segundo apellido de 1 a 100 caracteres con espacios recortados y colapsados (el segundo, opcional), teléfono de trabajo de 7 a 20 caracteres, puesto de hasta 100 y número de empleado de hasta 30 letras, dígitos o guiones en mayúsculas (único: `409 EMPLOYEE_NUMBER_ALREADY_EXISTS`); contraseña de 8 a 128 caracteres Unicode, sin recortar, rechazando `src/users/common-passwords.ts` y un solo carácter repetido; matriz rol/sistema y una asignación por sistema. Los errores salen como `400 VALIDATION_ERROR` con `details[].field` (`assignments[1].role`) y nunca repiten la contraseña.
+- `src/modules/users/rules/user-rules.ts`: email con trim + lowercase y el mismo formato `email` que valida `ajv`; nombre(s), primer y segundo apellido de 1 a 100 caracteres con espacios recortados y colapsados (el segundo, opcional), teléfono de trabajo de 7 a 20 caracteres, puesto de hasta 100 y número de empleado de hasta 30 letras, dígitos o guiones en mayúsculas (único: `409 EMPLOYEE_NUMBER_ALREADY_EXISTS`); contraseña de 8 a 128 caracteres Unicode, sin recortar, rechazando `src/modules/users/rules/common-passwords.ts` y un solo carácter repetido; matriz rol/sistema y una asignación por sistema. Los errores salen como `400 VALIDATION_ERROR` con `details[].field` (`assignments[1].role`) y nunca repiten la contraseña.
 - `src/modules/users/services/password-hasher.ts`: Argon2id (19 MiB, t=2, p=1), calculado antes de abrir la transacción.
 - `src/modules/users/services/users.service.ts`:
   - `createUser`: inserta usuario (`version` 1), asignaciones, `USER_CREATED` en auditoría y `UserCreated` en outbox en una transacción. Un email duplicado tras normalizar devuelve `409 EMAIL_ALREADY_EXISTS`, detectado por la restricción `uq_users_email`, por lo que también cubre carreras.
   - `updateUser`: actualización parcial con `expectedVersion`; `assignments` reemplaza la lista completa. Bloquea la fila (`FOR UPDATE`); una versión distinta devuelve `409 VERSION_CONFLICT`. Sin cambios reales no escribe nada. Un cambio incrementa `version` una vez y registra `USER_UPDATED` con los campos cambiados. Solo publica `UserUpdated` si cambia email, nombre, `active` o asignaciones; un cambio de contraseña no publica evento, y los consumidores toleran el salto de versión.
   - Último `ADMIN` activo: desactivar o retirar el último rol `ADMIN` de un usuario activo devuelve `409 LAST_ACTIVE_ADMIN`. Esas operaciones toman `pg_advisory_xact_lock` antes de contar, para que dos administradores que se desactivan mutuamente a la vez no dejen el sistema sin ninguno.
 - `src/modules/outbox/events/user-event.ts`: construye el evento v1 y lo valida con `ajv` (JSON Schema 2020-12 + formatos) contra `src/modules/outbox/events/schemas/`, más las reglas del README de contratos (`aggregateId` = `data.userId`, una asignación por sistema). `correlationId` = `X-Request-Id`, o un UUID nuevo fuera de HTTP (`runWithRequestId` permite fijarlo desde CLI).
-- `src/modules/outbox/outbox.ts` y `src/audit/audit-log.ts`: escriben siempre con el `EntityManager` de la transacción del cambio.
+- `src/modules/outbox/outbox.ts` y el registro de auditoría de entonces escribían siempre con el `EntityManager` de la transacción del cambio. Hoy la bitácora la escriben los triggers dentro de esa misma transacción, con el contexto que fija `src/modules/logbook`.
 - Pruebas:
   - unitarias: reglas, evento, y copias de schemas idénticas a `contracts/events/`;
   - e2e sobre PostgreSQL: atomicidad (la falla de la auditoría revierte usuario y outbox), ausencia de hash y contraseña en outbox y auditoría, conflictos de versión y email, reemplazo de asignaciones, actualizaciones sin cambios, y concurrencia del último `ADMIN` y de la misma versión.

@@ -51,6 +51,11 @@ vuelve a envolver respuestas JSON. CORS se configura en un solo lugar: el Gatewa
 - Auth, Inventory, Purchases, bases de datos y Kafka no se exponen a Internet.
 - En desarrollo sin Nginx, los puertos pueden publicarse únicamente en loopback.
 - `/docs` y esquemas OpenAPI permanecen deshabilitados en producción.
+- Nginx escucha en puertos internos del contenedor (8080 y 8443) que no coinciden
+  con los publicados. Por eso todos los servidores, incluidos los de cada
+  frontend, usan `absolute_redirect off`: redirecciones como `/inventario` →
+  `/inventario/` se envían relativas. Una redirección absoluta incluiría el
+  puerto interno y el navegador no podría seguirla.
 
 ## Headers y proxies confiables
 
