@@ -52,7 +52,6 @@ services:
     mem_limit: 192m
   mysql-inventory:
     image: mysql:8.0
-    command: [--log-bin-trust-function-creators=1]
     environment:
       MYSQL_DATABASE: inventory_db
       MYSQL_USER: inventory_user
@@ -73,6 +72,9 @@ services:
       - --innodb-buffer-pool-size=64M
       - --performance-schema=OFF
       - --max-connections=40
+      # La bitácora usa triggers; con binlog activo, MySQL solo deja crearlos a un
+      # usuario sin SUPER si se confía en sus creadores.
+      - --log-bin-trust-function-creators=1
     mem_limit: 512m
   kafka:
     image: confluentinc/cp-kafka:7.4.0
