@@ -232,11 +232,11 @@ cuándo y por qué.
 - `requestId` permite cruzar el ajuste con los logs del Gateway y del servicio.
 
 **Implementación.** Método paginado en
-[StockAdjustmentRepository.java](../../apps/backend/inventory-service/src/main/java/com/techdistribution/inventory/product/StockAdjustmentRepository.java)
+[StockAdjustmentRepository.java](../../apps/backend/inventory-service/src/main/java/com/techdistribution/inventory/modules/product/repository/StockAdjustmentRepository.java)
 por `productId`; un `StockAdjustmentView` con nombres resueltos en lote por
-[UserDisplayNames.java](../../apps/backend/inventory-service/src/main/java/com/techdistribution/inventory/projection/UserDisplayNames.java);
+[UserFullNames.java](../../apps/backend/inventory-service/src/main/java/com/techdistribution/inventory/modules/projection/UserFullNames.java);
 y `@GetMapping("/{id}/stock-adjustments")` en
-[ProductController.java](../../apps/backend/inventory-service/src/main/java/com/techdistribution/inventory/product/ProductController.java).
+[ProductController.java](../../apps/backend/inventory-service/src/main/java/com/techdistribution/inventory/modules/product/ProductController.java).
 El índice `(product_id, created_at)` ya existe.
 
 **Pruebas.** El alta deja un `INITIAL` y cada corrección un `CORRECTION` en orden

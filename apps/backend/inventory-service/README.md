@@ -40,6 +40,29 @@ falta, es el valor de ejemplo o mide menos de 32 bytes.
 | `USERS_CONSUMER_ENABLED` | true | Consumidor de usuarios de Auth |
 | `USERS_CONSUMER_AUTO_OFFSET_RESET` | earliest | Solo para un grupo nuevo (bootstrap) |
 
+## Estructura del código
+
+El código vive en `com.techdistribution.inventory`. Lo que usan todas las funcionalidades queda en la raíz; cada funcionalidad es un paquete dentro de `modules`. Las pruebas repiten los mismos paquetes en `src/test/java`.
+
+```text
+com.techdistribution.inventory
+  InventoryServiceApplication   arranque y comandos (snapshots, incidentes de DLQ)
+  common/       api/ (respuesta estándar, errores, paginación) y web/ (manejador de errores, requestId)
+  config/       OpenAPI y configuración web
+  security/     validación del JWT y actor autenticado
+  health/       /health/live y /health/ready
+  modules/
+    product/        ProductController, ProductService y ProductApiDocs
+                    dto/, entity/ y repository/
+    projection/     proyección de usuarios de Auth
+                    consumer/ (Kafka), event/ (validación del evento) y dlq/ (incidentes)
+    outbox/         eventos de producto y su publicación en Kafka
+    notification/   avisos y su flujo SSE
+    preference/     preferencias del usuario
+    logbook/        consulta de la bitácora y contexto para sus triggers
+    snapshot/       exportación e importación de snapshots
+```
+
 ## Migraciones
 
 Flyway aplica `src/main/resources/db/migration` automáticamente al arrancar; no hay
