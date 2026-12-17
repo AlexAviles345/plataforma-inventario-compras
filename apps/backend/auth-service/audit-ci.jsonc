@@ -6,13 +6,6 @@
   "report-type": "summary",
   "allowlist": [
     {
-      "GHSA-fc5q-39xc-vjpf": {
-        "active": true,
-        "expiry": "2026-12-18T23:59:59-06:00",
-        "notes": "Excepción temporal: TypeORM 1.1.2 aún depende de tinyglobby y picomatch sin versión corregida. Auth registra entidades y migraciones mediante listas explícitas de clases, sin globs configurables ni patrones controlados por clientes. Revisar al publicarse el parche upstream.",
-      },
-    },
-    {
       "GHSA-25mm-r35j-6hgm": {
         "active": true,
         "expiry": "2027-01-15T23:59:59-06:00",
