@@ -1,3 +1,5 @@
+import { LogbookAlertsCard } from '@modules/administration/logbook';
+
 import { OperationalOverviewSection } from './components/OperationalOverviewSection';
 
 export function DashboardPage() {
@@ -14,6 +16,7 @@ export function DashboardPage() {
         </p>
       </header>
       <OperationalOverviewSection />
+      <LogbookAlertsCard />
     </div>
   );
 }

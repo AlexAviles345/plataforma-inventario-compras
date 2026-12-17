@@ -246,7 +246,9 @@ try {
       "-e",
       "BOOTSTRAP_ADMIN_EMAIL=integration-admin@example.com",
       "-e",
-      "BOOTSTRAP_ADMIN_DISPLAY_NAME=Integration Admin",
+      "BOOTSTRAP_ADMIN_GIVEN_NAMES=Integration",
+      "-e",
+      "BOOTSTRAP_ADMIN_FIRST_SURNAME=Admin",
       "-e",
       "OUTBOX_PUBLISHER_ENABLED=false",
       "auth",
@@ -272,12 +274,15 @@ try {
       expected: 201,
       data: {
         email,
-        displayName: "Integration Operator",
+        givenNames: "Integration",
+        firstSurname: "Operator",
         password,
         assignments: [
           { system: "INVENTORY", role: "INVENTORY_MANAGER" },
           { system: "PURCHASES", role: "PURCHASES_AGENT" },
         ],
+        // El login sin sistema (consola) entrega los tokens de ambos sistemas.
+        consoleAccess: true,
       },
     })
   ).data;
@@ -297,7 +302,7 @@ try {
   });
   assert.equal(
     (await http("/api/auth/me", { token: operator.PURCHASES })).data
-      .displayName,
+      .fullName,
     "Integration Operator",
   );
   passed("Bootstrap, login, perfil operativo y aislamiento de tokens");
@@ -480,7 +485,7 @@ try {
       token: admin.INVENTORY,
       data: {
         expectedVersion: user.version,
-        displayName: "Usuario actualizado sin Kafka",
+        givenNames: "Usuario actualizado sin Kafka",
       },
     })
   ).data;
@@ -569,7 +574,8 @@ try {
   );
   assert.equal(
     authSql(
-      `SELECT count(*) FROM auth_audit_log WHERE target_key = '${user.id}' AND details->>'selfService' = 'true'`,
+      // Cambio propio: el registro afectado y quien lo hizo son el mismo usuario.
+      `SELECT count(*) FROM logbook WHERE action = 'PASSWORD_CHANGED' AND affected_table = 'users' AND record_id = '${user.id}' AND user_application = '${user.id}'`,
     ),
     "1",
   );

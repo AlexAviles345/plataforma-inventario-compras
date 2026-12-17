@@ -15,6 +15,7 @@ import type {
   PaginationMeta,
 } from '@shared/types/api-envelope.types';
 import type { SystemCode } from '@shared/types/auth-session.types';
+import { ACCOUNT_ENDPOINTS, API_PREFIXES } from '@shared/config/api-endpoints';
 import { GatewayApiError, normalizeGatewayError } from './gateway-api-error';
 
 interface GatewayRequestMetadata {
@@ -38,9 +39,18 @@ export interface GatewayResult<T> {
 }
 
 function inferRequiredSystem(url?: string): SystemCode | undefined {
-  if (url?.startsWith('/api/inventory/')) return 'INVENTORY';
-  if (url?.startsWith('/api/purchases/')) return 'PURCHASES';
+  if (url?.startsWith(API_PREFIXES.INVENTORY)) return 'INVENTORY';
+  if (url?.startsWith(API_PREFIXES.PURCHASES)) return 'PURCHASES';
   return undefined;
+}
+
+function isAccountRequest(url?: string): boolean {
+  return (
+    url === ACCOUNT_ENDPOINTS.profile ||
+    url === ACCOUNT_ENDPOINTS.password ||
+    url === ACCOUNT_ENDPOINTS.preferences ||
+    Boolean(url?.startsWith(ACCOUNT_ENDPOINTS.notifications))
+  );
 }
 
 function resolveSession(config: InternalGatewayRequestConfig) {
@@ -49,10 +59,10 @@ function resolveSession(config: InternalGatewayRequestConfig) {
 
   if (requiredSystem) return getValidSystemSession(requiredSystem);
 
-  if (config.url === '/api/auth/me' || config.url === '/api/auth/me/password')
+  if (isAccountRequest(config.url))
     return getActiveSystemSession() ?? getValidSessions()[0];
 
-  if (config.url?.startsWith('/api/auth/')) {
+  if (config.url?.startsWith(API_PREFIXES.AUTH)) {
     return getValidSessions().find(
       (session) => session.claims.role === 'ADMIN',
     );

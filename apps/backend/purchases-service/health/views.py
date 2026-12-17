@@ -5,7 +5,7 @@ from drf_spectacular.utils import extend_schema
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from projections.services.dlq_incidents import count_unresolved_dlq_incidents
+from apps.projections.services.dlq_incidents import count_unresolved_dlq_incidents
 
 SERVICE_NAME = "purchases-service"
 READY_STATEMENT_TIMEOUT = "2s"

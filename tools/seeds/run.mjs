@@ -9,7 +9,8 @@ import {
   repositoryRoot,
   npmCommand,
 } from "../project.mjs";
-import { demoPassword, users, products, orders } from "./data.mjs";
+import * as integrationData from "./data.mjs";
+import * as showcaseData from "./showcase.mjs";
 
 class ApiError extends Error {
   constructor(method, route, response, body) {
@@ -18,6 +19,8 @@ class ApiError extends Error {
     );
     this.status = response.status;
     this.code = body.code;
+    const retryAfter = Number(response.headers?.get?.("retry-after"));
+    this.retryAfter = Number.isFinite(retryAfter) ? retryAfter : null;
   }
 }
 
@@ -73,7 +76,7 @@ export async function requireDevelopmentAuth(origin) {
     );
 }
 
-function bootstrap(environment, email, password) {
+function bootstrap(environment, email, password, names) {
   let command,
     args,
     cwd,
@@ -91,7 +94,11 @@ function bootstrap(environment, email, password) {
       "-e",
       `BOOTSTRAP_ADMIN_EMAIL=${email}`,
       "-e",
-      "BOOTSTRAP_ADMIN_DISPLAY_NAME=Administrador de demostración",
+      `BOOTSTRAP_ADMIN_GIVEN_NAMES=${names.givenNames}`,
+      "-e",
+      `BOOTSTRAP_ADMIN_FIRST_SURNAME=${names.firstSurname}`,
+      "-e",
+      `BOOTSTRAP_ADMIN_SECOND_SURNAME=${names.secondSurname}`,
       "-e",
       "OUTBOX_PUBLISHER_ENABLED=false",
       "auth",
@@ -128,7 +135,9 @@ function bootstrap(environment, email, password) {
     env = {
       ...env,
       BOOTSTRAP_ADMIN_EMAIL: email,
-      BOOTSTRAP_ADMIN_DISPLAY_NAME: "Administrador de demostración",
+      BOOTSTRAP_ADMIN_GIVEN_NAMES: names.givenNames,
+      BOOTSTRAP_ADMIN_FIRST_SURNAME: names.firstSurname,
+      BOOTSTRAP_ADMIN_SECOND_SURNAME: names.secondSurname,
     };
   }
   const result = spawnSync(command, args, {
@@ -161,8 +170,18 @@ export async function seedPlatform({
   baseUrl,
   adminEmail,
   adminPassword,
+  dataset,
 } = {}) {
   const origin = seedOrigin(environment, baseUrl ?? process.env.SEED_BASE_URL);
+  // Desarrollo usa el conjunto amplio; las pruebas de integración, el reducido.
+  dataset ??= environment === "testing" ? integrationData : showcaseData;
+  const { users, products, orders, adjustments = [] } = dataset;
+  const demoPassword = process.env.SEED_USER_PASSWORD ?? dataset.demoPassword;
+  const adminNames = {
+    givenNames: process.env.SEED_ADMIN_GIVEN_NAMES ?? "Administrador",
+    firstSurname: process.env.SEED_ADMIN_FIRST_SURNAME ?? "de demostración",
+    secondSurname: process.env.SEED_ADMIN_SECOND_SURNAME ?? "",
+  };
   await requireDevelopmentAuth(origin);
   adminEmail ??=
     process.env.SEED_ADMIN_EMAIL ??
@@ -174,7 +193,7 @@ export async function seedPlatform({
     (environment === "testing"
       ? "Integration-Segura-2026"
       : "Desarrollo-Seguro-2026");
-  bootstrap(environment, adminEmail, adminPassword);
+  bootstrap(environment, adminEmail, adminPassword, adminNames);
 
   async function api(route, { method = "GET", token, data, key } = {}) {
     const response = await fetch(origin + route, {
@@ -225,18 +244,36 @@ export async function seedPlatform({
       if (page >= response.meta.totalPages) return items;
     }
   }
-  async function login(email, password) {
-    const { data } = await api("/api/auth/login", {
-      method: "POST",
-      data: { email, password },
-    });
-    return Object.fromEntries(
-      [data, ...(data.tokens ?? [])].map((entry) => [
-        JSON.parse(Buffer.from(entry.accessToken.split(".")[1], "base64url"))
-          .system,
+  // Sin `system` la sesión es de la consola y exige su acceso explícito.
+  async function login(email, password, system) {
+    let data;
+    // El login está limitado por IP. Si el límite se alcanza (por ejemplo, al
+    // repetir el seed), se espera lo que indique Retry-After en vez de fallar.
+    for (let attempt = 1; !data; attempt++) {
+      try {
+        ({ data } = await api("/api/auth/login", {
+          method: "POST",
+          data: { email, password, ...(system ? { system } : {}) },
+        }));
+      } catch (error) {
+        if (!(error instanceof ApiError) || error.status !== 429 || attempt > 5)
+          throw error;
+        const seconds = Math.min(Math.max(error.retryAfter ?? 60, 1), 120);
+        console.log(
+          `Límite de inicios de sesión alcanzado; se reintentará en ${seconds} s.`,
+        );
+        await new Promise((resolve) => setTimeout(resolve, seconds * 1000));
+      }
+    }
+    const claims = (token) =>
+      JSON.parse(Buffer.from(token.split(".")[1], "base64url"));
+    return Object.fromEntries([
+      ["userId", claims(data.accessToken).sub],
+      ...[data, ...(data.tokens ?? [])].map((entry) => [
+        claims(entry.accessToken).system,
         entry.accessToken,
       ]),
-    );
+    ]);
   }
   let admin;
   try {
@@ -305,59 +342,106 @@ export async function seedPlatform({
     catalogue.push(product);
   }
   await wait("catálogo en Compras", async () => {
-    const projected = await list(
-      "/api/purchases/products?search=DEMO-",
-      admin.PURCHASES,
-    );
+    const projected = await list("/api/purchases/products", admin.PURCHASES);
     return catalogue
       .filter((_, index) => !products[index].inactive)
       .every((product) =>
         projected.some((item) => item.productId === product.id),
       );
   });
-  const tokens = new Map();
+  // Movimientos de existencias sobre productos recién creados.
+  for (const change of adjustments) {
+    const index = products.findIndex((item) => item.sku === change.sku);
+    const product = catalogue[index];
+    if (!newlyCreated.has(product.id)) continue;
+    catalogue[index] = (
+      await api(`/api/inventory/products/${product.id}`, {
+        method: "PUT",
+        token: admin.INVENTORY,
+        data: {
+          expectedVersion: product.version,
+          sku: product.sku,
+          name: change.name ?? product.name,
+          stockOnHand: change.stockOnHand ?? product.stockOnHand,
+          active: product.active,
+          reason: change.reason,
+        },
+      })
+    ).data;
+  }
+  const sessions = new Map();
   for (const owner of new Set(orders.map((order) => order.owner)))
-    tokens.set(
+    sessions.set(
       owner,
-      (await login(users[owner].email, demoPassword)).PURCHASES,
+      await login(users[owner].email, demoPassword, "PURCHASES"),
     );
+  const lineData = (lines) =>
+    lines.map(([index, quantity, unitPrice]) => ({
+      productId: catalogue[index].id,
+      quantity,
+      unitPrice,
+    }));
+  // Una orden se reconoce por solicitante, proveedor y su posición entre las
+  // del mismo par, así que se repiten proveedores sin duplicar al re-ejecutar.
+  const seen = new Map();
   for (const sample of orders) {
-    const token = tokens.get(sample.owner);
-    const existing = await wait("usuario operativo en Compras", () =>
-      list(
-        `/api/purchases/orders?search=${encodeURIComponent(sample.supplierName)}`,
-        token,
-      ),
-    );
-    let order = existing.find(
-      (item) => item.supplierName === sample.supplierName,
-    );
-    if (!order)
+    const { PURCHASES: token, userId } = sessions.get(sample.owner);
+    const pair = `${sample.owner}:${sample.supplierName}`;
+    const ordinal = seen.get(pair) ?? 0;
+    seen.set(pair, ordinal + 1);
+    const label = ordinal
+      ? `${sample.supplierName}#${ordinal}`
+      : sample.supplierName;
+    const existing = (
+      await wait("usuario operativo en Compras", () =>
+        list(
+          `/api/purchases/orders?search=${encodeURIComponent(sample.supplierName)}`,
+          token,
+        ),
+      )
+    )
+      .filter(
+        (item) =>
+          item.supplierName === sample.supplierName &&
+          item.requesterId === userId,
+      )
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    let order = existing[ordinal];
+    if (!order) {
       order = (
         await api("/api/purchases/orders", {
           method: "POST",
           token,
-          key: keyFor(`create:${sample.supplierName}`),
+          key: keyFor(`create:${userId}:${label}`),
           data: {
             supplierName: sample.supplierName,
-            lines: sample.lines.map(([index, quantity, unitPrice]) => ({
-              productId: catalogue[index].id,
-              quantity,
-              unitPrice,
-            })),
+            lines: lineData(sample.lines),
           },
         })
       ).data;
+      if (sample.revisedLines)
+        order = (
+          await api(`/api/purchases/orders/${order.id}`, {
+            method: "PUT",
+            token,
+            data: {
+              expectedVersion: order.version,
+              supplierName: sample.supplierName,
+              lines: lineData(sample.revisedLines),
+            },
+          })
+        ).data;
+    }
     if (order.status === "DRAFT" && sample.status !== "DRAFT") {
       const action = sample.status === "SUBMITTED" ? "submit" : "cancel";
       await api(`/api/purchases/orders/${order.id}/${action}`, {
         method: "POST",
         token,
-        key: keyFor(`${action}:${sample.supplierName}`),
+        key: keyFor(`${action}:${userId}:${label}`),
         data: {
           expectedVersion: order.version,
           ...(action === "cancel"
-            ? { reason: "Cancelación de demostración" }
+            ? { reason: sample.reason ?? "Cancelación de demostración" }
             : {}),
         },
       });

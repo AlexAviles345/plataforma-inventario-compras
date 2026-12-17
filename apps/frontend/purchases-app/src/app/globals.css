@@ -1,5 +1,8 @@
 @import 'tailwindcss';
 
+/* El tema oscuro se activa con la clase .dark en <html> (ver public/theme-init.js). */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --font-sans: 'Segoe UI', Arial, sans-serif;
   --font-display: Georgia, 'Times New Roman', serif;
@@ -15,11 +18,56 @@
   --color-brand-soft: #eeebf8;
   --color-on-brand: #ffffff;
   --color-masthead: #202741;
+  --color-focus: #6250a3;
+  --color-danger: #991b1b;
+  --color-danger-strong: #7f1d1d;
+  --color-danger-soft: #fef2f2;
+  --color-danger-muted: #fee2e2;
+  --color-danger-line: #fecaca;
+  --color-warning: #92400e;
+  --color-warning-strong: #78350f;
+  --color-warning-soft: #fffbeb;
+  --color-warning-line: #fde68a;
+  --color-success: #065f46;
+  --color-success-soft: #ecfdf5;
+  --color-success-line: #a7f3d0;
 }
 
 :root {
   color-scheme: light;
   background: var(--color-canvas);
+}
+
+/*
+ * Tema oscuro: se redefinen los mismos tokens, así las pantallas no necesitan
+ * variantes dark: salvo casos puntuales. El violeta de marca se aclara y el
+ * texto sobre él pasa a ser oscuro para conservar el contraste.
+ */
+:root.dark {
+  color-scheme: dark;
+  --color-canvas: #11131f;
+  --color-surface: #181b2b;
+  --color-surface-muted: #20243a;
+  --color-ink: #e6e7f2;
+  --color-muted: #9ea3bd;
+  --color-line: #2d3250;
+  --color-brand: #a594e8;
+  --color-brand-strong: #c7bcf5;
+  --color-brand-soft: #272543;
+  --color-on-brand: #15122b;
+  --color-focus: #b3a5f0;
+  --color-danger: #fca5a5;
+  --color-danger-strong: #fecaca;
+  --color-danger-soft: #2a1519;
+  --color-danger-muted: #451a20;
+  --color-danger-line: #6b2630;
+  --color-warning: #fcd34d;
+  --color-warning-strong: #fde68a;
+  --color-warning-soft: #2b2310;
+  --color-warning-line: #5f4714;
+  --color-success: #6ee7b7;
+  --color-success-soft: #0f2a20;
+  --color-success-line: #1f5541;
 }
 
 * {
@@ -38,16 +86,17 @@ body {
   line-height: 1.5;
 }
 
-button,
-input,
-select,
-textarea {
-  font: inherit;
-}
-
-:focus-visible {
-  outline: 3px solid #6250a3;
-  outline-offset: 3px;
+/*
+ * Las reglas globales viven en @layer base: fuera de capa pisarían las
+ * utilidades de Tailwind (text-sm, font-semibold, outline-none, …) y los
+ * controles terminaban con tamaños de letra y bordes de foco inconsistentes.
+ * Preflight ya hereda la fuente en botones y campos.
+ */
+@layer base {
+  :focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 3px;
+  }
 }
 
 @layer base {
@@ -104,11 +153,11 @@ textarea {
       linear-gradient(180deg, #202741 0%, #171d34 100%);
   }
   .purchase-topbar {
-    @apply sticky top-0 z-30 flex min-h-20 items-center justify-between gap-3 border-b border-line bg-surface/90 px-4 py-3 backdrop-blur-xl sm:px-6 lg:px-8;
+    @apply sticky top-0 z-50 flex min-h-18 items-center justify-between gap-3 border-b border-line bg-surface/90 px-4 py-2.5 backdrop-blur-xl sm:px-6 lg:px-8;
     box-shadow: 0 8px 28px rgb(32 39 65 / 4%);
   }
   .purchase-nav-link {
-    @apply relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-white/65 transition hover:bg-white/8 hover:text-white;
+    @apply relative flex min-h-10 items-center gap-3 rounded-lg px-3 py-1.5 text-sm font-medium text-white/65 transition hover:bg-white/8 hover:text-white;
   }
   .purchase-nav-link::before {
     content: '';
@@ -121,41 +170,321 @@ textarea {
     @apply bg-violet-300;
   }
   .purchase-nav-icon {
-    @apply grid size-9 place-items-center rounded-lg bg-white/7 text-white/70;
+    @apply grid size-8 place-items-center rounded-md bg-white/7 text-white/70 [&_svg]:size-4.5;
   }
   .purchase-nav-link-active .purchase-nav-icon {
-    @apply bg-brand text-white shadow-sm;
+    @apply bg-brand text-on-brand shadow-sm;
   }
   .purchase-icon-button {
-    @apply grid size-11 shrink-0 place-items-center rounded-xl border border-line bg-surface text-muted transition hover:border-brand/25 hover:bg-brand-soft hover:text-brand;
+    @apply grid size-10 shrink-0 place-items-center rounded-lg border border-line bg-surface text-muted transition hover:border-brand/25 hover:bg-brand-soft hover:text-brand;
   }
   .account-trigger {
-    @apply flex min-h-11 max-w-56 items-center gap-2 rounded-xl border border-line bg-surface px-1.5 pr-2 transition hover:border-brand/25 hover:bg-brand-soft;
+    @apply flex h-10 max-w-56 items-center gap-2 rounded-lg border border-line bg-surface px-1.5 pr-2 transition hover:border-brand/25 hover:bg-brand-soft;
   }
   .purchase-paper {
-    @apply rounded-xl border border-line bg-surface;
-    box-shadow: 0 3px 12px rgb(36 40 64 / 3%);
+    @apply rounded-2xl border border-line bg-surface;
+    box-shadow: 0 14px 40px rgb(36 40 64 / 5%);
   }
   .purchase-eyebrow {
     @apply text-xs font-semibold tracking-[0.18em] text-brand uppercase;
   }
   .purchase-metric {
-    @apply rounded-xl border border-line bg-surface p-5;
+    @apply rounded-2xl border border-line bg-surface p-4;
+    box-shadow: 0 10px 28px rgb(36 40 64 / 4%);
   }
   .purchase-metric-amount {
     @apply border-t-3 border-t-brand bg-brand-soft;
   }
+  /*
+   * Escala de controles alineada con la consola (tamaño lg de shadcn): 40 px
+   * para botones y campos, 32 px para acciones compactas de tablas y listas.
+   */
   .purchase-primary {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-on-brand shadow-sm transition hover:-translate-y-px hover:bg-brand-strong hover:shadow-md;
+    @apply inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-brand px-4 text-sm font-semibold whitespace-nowrap text-on-brand shadow-sm transition hover:bg-brand-strong disabled:opacity-50 [&_svg]:size-4;
+  }
+  .purchase-panel {
+    @apply rounded-2xl border border-line bg-surface p-4 sm:p-5;
+    box-shadow: 0 14px 40px rgb(36 40 64 / 4%);
+  }
+  .purchase-secondary {
+    @apply inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-line bg-surface px-4 text-sm font-semibold whitespace-nowrap text-ink transition hover:bg-surface-muted disabled:opacity-50 [&_svg]:size-4;
+  }
+  .purchase-danger {
+    @apply inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-red-700 px-4 text-sm font-semibold whitespace-nowrap text-white transition hover:bg-red-800 disabled:opacity-50 [&_svg]:size-4;
+  }
+  .purchase-button-sm {
+    @apply h-8 gap-1.5 px-3 text-xs;
+  }
+  .purchase-field {
+    @apply h-10 w-full min-w-0 rounded-lg border border-line bg-canvas px-3 text-base font-normal text-ink transition outline-none placeholder:text-muted focus:border-brand focus:ring-2 focus:ring-brand/20 disabled:opacity-60 aria-invalid:border-red-300 sm:text-sm;
+  }
+  textarea.purchase-field {
+    @apply h-auto min-h-24 py-2;
+  }
+  .purchase-page-header {
+    @apply flex flex-col gap-4 rounded-2xl border border-line bg-surface p-4 sm:flex-row sm:items-end sm:justify-between sm:p-5;
+    box-shadow: 0 14px 40px rgb(36 40 64 / 5%);
+  }
+  .purchase-filter-panel {
+    @apply rounded-2xl border border-line bg-surface p-4;
+    box-shadow: 0 8px 24px rgb(36 40 64 / 3%);
+  }
+  .purchase-table-shell {
+    @apply overflow-hidden rounded-2xl border border-line bg-surface;
+    box-shadow: 0 10px 28px rgb(36 40 64 / 4%);
+  }
+  .purchase-empty {
+    @apply grid place-items-center rounded-2xl border border-dashed border-line bg-surface/70 px-6 py-14 text-center;
   }
   .purchase-login {
     background:
       radial-gradient(ellipse at 0% 0%, #e1dcf1 0, transparent 55%),
       var(--color-canvas);
   }
+  /* La barra lateral es azul marino en ambos temas. */
+  .dark .purchase-sidebar {
+    --color-brand: #6250a3;
+    --color-on-brand: #ffffff;
+  }
   .purchase-login-card {
     box-shadow: 0 24px 60px rgb(36 40 64 / 8%);
   }
+  .purchase-login-panel {
+    position: relative;
+    overflow: hidden;
+    background:
+      radial-gradient(
+        circle at 85% 12%,
+        rgb(119 98 187 / 38%),
+        transparent 26rem
+      ),
+      radial-gradient(
+        circle at 0% 100%,
+        rgb(98 80 163 / 30%),
+        transparent 22rem
+      ),
+      linear-gradient(160deg, #232a47 0%, #171d34 100%);
+  }
+  .purchase-login-panel::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(
+      rgb(255 255 255 / 9%) 1px,
+      transparent 1px
+    );
+    background-size: 22px 22px;
+    mask-image: linear-gradient(180deg, #000 0%, transparent 75%);
+    pointer-events: none;
+  }
+  .purchase-login-panel > * {
+    position: relative;
+    z-index: 1;
+  }
+}
+
+@media (max-width: 767px) {
+  .purchase-responsive-table {
+    overflow: visible;
+    border: 0;
+    box-shadow: none;
+    background: transparent;
+  }
+  .purchase-responsive-table table,
+  .purchase-responsive-table tbody {
+    display: block;
+    min-width: 0;
+    width: 100%;
+  }
+  .purchase-responsive-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  .purchase-responsive-table tr {
+    display: grid;
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+    padding: 1rem;
+    border: 1px solid var(--color-line);
+    border-radius: 1rem;
+    background: var(--color-surface);
+    box-shadow: 0 6px 18px rgb(36 40 64 / 4%);
+  }
+  .purchase-responsive-table td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0;
+    border: 0;
+    text-align: right;
+  }
+  .purchase-responsive-table td::before {
+    content: attr(data-label);
+    color: var(--color-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-align: left;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .purchase-responsive-table td[data-primary='true'] {
+    display: block;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--color-line);
+    text-align: left;
+  }
+  .purchase-responsive-table td[data-primary='true']::before,
+  .purchase-responsive-table td[data-action='true']::before {
+    display: none;
+  }
+  .purchase-responsive-table td[data-action='true'] {
+    justify-content: flex-end;
+    padding-top: 0.25rem;
+  }
+}
+
+/* Movimiento común de la plataforma. Las tres apps definen los mismos tokens
+   con los mismos valores (docs/frontends/README.md, «Movimiento común»): cambiar un
+   tiempo es editar su variable. `data-motion` elige los tiempos del tipo de
+   elemento y la clase `motion-*`, el efecto; `data-state` (open | closed)
+   decide si entra o sale. Los componentes desmontan al terminar la salida
+   (animationend), así que no repiten estos tiempos en JavaScript. */
+:root {
+  --motion-ease: cubic-bezier(0.2, 0, 0, 1);
+  --motion-dialog-enter: 200ms;
+  --motion-dialog-exit: 150ms;
+  --motion-panel-enter: 250ms;
+  --motion-panel-exit: 200ms;
+  --motion-popover-enter: 150ms;
+  --motion-popover-exit: 100ms;
+  --motion-collapse-enter: 200ms;
+  --motion-collapse-exit: 150ms;
+}
+[data-motion='dialog'] {
+  --motion-enter: var(--motion-dialog-enter);
+  --motion-exit: var(--motion-dialog-exit);
+}
+[data-motion='panel'] {
+  --motion-enter: var(--motion-panel-enter);
+  --motion-exit: var(--motion-panel-exit);
+}
+[data-motion='popover'] {
+  --motion-enter: var(--motion-popover-enter);
+  --motion-exit: var(--motion-popover-exit);
+}
+[data-motion='collapse'] {
+  --motion-enter: var(--motion-collapse-enter);
+  --motion-exit: var(--motion-collapse-exit);
+}
+@keyframes motion-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes motion-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes motion-zoom-in {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+@keyframes motion-zoom-out {
+  to {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+@keyframes motion-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-0.5rem) scale(0.95);
+  }
+}
+@keyframes motion-slide-in-right {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes motion-slide-out-right {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes motion-slide-in-left {
+  from {
+    transform: translateX(-100%);
+  }
+}
+@keyframes motion-slide-out-left {
+  to {
+    transform: translateX(-100%);
+  }
+}
+@keyframes motion-collapse-in {
+  from {
+    opacity: 0;
+    transform: translateY(-0.375rem);
+  }
+}
+@keyframes motion-collapse-out {
+  to {
+    opacity: 0;
+    transform: translateY(-0.375rem);
+  }
+}
+.motion-fade[data-state='open'] {
+  animation: motion-fade-in var(--motion-enter) var(--motion-ease);
+}
+.motion-fade[data-state='closed'] {
+  animation: motion-fade-out var(--motion-exit) var(--motion-ease) forwards;
+}
+.motion-zoom[data-state='open'] {
+  animation: motion-zoom-in var(--motion-enter) var(--motion-ease);
+}
+.motion-zoom[data-state='closed'] {
+  animation: motion-zoom-out var(--motion-exit) var(--motion-ease) forwards;
+}
+.motion-pop[data-state='open'] {
+  animation: motion-pop-in var(--motion-enter) var(--motion-ease);
+}
+.motion-pop[data-state='closed'] {
+  animation: motion-zoom-out var(--motion-exit) var(--motion-ease) forwards;
+}
+.motion-slide-right[data-state='open'] {
+  animation: motion-slide-in-right var(--motion-enter) var(--motion-ease);
+}
+.motion-slide-right[data-state='closed'] {
+  animation: motion-slide-out-right var(--motion-exit) var(--motion-ease)
+    forwards;
+}
+.motion-slide-left[data-state='open'] {
+  animation: motion-slide-in-left var(--motion-enter) var(--motion-ease);
+}
+.motion-slide-left[data-state='closed'] {
+  animation: motion-slide-out-left var(--motion-exit) var(--motion-ease)
+    forwards;
+}
+.motion-collapse[data-state='open'] {
+  animation: motion-collapse-in var(--motion-enter) var(--motion-ease);
+}
+.motion-collapse[data-state='closed'] {
+  animation: motion-collapse-out var(--motion-exit) var(--motion-ease) forwards;
+}
+/* Cambio de vista dentro de un diálogo abierto. */
+.motion-view {
+  animation: motion-fade-in var(--motion-dialog-enter) var(--motion-ease);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { mockPreferences } from './support/preferences';
 
 const PRODUCT_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1';
 const ORDER_ID = '10000000-0000-4000-8000-000000000001';
@@ -32,7 +33,7 @@ async function login(page: Page) {
   await page
     .getByLabel('Correo electrónico')
     .fill('agent@techdistribution.test');
-  await page.getByLabel('Contraseña').fill('secret');
+  await page.getByLabel('Contraseña', { exact: true }).fill('secret');
   await page.getByRole('button', { name: 'Continuar' }).click();
 }
 
@@ -40,6 +41,7 @@ test('recorrido integral del agente: crea, consulta, envía y cierra sesión', a
   context,
   page,
 }) => {
+  await mockPreferences(page);
   const product = {
     productId: PRODUCT_ID,
     sku: 'LAP-14-PRO',
@@ -221,6 +223,9 @@ test('recorrido integral del agente: crea, consulta, envía y cierra sesión', a
   });
 
   await login(page);
+  await page.getByRole('button', { name: 'Avisos, ninguno sin leer' }).click();
+  await expect(page.getByText('No tienes avisos.')).toBeVisible();
+  await page.keyboard.press('Escape');
   await page.getByRole('link', { name: 'Órdenes' }).click();
   await page.getByRole('link', { name: 'Nueva orden' }).click();
   await expect(

@@ -37,6 +37,14 @@ export async function listAdminUsers(
   return { users: result.data, meta: result.meta };
 }
 
+export async function getAdminUser(userId: string): Promise<AdminUser> {
+  const result = await apiRequest<AdminUser>({
+    method: 'GET',
+    url: `${USERS_PATH}/${userId}`,
+  });
+  return result.data;
+}
+
 export async function createAdminUser(
   input: CreateAdminUserInput,
 ): Promise<AdminUser> {

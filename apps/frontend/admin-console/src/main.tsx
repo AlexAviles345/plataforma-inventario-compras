@@ -27,15 +27,15 @@ useAuthSessionStore.subscribe((next, previous) => {
 createRoot(root).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <ThemeProvider>
-        <BrowserRouter>
+      <BrowserRouter>
+        <ThemeProvider>
           <TooltipProvider>
             <AppRouter />
             <PwaControls />
             <Toaster richColors closeButton />
           </TooltipProvider>
-        </BrowserRouter>
-      </ThemeProvider>
+        </ThemeProvider>
+      </BrowserRouter>
     </QueryClientProvider>
   </StrictMode>,
 );

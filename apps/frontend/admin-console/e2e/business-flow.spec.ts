@@ -167,6 +167,21 @@ test('producto → orden → snapshot histórico → cancelación', async ({
     });
   });
 
+  // El panel resume la bitácora de cada sistema; se responde sin registros.
+  await page.route('**/api/*/logbook**', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        error: false,
+        statusCode: 200,
+        message: 'Bitácora obtenida exitosamente',
+        data: [],
+        meta: { page: 1, limit: 1, total: 0, totalPages: 0 },
+      }),
+    });
+  });
+
   await page.route('**/api/inventory/products**', async (route) => {
     const method = route.request().method();
     if (method === 'POST') {

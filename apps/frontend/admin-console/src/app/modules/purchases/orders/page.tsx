@@ -1,9 +1,10 @@
 import { Plus, ShoppingCart } from 'lucide-react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 
 import { ApiErrorAlert } from '@shared/components/data-display/ApiErrorAlert';
 import { Button } from '@shared/components/ui/button';
 import { Skeleton } from '@shared/components/ui/skeleton';
+import { useHistoryParams } from '@shared/hooks/useHistoryParams';
 import { useAuthSessionStore } from '@shared/stores/auth-session.store';
 
 import { OrdersFilterBar } from './components/OrdersFilterBar';
@@ -29,7 +30,7 @@ function isOrderStatus(value: string | null): value is PurchaseOrderStatus {
 }
 
 export function OrdersPage() {
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useHistoryParams();
   const purchaseSession = useAuthSessionStore(
     (state) => state.sessions.PURCHASES,
   );

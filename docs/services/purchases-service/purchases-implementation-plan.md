@@ -13,7 +13,7 @@ Este documento detalla la arquitectura interna y el plan técnico secuencial par
 
 ## Arquitectura Modular del Servicio (Django)
 
-Para mantener responsabilidades desacopladas y evitar archivos monolíticos, `purchases-service` se organiza en un paquete transversal `core/` y aplicaciones de dominio separadas (`orders/`, `projections/`, `health/`), donde cada capa (`models/`, `serializers/`, `services/`, `views/`, `urls/`, `consumers/`) es un paquete de Python con módulos especializados:
+Para mantener responsabilidades desacopladas y evitar archivos monolíticos, `purchases-service` se organiza en un paquete transversal `core/` y aplicaciones de dominio separadas (`apps/orders/`, `apps/projections/`, `health/`), donde cada capa (`models/`, `serializers/`, `services/`, `views/`, `urls/`, `consumers/`) es un paquete de Python con módulos especializados:
 
 ```text
 apps/backend/purchases-service/
@@ -75,33 +75,33 @@ apps/backend/purchases-service/
 
 ## Fase 1: Configuración de PostgreSQL, Estructura Modular y Modelo de Datos — [COMPLETADA]
 
-**Objetivo:** Configurar la persistencia en PostgreSQL (`postgres-purchases`, puerto local `5433`), establecer la estructura modular (`core/`, `orders/`, `projections/`) y materializar el esquema físico completo mediante migraciones versionadas de Django, respetando el orden: tablas propietarias (`orders`) → tablas técnicas y proyecciones (`projections`) → restricciones e índices.
+**Objetivo:** Configurar la persistencia en PostgreSQL (`postgres-purchases`, puerto local `5433`), establecer la estructura modular (`core/`, `apps/orders/`, `apps/projections/`) y materializar el esquema físico completo mediante migraciones versionadas de Django, respetando el orden: tablas propietarias (`orders`) → tablas técnicas y proyecciones (`projections`) → restricciones e índices.
 
 ### 1.1 Dependencias y configuración de base de datos
 - Incorporar `psycopg[binary]` en `requirements.txt`.
 - Configurar `DATABASES` en `purchases_service/settings.py` apuntando a PostgreSQL mediante variables de entorno (`DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_CONN_MAX_AGE`), con valores por defecto locales compatibles con `environments/development/compose.yml` (`127.0.0.1:5433`, `purchases_db`, `purchases_user`, `purchases_password`).
 - Documentar las variables de entorno en `.env.example`.
 
-### 1.2 Tablas propietarias del dominio (`orders/models/`)
-1. **`purchase_orders` (`orders/models/purchase_order.py`)**:
+### 1.2 Tablas propietarias del dominio (`apps/orders/models/`)
+1. **`purchase_orders` (`apps/orders/models/purchase_order.py`)**:
    - `id` (UUID PK), `requester_id` (UUID), `supplier_name` (1–200 chars), `currency` (`MXN`), `status` (`DRAFT`, `SUBMITTED`, `CANCELLED`), `total_amount` (`numeric(18,2)` > 0), `version` (`bigint` >= 1), `last_modified_by` (UUID), `submitted_at`, `cancelled_at`, `created_at`, `updated_at`.
    - Checks de fechas según estado e índices `(requester_id, -created_at, id)` y `(status, -created_at, id)`.
-2. **`purchase_order_lines` (`orders/models/purchase_order_line.py`)**:
+2. **`purchase_order_lines` (`apps/orders/models/purchase_order_line.py`)**:
    - `id` (UUID PK), `order` (FK `RESTRICT`), `position` (1–100), `product_id` (UUID sin FK a proyección), `sku_snapshot`, `name_snapshot`, `unit` (`UNIT`), `quantity` (> 0), `unit_price` (`numeric(18,2)` > 0), `line_total` (`numeric(18,2)` > 0), `created_at`, `updated_at`.
    - Restricciones `UNIQUE (order_id, position)` y `UNIQUE (order_id, product_id)`.
-3. **`idempotency_keys` (`orders/models/idempotency_key.py`)**:
+3. **`idempotency_keys` (`apps/orders/models/idempotency_key.py`)**:
    - `id` (UUID PK), `requester_id`, `idempotency_key`, `operation` (`CREATE_ORDER`, `SUBMIT_ORDER`, `CANCEL_ORDER`), `order` (FK `RESTRICT`), `request_hash` (`char(64)` SHA-256), `response_status`, `response_body` (`jsonb`), `created_at`.
    - `UNIQUE (requester_id, idempotency_key)` e índice `(order_id, created_at)`.
-4. **`purchase_order_history` (`orders/models/purchase_order_history.py`)**:
+4. **`purchase_order_history` (`apps/orders/models/purchase_order_history.py`)**:
    - `id` (UUID PK), `order` (FK `RESTRICT`), `order_version` (>= 1), `action` (`CREATED`, `UPDATED`, `SUBMITTED`, `CANCELLED`), `from_status`, `to_status`, `actor_user_id`, `request_id`, `changes` (`jsonb`), `created_at`.
    - `UNIQUE (order_id, order_version)` e índice `(order_id, created_at)`.
 
-### 1.3 Tablas técnicas y proyecciones locales (`projections/models/`)
-5. **`user_projections` (`projections/models/user_projection.py`)**:
-   - `user_id` (UUID PK), `email` (indexado no único), `display_name`, `active`, `assignments` (`jsonb`), `entity_version` (>= 1), `source_event_id`, `source_event_at`, `projected_at`.
-6. **`product_projections` (`projections/models/product_projection.py`)**:
+### 1.3 Tablas técnicas y proyecciones locales (`apps/projections/models/`)
+5. **`user_projections` (`apps/projections/models/user_projection.py`)**:
+   - `user_id` (UUID PK), `email` (indexado no único), `given_names`, `first_surname`, `second_surname`, `active`, `assignments` (`jsonb`), `entity_version` (>= 1), `source_event_id`, `source_event_at`, `projected_at`.
+6. **`product_projections` (`apps/projections/models/product_projection.py`)**:
    - `product_id` (UUID PK), `sku` (indexado no único), `name`, `unit` (`UNIT`), `stock_on_hand` (>= 0), `active`, `created_by`, `updated_by`, `entity_version` (>= 1), `source_event_id`, `source_event_at`, `projected_at`.
-7. **`inbox_events` (`projections/models/inbox_event.py`)**:
+7. **`inbox_events` (`apps/projections/models/inbox_event.py`)**:
    - `event_id` (UUID PK), `consumer_group`, `topic`, `partition_number` (>= 0), `offset_value` (>= 0), `aggregate_id`, `event_type`, `schema_version` (>= 1), `entity_version` (>= 1), `correlation_id`, `event_occurred_at`, `payload_hash` (`char(64)`), `outcome` (`APPLIED`, `IGNORED_STALE`), `processed_at`.
    - `UNIQUE (consumer_group, topic, partition_number, offset_value)`.
 
@@ -119,39 +119,39 @@ apps/backend/purchases-service/
 
 ---
 
-## Fase 3: App `projections/` — Consumidores Kafka, Inbox Transaccional, DLQ y Bootstrap — [COMPLETADA]
+## Fase 3: App `apps/projections/` — Consumidores Kafka, Inbox Transaccional, DLQ y Bootstrap — [COMPLETADA]
 
 **Objetivo:** Sincronizar asíncronamente `user_projections` y `product_projections` desde Apache Kafka con entrega idempotente, control de versiones monotónico, aislamiento en DLQ y soporte de reconstrucción.
 
-- `projections/services/`:
+- `apps/projections/services/`:
   - `schema_validator.py`: validación JSON Schema Draft 2020-12 (`event-envelope.schema.json`, `user-event.schema.json`, `product-event.schema.json`), coincidencia `aggregateId == data.userId/productId`, verificación de llave de partición y unicidad de `system` en `assignments`.
   - `projection_ingestor.py`: aplicación transaccional `inbox_events` + upsert condicional por `entity_version` (`APPLIED` vs `IGNORED_STALE`), preservando filas en desactivación (`active = false`) y deduplicando por `event_id` o `(consumer_group, topic, partition_number, offset_value)`.
   - `bootstrap_service.py`: importación administrativa de snapshots consistentes con versión monotónica y watermarks por partición.
-- `projections/consumers/`:
+- `apps/projections/consumers/`:
   - `config.py`, `dlq_publisher.py`, `consumer_worker.py`: consumidores para `auth.users.events` (grupo `purchases.auth-users.v1`, DLQ `purchases.auth-users.dlq`) e `inventory.products.events` (grupo `purchases.inventory-products.v1`, DLQ `purchases.inventory-products.dlq`) con `enable.auto.commit=false`, 5 reintentos transitorios con backoff exponencial (`1, 2, 4, 8, 16`s + jitter), 0 reintentos ante errores permanentes de esquema y confirmación de offset estrictamente posterior al commit en BD o al envío confirmado a DLQ.
-- `projections/management/commands/`: comandos `consume_projections` e `import_projection_snapshot`.
+- `apps/projections/management/commands/`: comandos `consume_projections` e `import_projection_snapshot`.
 
 ---
 
-## Fase 4: App `orders/` — Dominio de Órdenes, Snapshots, Concurrencia e Idempotencia — [COMPLETADA]
+## Fase 4: App `apps/orders/` — Dominio de Órdenes, Snapshots, Concurrencia e Idempotencia — [COMPLETADA]
 
-**Objetivo:** Implementar en `orders/serializers/`, `orders/services/`, `orders/views/` y `orders/urls/` los casos de uso y endpoints REST de órdenes de compra.
+**Objetivo:** Implementar en `apps/orders/serializers/`, `apps/orders/services/`, `apps/orders/views/` y `apps/orders/urls/` los casos de uso y endpoints REST de órdenes de compra.
 
-- `orders/serializers/`:
+- `apps/orders/serializers/`:
   - `common.py`: validación de UUID, enteros estrictos positivos y `unitPrice` como cadena decimal exacta positiva con máximo 2 decimales (`INVALID_DECIMAL_SCALE`, `DECIMAL_OVERFLOW`, `<= numeric(18,2)`).
   - `order_write_serializers.py`: validación de 1 a 100 líneas, prohibición de `productId` repetidos (`DUPLICATE_PRODUCT_LINE`), rechazo de `requesterId` en el body (`FORBIDDEN_FIELD`) y validación de `expectedVersion`.
   - `order_read_serializers.py`: serialización de órdenes, líneas con snapshots históricos (`skuSnapshot`, `nameSnapshot`, `unit`) e información separada de proyección actual (`currentCatalog`), historial auditable y esquemas OpenAPI envueltos.
-- `orders/services/`:
+- `apps/orders/services/`:
   - `idempotency_service.py`: validación de `Idempotency-Key` UUID, cálculo de `request_hash` SHA-256 canónico y replay/conflicto transaccional (`409 IDEMPOTENCY_CONFLICT`) para `CREATE_ORDER`, `SUBMIT_ORDER` y `CANCEL_ORDER`.
   - `order_service.py`: verificación de `product_projections` (`409 PROJECTION_NOT_READY` con `Retry-After: 2`; `409 PRODUCT_INACTIVE`), captura y congelamiento de snapshots, transiciones `DRAFT -> SUBMITTED` y `DRAFT | SUBMITTED -> CANCELLED` con bloqueo optimista (`expectedVersion` -> `409 VERSION_CONFLICT`) y registro en `purchase_order_history`.
-- `orders/views/` y `orders/urls/`: endpoints en `/api/purchases/orders` con `SimpleRouter(trailing_slash=False)` y documentación OpenAPI en `/api/purchases/openapi.json` y `/docs`.
+- `apps/orders/views/` y `apps/orders/urls/`: endpoints en `/api/purchases/orders` con `SimpleRouter(trailing_slash=False)` y documentación OpenAPI en `/api/purchases/openapi.json` y `/docs`.
 
 ---
 
 ## Fase 5: Pruebas de Aceptación, Calidad y Documentación Final — [COMPLETADA]
 
-**Objetivo:** Verificar todos los criterios de aceptación del servicio en `orders/tests.py`, `projections/tests.py`, `core/tests.py` y `health/tests.py`.
+**Objetivo:** Verificar todos los criterios de aceptación del servicio en `apps/orders/tests/`, `apps/projections/tests/`, `core/tests.py` y `health/tests.py`.
 
 - Cobertura completa de JWT/RBAC, dinero exacto, inmutabilidad de snapshots históricos ante cambios posteriores del catálogo, idempotencia concurrente, conflictos de versión `409`, estados de proyección (`409 PROJECTION_NOT_READY`, `409 PRODUCT_INACTIVE`), deduplicación de inbox, DLQ, bootstrap y verificación de cero llamadas HTTP salientes hacia `auth-service` o `inventory-service`.
-- Comando `generate_dev_token` (`orders/management/commands/generate_dev_token.py`, restringido a `DEBUG=True`) para poblar proyecciones locales de prueba y emitir access tokens JWT `HS256` listos para probar en Swagger UI (`/docs`).
+- Comando `generate_dev_token` (`apps/orders/management/commands/generate_dev_token.py`, restringido a `DEBUG=True`) para poblar proyecciones locales de prueba y emitir access tokens JWT `HS256` listos para probar en Swagger UI (`/docs`).
 - Validación de calidad en CI: `ruff check .`, `ruff format --check .`, `python manage.py check`, `python manage.py makemigrations --check --dry-run`, `python -Wa manage.py test` y `python -m pip check`.

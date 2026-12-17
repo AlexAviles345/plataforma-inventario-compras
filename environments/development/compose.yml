@@ -45,6 +45,9 @@ services:
       MYSQL_USER: inventory_user
       MYSQL_PASSWORD: inventory_password
       MYSQL_ROOT_PASSWORD: root_password
+    # La bitácora usa triggers; con binlog activo, MySQL solo deja crearlos a un
+    # usuario sin SUPER si se confía en sus creadores.
+    command: [--log-bin-trust-function-creators=1]
     ports:
       - "127.0.0.1:3306:3306"
     volumes:

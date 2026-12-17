@@ -20,6 +20,13 @@ La entrega futura combinará GitHub Actions para checks rápidos y [Jenkins cone
 6. **Microservicio de Compras (Purchases)**: Desarrollado en Django Rest Framework. Administra las órdenes de compra.
 7. **Apache Kafka**: Bus de mensajes para la comunicación asíncrona, encargado de distribuir eventos de dominio para mantener la sincronización de las proyecciones locales (consistencia eventual).
 
+## Bitácora, avisos y preferencias
+Son capacidades transversales, pero cada servicio las implementa sobre su propia base; no hay un servicio central que concentre esos datos.
+
+- **Bitácora:** cada servicio tiene una tabla `logbook` de solo inserción. Los triggers de la base registran toda alta, cambio o baja de sus tablas de negocio, incluso las hechas desde un cliente SQL (origen `DATABASE`). Antes de escribir, la aplicación pasa a la transacción el contexto de la petición: persona, rol, IP, `X-Request-Id` y acción. La IP llega en `X-Client-Ip`, que fija el Gateway y que nunca se toma del cliente. Solo se guardan las columnas que cambiaron y los hashes de contraseña quedan como `[protegido]`. Cada aplicación consulta la bitácora de su servicio y la consola reúne las tres.
+- **Avisos:** cada servicio expone `/me/notifications` y un flujo Server-Sent Events (`/me/notifications/stream`) con un latido cada 9 s, por debajo del tiempo de lectura de Nginx. El Gateway no aplica su plazo a estos flujos y desactiva el buffering.
+- **Preferencias:** el tema claro, oscuro o del sistema se guarda por usuario en el servicio de cada aplicación (la consola, en Auth); nunca viaja en el token.
+
 ## Bases de Datos Independientes
 Cada microservicio opera como un sistema autónomo con su propia base de datos (utilizando **PostgreSQL** o **MySQL**), garantizando que no exista dependencia directa de datos en tiempo de consulta.
 

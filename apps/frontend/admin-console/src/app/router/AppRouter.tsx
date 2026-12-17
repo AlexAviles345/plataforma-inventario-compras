@@ -45,6 +45,31 @@ const UsersPage = lazy(() =>
     default: module.UsersPage,
   })),
 );
+const UserCreatePage = lazy(() =>
+  import('@modules/administration/users/new/page').then((module) => ({
+    default: module.UserCreatePage,
+  })),
+);
+const LogbookPage = lazy(() =>
+  import('@modules/administration/logbook/page').then((module) => ({
+    default: module.LogbookPage,
+  })),
+);
+const LogbookOperationPage = lazy(() =>
+  import('@modules/administration/logbook/operation/page').then((module) => ({
+    default: module.LogbookOperationPage,
+  })),
+);
+const UserDetailPage = lazy(() =>
+  import('@modules/administration/users/detail/page').then((module) => ({
+    default: module.UserDetailPage,
+  })),
+);
+const UserEditPage = lazy(() =>
+  import('@modules/administration/users/edit/page').then((module) => ({
+    default: module.UserEditPage,
+  })),
+);
 
 function RouteLoader() {
   return (
@@ -116,6 +141,46 @@ export function AppRouter() {
                 element={
                   <SystemTokenGuard roles={['ADMIN']}>
                     <UsersPage />
+                  </SystemTokenGuard>
+                }
+              />
+              <Route
+                path="/administration/users/new"
+                element={
+                  <SystemTokenGuard roles={['ADMIN']}>
+                    <UserCreatePage />
+                  </SystemTokenGuard>
+                }
+              />
+              <Route
+                path="/administration/users/:userId"
+                element={
+                  <SystemTokenGuard roles={['ADMIN']}>
+                    <UserDetailPage />
+                  </SystemTokenGuard>
+                }
+              />
+              <Route
+                path="/administration/users/:userId/edit"
+                element={
+                  <SystemTokenGuard roles={['ADMIN']}>
+                    <UserEditPage />
+                  </SystemTokenGuard>
+                }
+              />
+              <Route
+                path="/administration/logbook"
+                element={
+                  <SystemTokenGuard roles={['ADMIN']}>
+                    <LogbookPage />
+                  </SystemTokenGuard>
+                }
+              />
+              <Route
+                path="/administration/logbook/:system/:entryId"
+                element={
+                  <SystemTokenGuard roles={['ADMIN']}>
+                    <LogbookOperationPage />
                   </SystemTokenGuard>
                 }
               />

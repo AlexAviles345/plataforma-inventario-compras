@@ -1,7 +1,6 @@
-import { Menu, Moon, Sun } from 'lucide-react';
-import { useTheme } from 'next-themes';
-
+import { Menu } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
+import { NotificationBell } from '@shared/notifications/NotificationBell';
 import { AccountMenu } from './AccountMenu';
 import { BreadcrumbNav } from './BreadcrumbNav';
 
@@ -10,9 +9,6 @@ interface HeaderProps {
 }
 
 export function Header({ onOpenMenu }: HeaderProps) {
-  const { resolvedTheme, setTheme } = useTheme();
-  const dark = resolvedTheme === 'dark';
-
   return (
     <header className="flex h-18 items-center gap-3 border-b bg-background/95 px-4 backdrop-blur sm:px-6">
       <Button
@@ -28,16 +24,8 @@ export function Header({ onOpenMenu }: HeaderProps) {
       <div className="min-w-0 flex-1">
         <BreadcrumbNav />
       </div>
+      <NotificationBell />
       <AccountMenu />
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        onClick={() => setTheme(dark ? 'light' : 'dark')}
-        aria-label={dark ? 'Usar tema claro' : 'Usar tema oscuro'}
-      >
-        {dark ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}
-      </Button>
     </header>
   );
 }

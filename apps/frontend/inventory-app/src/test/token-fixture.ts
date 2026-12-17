@@ -2,7 +2,7 @@ import type {
   AccessTokenClaims,
   SystemCode,
   UserRole,
-} from '@/app/session/types';
+} from '@shared/types/auth-session.types';
 
 function encode(value: object): string {
   return btoa(JSON.stringify(value))

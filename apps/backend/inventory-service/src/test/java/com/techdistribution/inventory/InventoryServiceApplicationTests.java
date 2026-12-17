@@ -6,7 +6,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.techdistribution.inventory.projection.DlqIncidents;
+import com.techdistribution.inventory.modules.projection.dlq.DlqIncidents;
 import com.techdistribution.inventory.support.IntegrationTest;
 import com.techdistribution.inventory.support.Tokens;
 import java.time.Instant;

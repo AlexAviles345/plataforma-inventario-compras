@@ -13,7 +13,7 @@ from django.conf import settings
 from django.http import HttpRequest
 from rest_framework.authentication import BaseAuthentication
 
-from core.audit_context import set_current_actor_id
+from core.audit_context import set_current_actor_id, set_current_actor_role
 from core.exceptions import AuthenticationRequiredError, InvalidTokenError
 
 _B64URL_RE = re.compile(r"^[A-Za-z0-9_-]+$")
@@ -222,6 +222,7 @@ class PurchasesJwtAuthentication(BaseAuthentication):
             max_ttl_seconds=settings.JWT_MAX_TTL_SECONDS,
         )
         set_current_actor_id(actor.user_id)
+        set_current_actor_role(f"{actor.system}:{actor.role}")
         return actor, raw_token
 
     def authenticate_header(self, request: HttpRequest) -> str:

@@ -25,14 +25,32 @@
         border-radius: 8px;
         margin: 1rem;
       }
+      img {
+        width: 3.5rem;
+        height: 3.5rem;
+      }
       p {
         color: #626c62;
         line-height: 1.6;
+      }
+      @media (prefers-color-scheme: dark) {
+        body {
+          background: #121915;
+          color: #edf4ee;
+        }
+        main {
+          background: #1b2720;
+          border-color: #36483d;
+        }
+        p {
+          color: #afbbb2;
+        }
       }
     </style>
   </head>
   <body>
     <main>
+      <img src="./icons/app.svg" alt="" />
       <h1>Estás sin conexión</h1>
       <p>Reconéctate para consultar el catálogo o ajustar las existencias.</p>
     </main>

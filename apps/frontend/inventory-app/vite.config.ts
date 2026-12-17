@@ -14,9 +14,23 @@ export default defineConfig(({ mode }) => {
   return {
     base: development ? '/' : '/inventario/',
     plugins: [react(), tailwindcss()],
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks: {
+            react: ['react', 'react-dom', 'react-router-dom'],
+            query: ['@tanstack/react-query', '@tanstack/react-table'],
+            forms: ['react-hook-form', '@hookform/resolvers', 'zod'],
+          },
+        },
+      },
+    },
     resolve: {
       alias: {
         '@': fromSource(''),
+        '@shared': fromSource('app/shared'),
+        '@modules': fromSource('app/modules'),
+        '@auth': fromSource('app/auth'),
       },
     },
     server: {

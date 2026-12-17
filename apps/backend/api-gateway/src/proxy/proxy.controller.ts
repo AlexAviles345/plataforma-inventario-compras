@@ -9,6 +9,9 @@ import { ServerResponse } from 'node:http';
 import { JwtAuthGuard } from '../auth/jwt.guard';
 import { sendGatewayError } from '../common/http-exception.filter';
 
+/** Plazo de cada respuesta en curso, para poder liberarlo en los flujos SSE. */
+const deadlines = new WeakMap<ServerResponse, NodeJS.Timeout>();
+
 @Controller('api')
 @UseGuards(JwtAuthGuard)
 export class ProxyController {
@@ -74,6 +77,7 @@ export class ProxyController {
             );
             outgoing.destroy();
           }, this.config.getOrThrow<number>('PROXY_TIMEOUT_MS'));
+          deadlines.set(response, deadline);
           let bytes = 0;
           const checkSize = (chunk: Buffer) => {
             bytes += chunk.length;
@@ -94,6 +98,15 @@ export class ProxyController {
             if (!outgoing.destroyed) outgoing.destroy();
           });
           response.once('finish', () => clearTimeout(deadline));
+        },
+        proxyRes: (upstream, _request, response) => {
+          // Un flujo SSE queda abierto a propósito: el plazo solo cubre la
+          // espera de la respuesta, y el servicio manda latidos periódicos.
+          const type = upstream.headers['content-type'] ?? '';
+          if (!type.startsWith('text/event-stream')) return;
+          clearTimeout(deadlines.get(response));
+          upstream.headers['x-accel-buffering'] = 'no';
+          upstream.headers['cache-control'] = 'no-store';
         },
         error: (_error, _request, response) => {
           if (response instanceof ServerResponse)

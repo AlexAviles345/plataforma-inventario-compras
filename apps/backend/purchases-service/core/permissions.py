@@ -4,9 +4,9 @@ from typing import Any
 from rest_framework.permissions import BasePermission
 from rest_framework.request import Request
 
+from apps.projections.models import UserProjection
 from core.authentication import AuthenticatedActor
 from core.exceptions import ForbiddenDomainError, ProjectionNotReadyError
-from projections.models import UserProjection
 
 PURCHASES_SYSTEM_CODE = "PURCHASES"
 ALLOWED_PURCHASES_ROLES = frozenset({"ADMIN", "PURCHASES_AGENT"})

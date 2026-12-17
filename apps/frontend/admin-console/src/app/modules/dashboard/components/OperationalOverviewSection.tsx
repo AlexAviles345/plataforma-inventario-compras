@@ -859,7 +859,7 @@ export function OperationalOverviewSection() {
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <p className="truncate font-medium">
-                            {user.displayName}
+                            {user.fullName}
                           </p>
                           <p className="truncate text-xs text-muted-foreground">
                             {user.email}

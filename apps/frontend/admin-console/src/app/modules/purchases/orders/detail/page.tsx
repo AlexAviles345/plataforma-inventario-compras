@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 
 import { ApiErrorAlert } from '@shared/components/data-display/ApiErrorAlert';
 import { StatusBadge } from '@shared/components/data-display/StatusBadge';
+import { LogbookLink } from '@modules/administration/logbook';
 import { Button } from '@shared/components/ui/button';
 import { Skeleton } from '@shared/components/ui/skeleton';
 
@@ -64,6 +65,7 @@ export function OrderDetailPage() {
         </div>
         <div className="flex flex-wrap gap-2">
           <OrderHistorySheet orderId={order.id} />
+          <LogbookLink system="PURCHASES" recordId={order.id} />
           {order.status === 'DRAFT' && (
             <>
               <Button asChild variant="outline">

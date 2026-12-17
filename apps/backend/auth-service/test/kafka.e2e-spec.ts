@@ -5,9 +5,9 @@ import { Test } from '@nestjs/testing';
 import type { KafkaJS } from '@confluentinc/kafka-javascript';
 import { DataSource } from 'typeorm';
 import { AppModule } from '../src/app.module';
-import { KafkaTransport } from '../src/outbox/kafka-transport';
-import { OutboxPublisher } from '../src/outbox/outbox-publisher';
-import { UsersService } from '../src/users/users.service';
+import { KafkaTransport } from '../src/modules/outbox/transports/kafka-transport';
+import { OutboxPublisher } from '../src/modules/outbox/outbox-publisher';
+import { UsersService } from '../src/modules/users/services/users.service';
 
 /**
  * Integración con un broker real (tópico creado por init-topics.sh). Requiere
@@ -84,7 +84,7 @@ describeKafka('Outbox → Kafka (real broker)', () => {
 
   afterEach(async () => {
     await dataSource.query(
-      'TRUNCATE users, user_systems, auth_audit_log, outbox_events CASCADE',
+      'TRUNCATE users, user_systems, logbook, outbox_events CASCADE',
     );
   });
 
@@ -105,7 +105,8 @@ describeKafka('Outbox → Kafka (real broker)', () => {
       const user = await users.createUser(
         {
           email: `kafka-${randomUUID().slice(0, 8)}@techdistribution.com`,
-          displayName: 'Kafka',
+          givenNames: 'Kafka',
+          firstSurname: 'Prueba',
           password: 'Kafka-Seguro-2026',
           assignments: [{ system: 'PURCHASES', role: 'PURCHASES_AGENT' }],
         },
@@ -140,7 +141,8 @@ describeKafka('Outbox → Kafka (real broker)', () => {
     const user = await users.createUser(
       {
         email: `caido-${randomUUID().slice(0, 8)}@techdistribution.com`,
-        displayName: 'Kafka caído',
+        givenNames: 'Kafka caído',
+        firstSurname: 'Prueba',
         password: 'Kafka-Seguro-2026',
         assignments: [],
       },

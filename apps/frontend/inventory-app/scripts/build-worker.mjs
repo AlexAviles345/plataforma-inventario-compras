@@ -3,7 +3,12 @@ import { getManifest } from 'workbox-build';
 
 const { manifestEntries, warnings } = await getManifest({
   globDirectory: 'dist',
-  globPatterns: ['assets/*.{js,css}', 'icons/*.svg', 'offline.html'],
+  globPatterns: [
+    'assets/*.{js,css}',
+    'icons/*.svg',
+    'offline.html',
+    'theme-init.js',
+  ],
   modifyURLPrefix: { '': '/inventario/' },
 });
 if (warnings.length) throw new Error(warnings.join('\n'));

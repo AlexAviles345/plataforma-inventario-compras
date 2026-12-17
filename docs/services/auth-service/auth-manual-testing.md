@@ -55,7 +55,7 @@ Resultado esperado: 132 pruebas unitarias y 154 e2e, todas en verde.
 ## 2. Primer administrador
 
 ```powershell
-$env:BOOTSTRAP_ADMIN_EMAIL='admin@techdistribution.com'; $env:BOOTSTRAP_ADMIN_DISPLAY_NAME='Administrador'; npm run bootstrap:admin; Remove-Item Env:BOOTSTRAP_ADMIN_*
+$env:BOOTSTRAP_ADMIN_EMAIL='admin@techdistribution.com'; $env:BOOTSTRAP_ADMIN_GIVEN_NAMES='Ana'; $env:BOOTSTRAP_ADMIN_FIRST_SURNAME='Administradora'; npm run bootstrap:admin; Remove-Item Env:BOOTSTRAP_ADMIN_*
 ```
 
 - Pide la contraseña dos veces sin mostrarla. Usa una de 8 o más caracteres que no sea común, por ejemplo `Admin-Seguro-2026`.
@@ -139,13 +139,13 @@ Crea un gestor de inventario y un agente de compras:
 
 ```powershell
 $gestor = (Api POST '/users' @{
-  email = 'Gestor@TechDistribution.com '; displayName = 'Gestor'; password = 'Gestor-Seguro-2026'
+  email = 'Gestor@TechDistribution.com '; givenNames = 'Gestor'; firstSurname = 'Pérez'; password = 'Gestor-Seguro-2026'
   assignments = @(@{ system = 'INVENTORY'; role = 'INVENTORY_MANAGER' })
 } $admin).data
 $gestor
 
 $agente = (Api POST '/users' @{
-  email = 'agente@techdistribution.com'; displayName = 'Agente'; password = 'Agente-Seguro-2026'
+  email = 'agente@techdistribution.com'; givenNames = 'Agente'; firstSurname = 'Ruiz'; password = 'Agente-Seguro-2026'
   assignments = @(@{ system = 'PURCHASES'; role = 'PURCHASES_AGENT' })
 } $admin).data
 ```
@@ -168,8 +168,8 @@ Comprueba que:
 **Concurrencia optimista.** Envía dos veces la misma actualización con `expectedVersion = 1`. La primera sube la versión a 2 y la segunda pierde:
 
 ```powershell
-Api PUT "/users/$($gestor.id)" @{ expectedVersion = 1; displayName = 'Gestor principal' } $admin
-Api PUT "/users/$($gestor.id)" @{ expectedVersion = 1; displayName = 'Otro nombre' } $admin   # 409 VERSION_CONFLICT
+Api PUT "/users/$($gestor.id)" @{ expectedVersion = 1; givenNames = 'Gestor principal' } $admin
+Api PUT "/users/$($gestor.id)" @{ expectedVersion = 1; givenNames = 'Otro nombre' } $admin   # 409 VERSION_CONFLICT
 ```
 
 **Login por rol:**
@@ -206,7 +206,7 @@ Login 'agente@techdistribution.com' 'Agente-Seguro-2026' 'PURCHASES'   # 401 INV
 
 ```powershell
 $admin2 = (Api POST '/users' @{
-  email = 'admin2@techdistribution.com'; displayName = 'Admin 2'; password = 'Admin2-Seguro-2026'
+  email = 'admin2@techdistribution.com'; givenNames = 'Admin'; firstSurname = 'Dos'; password = 'Admin2-Seguro-2026'
   assignments = @(@{ system = 'INVENTORY'; role = 'ADMIN' })
 } $admin).data
 $tAdmin2 = Login 'admin2@techdistribution.com' 'Admin2-Seguro-2026' 'INVENTORY'
@@ -255,7 +255,7 @@ Los tests automatizados también verifican expiración sin exigir una espera
 manual de hasta quince minutos. Un cambio de contraseña revoca la renovación;
 los access tokens existentes conservan su vigencia corta hasta `exp`.
 
-## 10. Outbox, auditoría y secretos
+## 10. Outbox, bitácora y secretos
 
 Abre psql:
 
@@ -268,22 +268,30 @@ docker exec -it auth-db psql -U auth_user -d auth_db
 SELECT aggregate_id, entity_version, event_type, status, attempt_count, published_at
   FROM outbox_events ORDER BY aggregate_id, entity_version;
 
--- Auditoría sin credenciales.
-SELECT action, target_type, target_key, target_version, details, created_at
-  FROM auth_audit_log ORDER BY created_at;
+-- Bitácora: quién, desde dónde y qué columnas cambiaron.
+SELECT source, action, affected_table, record_id, user_application, user_role,
+       ip, previous_data, new_data, is_successful, error_message, created_at
+  FROM logbook ORDER BY id;
 
--- Deben devolver 0: ni el hash ni las contraseñas usadas aparecen en eventos o auditoría.
+-- Deben devolver 0: ni el hash ni las contraseñas usadas aparecen en eventos o bitácora.
 SELECT count(*) FROM outbox_events
  WHERE payload::text ILIKE '%password%' OR payload::text LIKE '%$argon2%'
     OR payload::text LIKE '%-Seguro-2026%';
-SELECT count(*) FROM auth_audit_log
- WHERE details::text LIKE '%$argon2%' OR details::text LIKE '%-Seguro-2026%';
+SELECT count(*) FROM logbook
+ WHERE concat(previous_data, new_data)::text LIKE '%$argon2%'
+    OR concat(previous_data, new_data)::text LIKE '%-Seguro-2026%';
+
+-- Un cambio directo desde psql queda con origen DATABASE.
+UPDATE users SET job_title = 'Prueba directa' WHERE email = 'admin@techdistribution.com';
+SELECT source, db_user, user_agent, previous_data, new_data
+  FROM logbook ORDER BY id DESC LIMIT 1;
 ```
 
 Qué observar:
 
-- **Cambio de contraseña:** sube la versión y se audita como `{"changes": ["password"]}`, sin el valor, pero no genera evento.
-- **Correlación:** `correlation_id` coincide con el `X-Request-Id` de la petición. Si envías tu propio `X-Request-Id` (un UUID) en la cabecera, lo verás en el evento y en la auditoría.
+- **Cambio de contraseña:** sube la versión y queda en la bitácora como `PASSWORD_CHANGED`, con `password_hash` como `[protegido]`, pero no genera evento.
+- **Inicios de sesión:** cada intento queda como `LOGIN_SUCCEEDED` o `LOGIN_FAILED` con su causa real (`Contraseña incorrecta`, `Correo no registrado`, `Sin acceso a PURCHASES`…), aunque la respuesta sea siempre el mismo 401.
+- **Correlación:** `correlation_id` coincide con el `X-Request-Id` de la petición. Si envías tu propio `X-Request-Id` (un UUID) en la cabecera, lo verás en el evento y en la columna `request_id` de la bitácora.
 
 ## 11. Kafka
 

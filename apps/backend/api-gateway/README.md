@@ -32,13 +32,14 @@ En producción define NODE_ENV=production y DOCS_ENABLED=false; un ingress termi
 - `GET /health/live`, `GET /health/ready`: salud del propio Gateway.
 - Desarrollo: [Swagger](http://localhost:3000/docs), con esquemas `GET /api/{auth,inventory,purchases}/openapi.json`, públicos solo cuando DOCS_ENABLED=true.
 
-El Gateway conserva `Cookie`, `X-CSRF-Token` y `Set-Cookie` sin interpretar el refresh token. CORS admite credenciales exclusivamente para `CORS_ORIGINS`; nunca combina cookies con un origen comodín. Se conserva el cuerpo en streaming y se limita a MAX_BODY_BYTES (1 MiB por defecto), incluido chunked. PROXY_TIMEOUT_MS limita la operación completa (10 s). Errores propios en JSON: 401 token, 403 sistema, 413 tamaño, 429 rate limit, 502 upstream inaccesible y 504 plazo agotado.
+El Gateway conserva `Cookie`, `X-CSRF-Token` y `Set-Cookie` sin interpretar el refresh token. CORS admite credenciales exclusivamente para `CORS_ORIGINS`; nunca combina cookies con un origen comodín. Se conserva el cuerpo en streaming y se limita a MAX_BODY_BYTES (1 MiB por defecto), incluido chunked. PROXY_TIMEOUT_MS limita la operación completa (10 s), salvo en las respuestas `text/event-stream` (avisos en tiempo real): ahí solo cubre la espera de la respuesta, el flujo queda abierto y el Gateway agrega `X-Accel-Buffering: no` y `Cache-Control: no-store`. Errores propios en JSON: 401 token, 403 sistema, 413 tamaño, 429 rate limit, 502 upstream inaccesible y 504 plazo agotado.
 
 No se confía en cabeceras de identidad ni IP enviadas por clientes. Por defecto
 `TRUSTED_PROXY_IPS` está vacío. Detrás de Nginx puede contener exclusivamente sus
 IPs literales, separadas por comas; no acepta `true`, nombres ni subredes amplias.
 Nginx debe reemplazar los headers reenviados. El Gateway calcula la IP para el
-limitador y retira los headers antes de reenviar al dominio. El Compose de
+limitador y retira los headers antes de reenviar al dominio. Esa IP se reenvía en
+`X-Client-Ip` para la bitácora de cada servicio; la que envíe el cliente se descarta. El Compose de
 producción configura la IP fija de Nginx. El limitador usa memoria; antes de
 múltiples instancias hace falta un store compartido.
 
@@ -58,4 +59,4 @@ Jest se ejecuta con `--experimental-vm-modules` para cargar el proxy ESM; requie
 
 La auditoría actual deja ocho entradas de severidad baja exclusivamente de desarrollo, todas por `deepmerge` 4.3.1 en Jest/CLI ([advisory](https://github.com/advisories/GHSA-gcqx-w48m-w2h4)). El paquete todavía no publica una versión corregida. No pasar configuración no confiable a esas herramientas; revisar la alerta al actualizar.
 
-`audit-ci.jsonc` mantiene una excepción temporal y con vencimiento el 18 de diciembre de 2026 para `GHSA-fc5q-39xc-vjpf`. `http-proxy-middleware` todavía depende de la rama vulnerable de `picomatch`, pero el Gateway no configura `pathFilter` ni patrones glob controlados por clientes, que son el vector del ReDoS. Cualquier otra vulnerabilidad alta o crítica continúa rompiendo CI. La excepción debe retirarse al publicarse una versión corregida; no ejecutar `npm audit fix --force`, porque propone degradar el proxy a una versión incompatible.
+`audit-ci.jsonc` no mantiene excepciones: cualquier vulnerabilidad alta o crítica de producción rompe CI. La excepción para `GHSA-fc5q-39xc-vjpf` (ReDoS de `picomatch`, que llega por `http-proxy-middleware`) se retiró porque GitHub retiró el aviso el 18 de noviembre de 2026 y `npm audit` ya no lo reporta. No ejecutar `npm audit fix --force`, porque propone degradar el proxy a una versión incompatible.

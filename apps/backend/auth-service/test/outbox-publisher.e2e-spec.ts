@@ -3,13 +3,16 @@ import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import { DataSource } from 'typeorm';
 import { AppModule } from '../src/app.module';
-import { OutboxPublisher } from '../src/outbox/outbox-publisher';
+import { OutboxPublisher } from '../src/modules/outbox/outbox-publisher';
 import {
   OUTBOX_TRANSPORT,
   type OutboxMessage,
   type OutboxTransport,
-} from '../src/outbox/outbox-transport';
-import { UsersService, type UserView } from '../src/users/users.service';
+} from '../src/modules/outbox/transports/outbox-transport';
+import {
+  UsersService,
+  type UserView,
+} from '../src/modules/users/services/users.service';
 
 /** Broker simulado: registra envíos y permite forzar fallos o pausas. */
 class FakeTransport implements OutboxTransport {
@@ -55,7 +58,8 @@ describe('OutboxPublisher (PostgreSQL)', () => {
     users.createUser(
       {
         email,
-        displayName: email,
+        givenNames: email,
+        firstSurname: 'Prueba',
         password: 'Outbox-Seguro-2026',
         assignments: [{ system: 'INVENTORY', role: 'INVENTORY_MANAGER' }],
       },
@@ -65,7 +69,7 @@ describe('OutboxPublisher (PostgreSQL)', () => {
   const rename = (user: UserView, version: number, name: string) =>
     users.updateUser(
       user.id,
-      { expectedVersion: version, displayName: name },
+      { expectedVersion: version, givenNames: name },
       { actorUserId: null },
     );
 
@@ -96,7 +100,7 @@ describe('OutboxPublisher (PostgreSQL)', () => {
     transport.failWith = undefined;
     transport.beforeAck = undefined;
     await dataSource.query(
-      'TRUNCATE users, user_systems, auth_audit_log, outbox_events CASCADE',
+      'TRUNCATE users, user_systems, logbook, outbox_events CASCADE',
     );
   });
 
